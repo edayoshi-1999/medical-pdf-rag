@@ -1,0 +1,267 @@
+# 医学PDF RAGアプリ 開発タスク
+
+このファイルは、医学PDF RAGアプリの開発タスクと学習ステップを管理する。
+
+- プロジェクトの方針: [PROJECT_GUIDELINES.md](PROJECT_GUIDELINES.md)
+- Codexへの開発ルール: [AGENTS.md](AGENTS.md)
+- 学習しながら実装するskill: [understand-before-coding](skills/understand-before-coding/SKILL.md)
+
+## 完成条件
+
+機能が動作するだけでなく、各ステップについて以下を満たす。
+
+- 何を実装したか説明できる
+- データがどのように流れるか説明できる
+- なぜその設計にしたか説明できる
+- テスト結果を確認できる
+- Retrieval failureとGeneration failureを切り分けられる
+- 検索品質をHit Rate、MRR、Recallなどで評価できる
+
+## 全体のデータフロー
+
+```text
+PDF
+  ↓
+ページ単位のテキスト抽出（PageText）
+  ↓
+token単位の分割（Chunk）
+  ↓
+Embedding
+  ↓
+PostgreSQL + pgvectorへ保存
+
+質問
+  ↓
+Query Embedding
+  ↓
+cosine distanceによるVector Search
+  ↓
+Top-k Chunks（Retrieval）
+  ↓
+ContextとしてPromptへ渡す
+  ↓
+LLMによる回答生成（Generation）
+  ↓
+回答 + PDF名 + ページ番号 + Chunk抜粋
+```
+
+## Phase 0: プロジェクト準備
+
+- [ ] `pyproject.toml`を作成する
+- [ ] Pythonの実行環境を決める（uvまたはvenv）
+- [ ] `.env.example`を作成する
+- [ ] `.gitignore`を作成する
+- [ ] `src/medical_rag/`と`tests/`の基本構成を作る
+- [ ] 医療用途ではなく学習・技術検証用であることをREADMEに明記する
+
+## Phase 1: PDF処理
+
+### Day 1: PDF → PageText
+
+学習すること: PDF、ページ単位のテキスト抽出、metadataの保持
+
+- [ ] `PageText`データ構造を設計する
+- [ ] `pypdf`でPDFを読み込む
+- [ ] ページごとにテキストを抽出する
+- [ ] ページ番号を保持する
+- [ ] 空ページの扱いを決める
+- [ ] PDF抽出失敗時のエラー処理を決める
+- [ ] PDF Loaderのpytestを書く
+- [ ] 設計説明を学習記録HTMLに書く
+- [ ] 実装結果とテスト結果を同じHTMLに追記する
+- [ ] 実装内容の理解確認クイズに回答する
+
+### Day 2: PageText → Chunk
+
+学習すること: token、chunk size、overlap、Chunk metadata
+
+- [ ] tokenとは何かを確認する
+- [ ] `tiktoken`によるtokenize方法を確認する
+- [ ] `chunk_size`の単位と初期値を決める
+- [ ] `chunk_overlap`の目的と初期値を決める
+- [ ] ページをまたがないChunkingを実装する
+- [ ] `page_number`、`chunk_index`、`token_count`を保持する
+- [ ] Chunk sizeとoverlapの境界値をテストする
+- [ ] 実際のChunk出力を確認する
+- [ ] 設計・実装結果を同じHTMLに記録する
+- [ ] 理解確認クイズに回答する
+
+## Phase 2: EmbeddingとVector Store
+
+### Day 3: Embedding + PostgreSQL + pgvector
+
+学習すること: Embedding、ベクトルの次元、cosine distance、pgvector
+
+- [ ] OpenAI Embeddings APIの公式仕様を確認する
+- [ ] Embeddingモデルを設定値にする
+- [ ] textからembeddingを取得する処理を実装する
+- [ ] Embeddingの次元とAPIレスポンスを確認する
+- [ ] Docker ComposeでPostgreSQL + pgvectorを起動する
+- [ ] `documents`テーブルを作成する
+- [ ] `chunks`テーブルを作成する
+- [ ] file hashによる重複PDFの扱いを決める
+- [ ] ChunkをEmbeddingしてDBへ保存する
+- [ ] PostgreSQL接続失敗とEmbedding失敗を扱う
+- [ ] DB保存処理をテストする
+- [ ] 設計・実装結果を同じHTMLに記録する
+- [ ] 理解確認クイズに回答する
+
+### Day 4: Retrieval
+
+学習すること: Query Embedding、Vector Search、Top-k、cosine distance
+
+- [ ] 質問をEmbeddingする
+- [ ] `embedding <=> query_embedding`の意味を確認する
+- [ ] exact vector searchを実装する
+- [ ] Top-k件数を設定可能にする
+- [ ] Chunkの本文、ページ、距離を検索結果に含める
+- [ ] RetrievalとGenerationを別モジュールに保つ
+- [ ] LLMを使わず検索結果を表示・確認する
+- [ ] RetrievalのTop-k件数とmetadataをテストする
+- [ ] 検索結果の実データを確認する
+- [ ] 設計・実装結果を同じHTMLに記録する
+- [ ] 理解確認クイズに回答する
+
+## Phase 3: GenerationとUI
+
+### Day 5: Prompt + Generation
+
+学習すること: Context、Prompt、RetrievalとGenerationの分離
+
+- [ ] Retrieved ChunksからContextを構築する
+- [ ] Source identifierをContextに付ける
+- [ ] Context外の情報を補完しないPromptを作る
+- [ ] Contextに情報がない場合の回答方針を決める
+- [ ] OpenAI Responses API等の現行公式仕様を確認する
+- [ ] LLM API呼び出しを実装する
+- [ ] API失敗時のエラー処理を実装する
+- [ ] Generation部分を外部APIなしでテストする
+- [ ] Retrieved Chunksがある場合とない場合を確認する
+- [ ] 設計・実装結果を同じHTMLに記録する
+- [ ] 理解確認クイズに回答する
+
+### Day 6: Streamlit UI
+
+学習すること: UIとRAG Coreの責務分離、Indexingと質問処理
+
+- [ ] PDF Uploadを実装する
+- [ ] PDF Indexing操作を実装する
+- [ ] 質問入力とAskボタンを実装する
+- [ ] 回答を表示する
+- [ ] filename、page number、Chunk抜粋をSourceとして表示する
+- [ ] Indexing中・質問中・エラー時の表示を作る
+- [ ] StreamlitコードにRAGの中核ロジックを混在させない
+- [ ] UIの主要操作を手動確認する
+- [ ] 設計・実装結果を同じHTMLに記録する
+- [ ] 理解確認クイズに回答する
+
+### Day 7: 統合確認
+
+- [ ] PDF UploadからSource表示までを通して確認する
+- [ ] Retrieval結果とGeneration結果を個別に確認する
+- [ ] 空PDF、空ページ、重複Uploadを確認する
+- [ ] OpenAI API失敗時を確認する
+- [ ] PostgreSQL接続失敗時を確認する
+- [ ] 全テストを実行する
+- [ ] 必要に応じて`design-pr-review`を実行する
+- [ ] レビュー結果を学習記録HTMLへ追記する
+- [ ] MVPの動作範囲を確定する
+
+## Phase 4: Retrieval評価
+
+### Day 8〜9: 評価データセット
+
+学習すること: Ground Truth、Relevant page、評価データの作り方
+
+- [ ] 評価対象PDFを決める
+- [ ] 20〜50問程度の質問を作成する
+- [ ] 質問ごとにRelevant pageを設定する
+- [ ] Chunk IDではなくページ番号をGround Truthにする
+- [ ] 可能な限り信頼できる医学資料を使う
+- [ ] 質問と正解ページの根拠を確認する
+
+### Day 10: 評価指標
+
+学習すること: Hit@k、Hit Rate@k、MRR、Recall@k
+
+- [ ] Hit@kを実装する
+- [ ] Hit Rate@kを実装する
+- [ ] MRRを実装する
+- [ ] Recall@kを実装する
+- [ ] relevant pageが1つの場合をテストする
+- [ ] relevant pageが複数の場合をテストする
+- [ ] 正解が検索結果にない場合をテストする
+- [ ] 評価結果をJSONまたはCSVへ保存する
+
+### Day 11: パラメータ比較
+
+- [ ] chunk size 300、600、1000を比較する
+- [ ] overlap 0、50、100を比較する
+- [ ] Top-k 3、5、必要に応じて10を比較する
+- [ ] Hit Rate@kとMRRを比較表にまとめる
+- [ ] 結果から初期設定を決定する
+- [ ] パラメータ変更がRetrievalへ与えた影響を説明する
+
+### Day 12: Failure Analysis
+
+- [ ] 検索に失敗した質問を抽出する
+- [ ] expected pageを表示する
+- [ ] retrieved pagesを表示する
+- [ ] retrieved textを表示する
+- [ ] similarity / distanceを表示する
+- [ ] 失敗理由の仮説を記録する
+- [ ] 必要に応じてChunkingや評価データを見直す
+
+## Phase 5: ドキュメントとポートフォリオ
+
+### Day 13: README
+
+- [ ] Project Overview
+- [ ] Motivation
+- [ ] Architecture
+- [ ] Tech Stack
+- [ ] RAG Pipeline
+- [ ] PDF Extraction
+- [ ] Chunking
+- [ ] Embedding
+- [ ] pgvector
+- [ ] Retrieval
+- [ ] Prompt
+- [ ] Generation
+- [ ] Source Citation
+- [ ] Evaluation Dataset
+- [ ] Metrics
+- [ ] Experiment Results
+- [ ] Failure Analysis
+- [ ] Setup
+- [ ] Usage
+- [ ] Limitations
+- [ ] Future Work
+- [ ] 設計理由
+- [ ] 医療用途ではないこと
+
+### Day 14: 整理とデモ準備
+
+- [ ] 不要なコード・依存関係を整理する
+- [ ] 全テストを実行する
+- [ ] Retrieval結果のスクリーンショットを用意する
+- [ ] Streamlit画面のスクリーンショットを用意する
+- [ ] デモ手順を整理する
+- [ ] 面接で説明するデータフローを整理する
+- [ ] Chunk size、overlap、Top-kの選定理由を整理する
+- [ ] Retrieval failureとGeneration failureの説明を整理する
+- [ ] 最終的な設計を自分の言葉で説明する
+
+## 将来候補（MVP完了後）
+
+- [ ] `page_start` / `page_end`によるページ横断Chunk
+- [ ] HNSWまたはIVFFlat
+- [ ] Reranking
+- [ ] BM25 / Hybrid Search
+- [ ] Query rewriting
+- [ ] OCR
+- [ ] 図表や画像の処理
+- [ ] multimodal RAG
+- [ ] Next.js + FastAPIへの移行
+
+MVPが完了するまでは、上記を原則として実装しない。
