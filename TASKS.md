@@ -53,12 +53,12 @@ LLMによる回答生成（Generation）
 - [x] `pre-commit` hookを導入する
 - [x] Gitleaks、private key、YAML/TOML、merge conflictのチェックを設定する
 - [ ] pre-commitの検出失敗を安全なfixtureで確認する
-- [ ] `pyproject.toml`を作成する
-- [ ] Pythonの実行環境を決める（uvまたはvenv）
-- [ ] `.env.example`を作成する
-- [ ] `.gitignore`を作成する
-- [ ] `src/medical_rag/`と`tests/`の基本構成を作る
-- [ ] 医療用途ではなく学習・技術検証用であることをREADMEに明記する
+- [x] `pyproject.toml`を作成する
+- [x] Pythonの実行環境を決める（uvまたはvenv）
+- [x] `.env.example`を作成する
+- [x] `.gitignore`を作成する
+- [x] `src/medical_rag/`と`tests/`の基本構成を作る
+- [x] 医療用途ではなく学習・技術検証用であることをREADMEに明記する
 
 ## Phase 1: PDF処理
 

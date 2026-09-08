@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase 0 プロジェクト準備 設計・学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; --red:#a52b2b; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1100px; margin:0 auto; padding:32px 20px 64px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; border-radius:18px; padding:32px; box-shadow:0 10px 30px #173b7226; }
+    h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.2; }
+    h2 { margin-top:40px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+    h3 { margin-top:28px; }
+    .subtitle { margin:0; opacity:.9; }
+    .toc, .card, table, pre, .flow { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .toc { margin-top:20px; padding:16px 22px; }
+    .toc a { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+    .card { padding:20px; }
+    .card h3 { margin-top:0; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; }
+    .planned { color:var(--blue); background:#e6efff; }
+    .verified { color:var(--green); background:#e2f5ec; }
+    .warning { color:var(--amber); background:#fff1d9; }
+    .unresolved { color:var(--red); background:#fde7e7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; }
+    th, td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { background:#eef3fa; }
+    tr:last-child td { border-bottom:0; }
+    pre { padding:18px; overflow-x:auto; line-height:1.5; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:10px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
+    .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
+    .note { border-left:4px solid var(--blue); padding:10px 16px; background:#eef5ff; }
+    .small { color:var(--muted); font-size:.92rem; }
+    @media (max-width:650px) { th, td { padding:9px; font-size:.93rem; } .flow { display:block; text-align:center; } .arrow { display:block; transform:rotate(90deg); margin:4px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status verified">実装・検証・理解確認済み</span>
+    <h1>Phase 0: プロジェクト準備</h1>
+    <p class="subtitle">医学PDF RAG開発を安全かつ再現可能に始めるための基本構成</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <strong>目次</strong>
+    <ol>
+      <li><a href="#goal">今回のゴールと範囲</a></li>
+      <li><a href="#concepts">今回の概念</a></li>
+      <li><a href="#architecture">予定する構成</a></li>
+      <li><a href="#decisions">設計判断</a></li>
+      <li><a href="#implementation">実装計画</a></li>
+      <li><a href="#verification">検証計画</a></li>
+      <li><a href="#review">実装後の自己レビュー</a></li>
+      <li><a href="#quiz">理解確認クイズと解答</a></li>
+    </ol>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回のゴールと範囲</h2>
+    <div class="grid">
+      <article class="card"><h3>作るもの</h3><ul><li>Pythonプロジェクトとしてインストールできる設定</li><li>RAGコアを置く<code>src/medical_rag/</code></li><li>pytestを置く<code>tests/</code></li><li>プロジェクトの目的と制限をREADMEへ記載</li></ul></article>
+      <article class="card"><h3>今回は作らないもの</h3><ul><li>PDF Loaderの実装</li><li>Embedding、PostgreSQL、Streamlit</li><li>Docker Compose</li><li>機能の実装や外部APIの呼び出し</li></ul></article>
+      <article class="card"><h3>完了条件</h3><p>依存関係を再現でき、空のパッケージとテストを実行でき、READMEで「何を作るか」「何を作らないか」「医療用途ではないこと」を説明できる状態。</p></article>
+    </div>
+  </section>
+
+  <section id="concepts">
+    <h2>2. 今回の概念</h2>
+    <div class="grid">
+      <article class="card"><h3><code>pyproject.toml</code></h3><p>Pythonプロジェクトの名前、Pythonバージョン、依存パッケージ、開発用ツール設定をまとめるファイル。コードの実行処理ではなく、プロジェクトを再現するためのメタデータを管理する。</p></article>
+      <article class="card"><h3>runtime / dev dependency</h3><p>runtime dependencyはアプリの実行に必要なパッケージ。dev dependencyはpytestやformatterなど開発時だけ必要なパッケージ。役割を分けると、本番実行に不要な道具を区別できる。</p></article>
+      <article class="card"><h3>editable install</h3><p>開発中のプロジェクトを環境へインストールする方法。ソースを編集した結果を再インストールなしで反映しやすく、<code>src</code>レイアウトでもimportを安定させやすい。</p></article>
+      <article class="card"><h3>再現可能な環境</h3><p>誰が、または別のマシンがセットアップしても、同じ依存関係とテストコマンドを使える状態。RAGではライブラリのバージョン差による挙動差を減らすために重要。</p></article>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <h2>3. 予定する構成</h2>
+    <div class="flow" aria-label="プロジェクト準備からRAGコアへの流れ">
+      <div class="node">pyproject.toml<br><span class="small">依存関係・設定</span></div><div class="arrow">→</div>
+      <div class="node">uv環境<br><span class="small">再現可能な実行環境</span></div><div class="arrow">→</div>
+      <div class="node">src/medical_rag<br><span class="small">RAGコア</span></div><div class="arrow">→</div>
+      <div class="node">tests<br><span class="small">振る舞いの検証</span></div>
+    </div>
+    <table>
+      <thead><tr><th>対象</th><th>役割</th><th>今回の扱い</th></tr></thead>
+      <tbody>
+        <tr><td><code>pyproject.toml</code></td><td>プロジェクト情報、依存関係、pytest設定</td><td>新規作成済み。runtime依存は空、dev依存はpytestのみ。</td></tr>
+        <tr><td><code>uv.lock</code></td><td>解決済み依存関係の固定</td><td>uv syncで生成済み</td></tr>
+        <tr><td><code>src/medical_rag/__init__.py</code></td><td>RAGコアパッケージの入口</td><td>最小ファイルを作成済み</td></tr>
+        <tr><td><code>tests/test_project_setup.py</code></td><td>pytestの最小動作確認</td><td>パッケージimportテストを作成済み</td></tr>
+        <tr><td><code>README.md</code></td><td>目的、範囲、セットアップ、医療用途でないことの説明</td><td>初期READMEを作成済み</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="decisions">
+    <h2>4. 設計判断（実装前に確認）</h2>
+    <table>
+      <thead><tr><th>論点</th><th>選択肢</th><th>推奨</th><th>理由・トレードオフ</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>Python環境</td><td>A: uv<br>B: venv + pip</td><td>A: uv</td><td>現在の環境にuvがあり、<code>pyproject.toml</code>とlockfileを一貫して扱いやすい。venvは標準的で学習しやすいが、依存固定の運用を別途考える必要がある。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>依存関係の定義範囲</td><td>A: 必要になった時点で追加<br>B: MVP予定を最初から定義</td><td>A: 必要になった時点で追加</td><td>どの処理にどのライブラリが必要かを学習しやすく、変更範囲も小さくできる。MVP全体の予定は<code>PROJECT_GUIDELINES.md</code>で確認できる。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>Pythonバージョン</td><td>環境の<code>3.12.3</code>に合わせる / より広く対応</td><td><code>&gt;=3.12</code>を基本にする</td><td>現在の実行環境と一致する。対応範囲を広げるのは、依存関係やCIを追加するときに検討する。</td><td><span class="status planned">仮案</span></td></tr>
+      </tbody>
+    </table>
+    <h3>今回確認したい質問</h3>
+    <ol>
+      <li>Python環境は、現在利用できる<code>uv</code>を使う（確認済み）。</li>
+      <li><code>pyproject.toml</code>には、必要になった依存関係をDayごとに追加する（確認済み）。</li>
+    </ol>
+  </section>
+
+  <section id="implementation">
+    <h2>5. 実装計画</h2>
+    <ol>
+      <li>上の設計判断を確定する</li>
+      <li><code>pyproject.toml</code>を作り、runtimeとdev dependencyを定義する</li>
+      <li>uvで環境を作り、依存関係を解決する</li>
+      <li><code>src/medical_rag/__init__.py</code>と<code>tests/</code>を作る</li>
+      <li>pytestが空のパッケージを正しくimportできる最小テストを書く</li>
+      <li>READMEにProject Overview、Setup、Usageの初期説明と医療用途の制限を書く</li>
+      <li>pre-commitを変更ファイルへ実行する</li>
+    </ol>
+    <p class="note"><strong>段階的に進める:</strong> Phase 0ではRAG機能を実装せず、pytestだけをdev dependencyに定義した。<code>pypdf</code>はDay 1で必要になった時点で追加する。</p>
+  </section>
+
+  <section id="verification">
+    <h2>6. 検証計画</h2>
+    <table>
+      <thead><tr><th>確認</th><th>コマンド・方法</th><th>期待結果</th></tr></thead>
+      <tbody>
+        <tr><td>環境</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv sync --dev</code></td><td><span class="status verified">成功。Python 3.12.3、pytest 8.4.2を解決</span></td></tr>
+        <tr><td>パッケージ</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv run pytest</code></td><td><span class="status verified">成功。1 passed</span></td></tr>
+        <tr><td>設定</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uvx --from pre-commit pre-commit run --files ...</code></td><td><span class="status verified">Gitleaks、private key、YAML、TOML、merge conflictすべてPassed</span></td></tr>
+        <tr><td>README</td><td>内容を目視確認</td><td>目的、セットアップ、非医療用途、MVP対象外が明記</td></tr>
+        <tr><td>再現性</td><td>lockfileとGit差分を確認</td><td>環境依存の不要なファイルが混入していない</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="review">
+    <h2>7. 実装後の自己レビュー</h2>
+    <p class="small">実装結果と実行した検証を記録した。以下は、設計時の想定と実際の変更を比較した自己レビューである。</p>
+    <ul>
+      <li>Phase 0の範囲を超えてPDF処理やRAG機能を実装していないか（問題なし）</li>
+      <li>runtimeとdev dependencyの分類理由を説明できるか</li>
+      <li>srcレイアウトとimport方法が実際のテストで確認されているか（1 passed）</li>
+      <li>READMEの説明が<code>PROJECT_GUIDELINES.md</code>と矛盾していないか</li>
+      <li>pre-commitで変更ファイルを検査できているか（全hook Passed）</li>
+      <li>Phase 0完了後にDay 1へ進む境界が明確か</li>
+    </ul>
+  </section>
+
+  <section id="quiz">
+    <h2>8. 理解確認クイズと解答</h2>
+    <h3>実装前クイズ</h3>
+    <ol>
+      <li><code>pyproject.toml</code>は、RAGのどの処理を実行するファイルでしょうか？</li>
+      <li>runtime dependencyとdev dependencyを分ける理由は何でしょうか？</li>
+      <li>Phase 0で依存関係を定義しても、EmbeddingやPostgreSQLをまだ実装しない理由は何でしょうか？</li>
+    </ol>
+    <h3>解答・解説</h3>
+    <ol>
+      <li><strong>RAG処理そのものは実行しない。</strong>プロジェクト名、Pythonバージョン、依存パッケージ、開発ツール設定などを定義し、同じ開発環境を再現しやすくするファイル。</li>
+      <li><strong>必要な場面が違うから。</strong>runtime dependencyはアプリ実行に必要で、dev dependencyはpytestや開発用ツールなど開発時に必要。分けると実行に不要な道具を区別できる。</li>
+      <li><strong>Phase 0の目的が開発の土台作りだから。</strong>依存関係の定義と、実際の機能実装・学習は別の作業。段階を分けることで、何を作ったかとRAG内部の学習対象を混同しにくくする。</li>
+    </ol>
+    <p class="note"><strong>理解確認:</strong> Phase 0の設計確認クイズと解答を確認済み。次の学習ステップはDay 1の「PDF → PageText」である。</p>
+  </section>
+
+  <section>
+    <h2>9. 自己レビュー結論</h2>
+    <div class="grid">
+      <article class="card"><h3><span class="status verified">問題なし</span></h3><p>Phase 0の目的である再現可能なPythonプロジェクトの土台、最小テスト、READMEの初期説明を実装した。pypdfやOpenAIなどの後続依存関係はまだ追加していない。</p></article>
+      <article class="card"><h3>残る確認</h3><ul><li>安全なfixtureを使ったGitleaks検出失敗の確認</li><li>Day 1でpypdfを追加する際の依存関係変更</li><li>GitHub Secret Scanning / Push Protectionは保留</li></ul></article>
+    </div>
+  </section>
+
+  <footer class="small" style="margin-top:40px;">作成日: 2026-09-08 ／ 状態: 実装・検証・自己レビュー済み ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。</footer>
+</main>
+</body>
+</html>
