@@ -1,0 +1,17 @@
+repos:
+  # Official Gitleaks pre-commit hook for staged-file secret detection.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks
+
+  # Lightweight file and key checks from the official pre-commit hooks.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-yaml
+        files: (^|/).*\.ya?ml$
+      - id: check-toml
+        files: (^|/).*\.toml$
+      - id: check-merge-conflict

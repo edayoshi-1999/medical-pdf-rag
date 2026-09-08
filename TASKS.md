@@ -47,6 +47,12 @@ LLMによる回答生成（Generation）
 
 ## Phase 0: プロジェクト準備
 
+- [x] ローカル安全ハーネスの設計を学習記録HTMLにまとめる
+- [x] `.gitignore`で`.env`をGit対象外にする
+- [x] `.env.example`を作成する
+- [x] `pre-commit` hookを導入する
+- [x] Gitleaks、private key、YAML/TOML、merge conflictのチェックを設定する
+- [ ] pre-commitの検出失敗を安全なfixtureで確認する
 - [ ] `pyproject.toml`を作成する
 - [ ] Pythonの実行環境を決める（uvまたはvenv）
 - [ ] `.env.example`を作成する

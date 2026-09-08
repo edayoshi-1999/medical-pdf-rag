@@ -14,6 +14,16 @@
 - 完了条件は「動いた」だけでなく、開発者が自分の言葉で説明できること。
 - 医療上の診断・治療判断を目的とする機能として扱わない。
 
+## Secret管理と外部API
+
+- APIキー、Token、Password、秘密鍵などのCredentialをコードへ直接記述しない。
+- ローカルのSecretは`.env`で管理する。ただし`.env`はGit管理せず、`.env.example`には実際の値を書かない。
+- Secretをログ、標準出力、学習記録HTML、テストfixtureへ出力しない。
+- Unit testでは原則として実際のOpenAI APIやその他の外部APIを呼ばず、境界でmockまたはstubを使う。
+- 実APIを使うIntegration testや評価処理は、通常のUnit testと分離し、明示的な実行にする。
+- commit前にはリポジトリのpre-commitとSecret検出を実行する。
+- GitHub Secret ScanningとPush Protectionは現時点では未導入であり、公開時に別途検討する。
+
 ## 作業手順
 
 実装や設計を伴う依頼では、利用可能なら `skills/understand-before-coding/SKILL.md` の手順を使う。skillの手順とこのファイルのルールが衝突した場合は、このファイルを優先する。

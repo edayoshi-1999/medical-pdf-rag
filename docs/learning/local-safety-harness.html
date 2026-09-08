@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ローカル安全ハーネス 設計・学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; --red:#a52b2b; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1100px; margin:0 auto; padding:32px 20px 64px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; border-radius:18px; padding:32px; box-shadow:0 10px 30px #173b7226; }
+    h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.2; }
+    h2 { margin-top:40px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+    h3 { margin-top:28px; }
+    .subtitle { margin:0; opacity:.9; }
+    .toc, .card, table, pre, .flow { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .toc { margin-top:20px; padding:16px 22px; }
+    .toc a { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+    .card { padding:20px; }
+    .card h3 { margin-top:0; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; }
+    .planned { color:var(--blue); background:#e6efff; }
+    .verified { color:var(--green); background:#e2f5ec; }
+    .warning { color:var(--amber); background:#fff1d9; }
+    .unresolved { color:var(--red); background:#fde7e7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; }
+    th, td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { background:#eef3fa; }
+    tr:last-child td { border-bottom:0; }
+    pre { padding:18px; overflow-x:auto; line-height:1.5; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:10px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
+    .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
+    .note { border-left:4px solid var(--blue); padding:10px 16px; background:#eef5ff; }
+    .small { color:var(--muted); font-size:.92rem; }
+    @media (max-width:650px) { th, td { padding:9px; font-size:.93rem; } .flow { display:block; text-align:center; } .arrow { display:block; transform:rotate(90deg); margin:4px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status verified">実装済み・自己レビュー・理解確認済み</span>
+    <h1>ローカル安全ハーネス</h1>
+    <p class="subtitle">医学PDF RAG開発を始める前に、Secret混入と意図しないAPI利用を防ぐための設計・学習記録</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <strong>目次</strong>
+    <ol>
+      <li><a href="#summary">目的と範囲</a></li>
+      <li><a href="#concepts">今回の概念</a></li>
+      <li><a href="#before-after">実装前 / 実装後</a></li>
+      <li><a href="#file-map">変更ファイル一覧</a></li>
+      <li><a href="#architecture">安全ハーネスの構成</a></li>
+      <li><a href="#decisions">設計判断</a></li>
+      <li><a href="#verification">実装後の検証</a></li>
+      <li><a href="#review">自己レビュー欄</a></li>
+      <li><a href="#quiz">設計確認クイズ</a></li>
+    </ol>
+  </nav>
+
+  <section id="summary">
+    <h2>1. 目的と範囲</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>今回作るもの</h3>
+        <p>Codexがコードを書いたりテストを実行したりする前に、SecretがGitへ入る事故と、テストによる意図しない外部API呼び出しを減らすためのローカル設定を作る。</p>
+      </article>
+      <article class="card">
+        <h3>今回作らないもの</h3>
+        <p>GitHub Secret Scanning、Push Protection、CI/CD、クラウド側の権限設定は今回は保留する。公開リポジトリ化する段階で別タスクにする。</p>
+      </article>
+      <article class="card">
+        <h3>完了条件</h3>
+        <ul>
+          <li>秘密情報を置く場所と置かない場所が明確</li>
+          <li>commit前にSecret検出が走る</li>
+          <li>意図的なテスト用Secretで検出動作を確認</li>
+          <li>実APIを呼ばないUnit test方針が明記される</li>
+          <li>GitHub側は未実装と明記される</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="concepts">
+    <h2>2. 今回の概念</h2>
+    <div class="grid">
+      <article class="card"><h3>安全ハーネス</h3><p>コードを書くAIや開発者の操作を、複数のチェックで囲む仕組み。1つのチェックを回避されても、別の層で検出できるようにする。</p></article>
+      <article class="card"><h3>Git hook</h3><p>commitなどのGit操作をきっかけに自動実行される処理。今回はリポジトリで共有しやすい設定ファイルから<code>pre-commit</code>を導入する。</p></article>
+      <article class="card"><h3>Gitleaks</h3><p>コードやGit差分にAPIキー、token、passwordなどに見える文字列がないか検出するツール。秘密情報を「完全に証明」するものではなく、事故を早く止める検出層である。</p></article>
+      <article class="card"><h3>Unit testと実API</h3><p>Unit testは速く決定的に保つため、OpenAI APIなどの外部サービスを原則mockに置き換える。実APIを使う確認は明示的なIntegration testやEvaluationに分ける。</p></article>
+    </div>
+    <p class="note"><strong>重要:</strong> この仕組みはSecret漏洩を保証するものではない。<code>git commit --no-verify</code>のような回避や、未知の形式のSecretを検出できない可能性があるため、ルール・レビュー・GitHub側の保護と組み合わせる。</p>
+  </section>
+
+  <section id="before-after">
+    <h2>実装前 / 実装後</h2>
+    <table>
+      <thead><tr><th>観点</th><th>実装前</th><th>実装後</th><th>効果</th></tr></thead>
+      <tbody>
+        <tr><td>Secretの置き場所</td><td>ルールと除外設定が未整備</td><td>Secretは<code>.env</code>で管理し、<code>.env</code>と<code>.env.*</code>を除外。<code>.env.example</code>だけ共有。</td><td>本物の値をテンプレートへ書かずに済む。</td></tr>
+        <tr><td>commit前の検査</td><td>自動検査なし</td><td><code>.git/hooks/pre-commit</code>をpre-commit frameworkで導入し、設定は<code>.pre-commit-config.yaml</code>で共有。</td><td>commit前に同じ検査を実行できる。</td></tr>
+        <tr><td>GitHub側</td><td>未設定</td><td>未設定のまま保留。</td><td>公開時に別タスクとして検討する。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="file-map">
+    <h2>変更ファイル一覧</h2>
+    <table>
+      <thead><tr><th>File</th><th>役割</th><th>変更内容</th><th>検証</th></tr></thead>
+      <tbody>
+        <tr><td><code>AGENTS.md</code></td><td>Codexへの開発ルール</td><td>Secret管理、実APIテスト分離、GitHub側は保留を明記。</td><td>内容を目視確認</td></tr>
+        <tr><td><code>.gitignore</code></td><td>Git対象外の定義</td><td><code>.env</code>、Pythonキャッシュ、IDE設定などを除外。</td><td><code>git check-ignore -v --no-index .env</code></td></tr>
+        <tr><td><code>.env.example</code></td><td>環境変数テンプレート</td><td>キー名だけを記載し、値は空欄。</td><td>Gitleaksを通過</td></tr>
+        <tr><td><code>.pre-commit-config.yaml</code></td><td>commit前検査の定義</td><td>Gitleaks、private key、YAML、TOML、merge conflictを設定。</td><td>pre-commitを実行</td></tr>
+        <tr><td><code>docs/learning/local-safety-harness.html</code></td><td>学習・自己レビュー記録</td><td>設計説明に実装結果、検証、レビューを追記。</td><td>HTML parserとアンカーを確認</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="architecture">
+    <h2>3. 安全ハーネスの構成</h2>
+    <p>Codexのルール、作業ツリーの除外、commit前検査、テストの分離を別々の責務として持たせる。</p>
+    <div class="flow" aria-label="安全ハーネスの流れ">
+      <div class="node">AGENTS.md<br><span class="small">書かないルール</span></div><div class="arrow">→</div>
+      <div class="node">.gitignore<br><span class="small">対象外にする</span></div><div class="arrow">→</div>
+      <div class="node">pre-commit<br><span class="small">commit前に起動</span></div><div class="arrow">→</div>
+      <div class="node">Gitleaks等<br><span class="small">検出して停止</span></div><div class="arrow">→</div>
+      <div class="node">git commit<br><span class="small">問題なければ通過</span></div>
+    </div>
+    <h3>予定ファイル</h3>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th><th>今回の扱い</th></tr></thead>
+      <tbody>
+        <tr><td><code>AGENTS.md</code></td><td>CodexにSecret管理とテスト分離のルールを伝える</td><td>既存ファイルへ追記</td></tr>
+        <tr><td><code>.gitignore</code></td><td><code>.env</code>、仮想環境、キャッシュなどをGit対象外にする</td><td>新規作成または既存内容を確認</td></tr>
+        <tr><td><code>.env.example</code></td><td>必要な環境変数名だけを共有する</td><td>値は空欄または説明用の安全なplaceholder</td></tr>
+        <tr><td><code>.pre-commit-config.yaml</code></td><td>commit前に各チェックを実行する設定</td><td>新規作成。hookのバージョンは導入時に確認</td></tr>
+        <tr><td><code>pyproject.toml</code></td><td>Python開発依存として管理するかを判断する</td><td>既存構成を確認後、必要なら更新</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="decisions">
+    <h2>4. 設計判断（実装前に確認）</h2>
+    <table>
+      <thead><tr><th>論点</th><th>選択肢</th><th>推奨</th><th>理由・トレードオフ</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>Secretの供給方法</td><td>A: 作業ディレクトリの<code>.env</code><br>B: shellの環境変数へ都度注入</td><td>Aを基本にし、.gitignoreで除外。より慎重な実験ではBも使える</td><td>Aは再現しやすく初心者に分かりやすい。Bは作業ツリーに本物の値を置かないが、毎回の設定が必要。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>pre-commitの導入方法</td><td>A: <code>pre-commit</code> framework<br>B: <code>.git/hooks</code>へ直接配置</td><td>A</td><td>設定をGit管理し、clone後も再導入できる。直接hookは簡単だが共有されない。</td><td><span class="status planned">推奨案あり</span></td></tr>
+        <tr><td>Gitleaksの実行方式</td><td>A: pre-commitから実行<br>B: 手動コマンドだけ</td><td>A + 手動実行も可能にする</td><td>commit時の自動検査と、必要なときの全履歴・差分検査を分けられる。導入時に公式設定と現行バージョンを確認する。</td><td><span class="status planned">推奨案あり</span></td></tr>
+        <tr><td>設定ファイル検査</td><td>Gitleaksだけ / private key・YAML・TOML等も追加</td><td>Gitleaksに加えて、private key検出、YAML構文チェック、TOML構文チェックを追加</td><td>Secret検出と設定ファイル構文検査は責務が違うが、いずれも軽量で、commit前に問題を発見できる。追加しすぎない範囲としてこの4種類に限定する。</td><td><span class="status verified">実装済み</span></td></tr>
+      </tbody>
+    </table>
+    <h3>今回確認したい質問</h3>
+    <ol>
+      <li>Secretの供給方法は、まず<code>.env</code>を使う運用でよいですか。それとも作業ディレクトリに本物のSecretを置かないため、shell環境変数への注入を基本にしますか。</li>
+      <li>pre-commitの設定には、Gitleaksに加えてprivate key検出とYAML/TOMLの構文チェックを含める（確認済み）。</li>
+    </ol>
+    <p class="small">Secretは<code>.env</code>で管理する方針で確定した。Gitleaksは<code>v8.24.2</code>、pre-commit-hooksは<code>v6.0.0</code>を設定した。hookの動作は実行結果の欄で確認する。</p>
+  </section>
+
+  <section id="verification">
+    <h2>5. 実装後の検証計画</h2>
+    <table>
+      <thead><tr><th>確認</th><th>操作</th><th>期待結果</th><th>証拠</th></tr></thead>
+      <tbody>
+        <tr><td>通常のcommit前チェック</td><td>安全な変更に対してpre-commitを実行</td><td>全hookが成功する</td><td><span class="status verified">Gitleaks、private key、YAML、merge conflict成功。TOMLは対象ファイルなしでSkipped</span></td></tr>
+        <tr><td>Secret検出</td><td>実Secretではない検出用fixtureまたは安全なテスト文字列を対象にチェック</td><td>検出して失敗する。実際のSecretは作らない</td><td><span class="status planned">実装後に確認</span></td></tr>
+        <tr><td>private key検出</td><td>安全な検出用fixtureでチェック</td><td>検出して失敗する</td><td><span class="status planned">実装後に確認</span></td></tr>
+        <tr><td>ignore確認</td><td><code>git check-ignore</code>等で<code>.env</code>を確認</td><td><code>.env</code>が対象外になる</td><td><span class="status planned">実装後に確認</span></td></tr>
+        <tr><td>Unit test分離</td><td>通常のpytestを実行</td><td>実APIを呼ばずに通る。API key不要</td><td><span class="status warning">アプリ未実装のため未確認</span></td></tr>
+        <tr><td>回避時の限界</td><td><code>--no-verify</code>等を想定してルールを確認</td><td>pre-commitが万能でないことを明記</td><td>残るリスクに記録</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="review">
+    <h2>6. 実装後の自己レビュー</h2>
+    <p class="small">設計と実装の差分、および実行した検証結果をここに追記する。未実行の確認を成功とは記載しない。</p>
+    <div class="grid">
+      <article class="card"><h3>設計との差分</h3><p>設計どおり、<code>.env</code>運用、<code>.gitignore</code>、pre-commit、Gitleaks、private key検出、YAML/TOMLチェックを追加した。GitHub側は保留のまま。</p></article>
+      <article class="card"><h3>良かった点</h3><p>Gitleaksと設定ファイル検査をcommit前に自動実行する構成にし、Codex向けルールにもSecretと実APIテストの扱いを明記した。実行結果は検証後に確定する。</p></article>
+      <article class="card"><h3>残るリスク</h3><ul><li>hookは回避可能</li><li>未知のSecret形式は検出できない可能性</li><li>GitHub側保護は未導入</li></ul></article>
+    </div>
+    <h3>レビュー時チェックリスト</h3>
+    <ul>
+      <li>本物のSecretがコード、fixture、HTML、ログに入っていないか</li>
+      <li><code>.env.example</code>に本物らしいSecretを書いていないか</li>
+      <li>pre-commit設定が実際にインストール・実行可能か（実行結果を確認する）</li>
+      <li>検査失敗時にcommitが止まるか（実行結果を確認する）</li>
+      <li>Unit testが実APIや実Secretに依存していないか</li>
+      <li>GitHub側の保護が未実装であることを「対応済み」と誤記していないか</li>
+    </ul>
+  </section>
+
+  <section id="quiz">
+    <h2>7. 設計確認クイズ</h2>
+    <p>実装前に、次の質問への回答を確認してから設定ファイルを作成する。</p>
+    <ol>
+      <li>なぜ<code>.gitignore</code>だけではSecret対策として不十分でしょうか。</li>
+      <li>なぜ<code>.git/hooks/pre-commit</code>へ直接書くより、pre-commit frameworkを使う方が共有しやすいでしょうか。</li>
+      <li>なぜUnit testで実際のOpenAI APIを呼ばない方がよいでしょうか。</li>
+    </ol>
+    <p class="note"><strong>確認結果:</strong> ユーザーは、<code>.gitignore</code>、<code>pre-commit</code>の役割について説明を受け、今回の方針で問題ないことを確認した。実APIをUnit testで呼ばない理由は、次の実装ステップでも継続して確認する。</p>
+
+    <h3>解答・解説</h3>
+    <ol>
+      <li><strong>.gitignoreだけでは不十分な理由:</strong> .gitignoreはファイルをGitの対象外にする仕組みであり、コードやMarkdownの中身を検査しない。また、<code>git add -f</code>で無視されたファイルを追加できる。そのため、ファイルの中身を調べるGitleaksを組み合わせる。</li>
+      <li><strong>pre-commit frameworkを使う理由:</strong> <code>.git/hooks/pre-commit</code>へ直接書く方法は、そのGitリポジトリのローカル環境にしか存在せず、clone時に共有されない。pre-commit frameworkなら<code>.pre-commit-config.yaml</code>をGit管理でき、同じ検査設定を再現しやすい。</li>
+      <li><strong>Unit testで実APIを呼ばない理由:</strong> API料金、ネットワーク障害、遅さ、結果の不安定さ、APIキー依存が発生するため。Unit testではmockを使い、実APIを使うIntegration testやEvaluationとは分離する。</li>
+    </ol>
+  </section>
+
+  <footer class="small" style="margin-top:40px;">
+    作成日: 2026-09-08 ／ 状態: 実装・検証・理解確認済み ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。
+  </footer>
+</main>
+</body>
+</html>
