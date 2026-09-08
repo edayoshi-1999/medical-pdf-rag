@@ -44,6 +44,23 @@ uvx --from pre-commit pre-commit run --all-files
 
 アプリ本体はまだ実装していません。実装状況は [TASKS.md](TASKS.md) を確認してください。
 
+手動でPDF Loaderを確認する場合は、サンプルPDFを使います。
+
+```bash
+uv run python - <<'PY'
+from pathlib import Path
+
+from medical_rag.pdf_loader import load_pdf
+
+pages = load_pdf(Path("samples/medical_rag_test_3pages.pdf"))
+print(f"page_count={len(pages)}")
+for page in pages:
+    print(f"page_number={page.page_number}, text_length={len(page.text)}")
+PY
+```
+
+このPDFはRAGの手動動作確認用の人工的な医学資料であり、実際の診断や治療判断には使用しません。
+
 ## Medical Safety Notice
 
 このアプリは学習用・技術検証用です。診断、治療判断、医療機器、実臨床での意思決定を目的としません。生成された回答を医学的なGround Truthとして無条件に信頼しないでください。

@@ -212,6 +212,8 @@ pre-commit run --files ...
 → Gitleaks / private key / TOML / merge conflict: Passed
 → YAML: 対象なしでSkipped（変更対象にYAMLなし）</code></pre>
     <p class="note"><strong>自己レビュー結論:</strong> Day 1の範囲ではブロッカーなし。pypdf公式ドキュメントの<code>PdfReader(path)</code>、<code>reader.pages</code>、<code>page.extract_text()</code>の使い方に沿っている。残る改善候補はテストfixtureのprivate API依存で、MVPの次段階へ進むことを妨げない。</p>
+    <h3>手動確認用サンプル</h3>
+    <p><code>samples/medical_rag_test_3pages.pdf</code>を、PDF Loaderの手動確認用資料として保存した。3ページの人工資料で、急性炎症、扁平上皮癌、腺癌を扱う。自動テストのfixtureは決定性を保つため、引き続きテスト内で生成する。</p>
   </section>
 
   <footer class="small" style="margin-top:40px;">作成日: 2026-09-08 ／ 状態: 実装・検証・自己レビュー済み ／ 参照: <a href="https://pypdf.readthedocs.io/en/stable/modules/PdfReader.html">pypdf PdfReader公式ドキュメント</a> ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。</footer>
