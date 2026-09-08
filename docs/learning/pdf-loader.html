@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 1 PDF Loader 設計・学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; --red:#a52b2b; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1100px; margin:0 auto; padding:32px 20px 64px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; border-radius:18px; padding:32px; box-shadow:0 10px 30px #173b7226; }
+    h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.2; }
+    h2 { margin-top:40px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+    h3 { margin-top:28px; }
+    .subtitle { margin:0; opacity:.9; }
+    .toc, .card, table, pre, .flow { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .toc { margin-top:20px; padding:16px 22px; }
+    .toc a { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+    .card { padding:20px; }
+    .card h3 { margin-top:0; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; }
+    .planned { color:var(--blue); background:#e6efff; }
+    .verified { color:var(--green); background:#e2f5ec; }
+    .warning { color:var(--amber); background:#fff1d9; }
+    .unresolved { color:var(--red); background:#fde7e7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; }
+    th, td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { background:#eef3fa; }
+    tr:last-child td { border-bottom:0; }
+    pre { padding:18px; overflow-x:auto; line-height:1.5; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:10px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
+    .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
+    .note { border-left:4px solid var(--blue); padding:10px 16px; background:#eef5ff; }
+    .small { color:var(--muted); font-size:.92rem; }
+    @media (max-width:650px) { th, td { padding:9px; font-size:.93rem; } .flow { display:block; text-align:center; } .arrow { display:block; transform:rotate(90deg); margin:4px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status verified">実装・検証・自己レビュー済み</span>
+    <h1>Day 1: PDF → PageText</h1>
+    <p class="subtitle">医学PDFからページごとのテキストを抽出し、後続処理へ渡せるデータ構造を作る</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <strong>目次</strong>
+    <ol>
+      <li><a href="#goal">今回のゴールと範囲</a></li>
+      <li><a href="#concepts">今回の概念</a></li>
+      <li><a href="#flow">データフロー</a></li>
+      <li><a href="#decisions">設計判断</a></li>
+      <li><a href="#implementation">実装計画</a></li>
+      <li><a href="#verification">テスト計画</a></li>
+      <li><a href="#review">実装後の自己レビュー</a></li>
+      <li><a href="#comments">ソースコードの説明方針</a></li>
+      <li><a href="#quiz">理解確認クイズと解答</a></li>
+    </ol>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回のゴールと範囲</h2>
+    <div class="grid">
+      <article class="card"><h3>作るもの</h3><ul><li>テキストを抽出できるPDFの読み込み</li><li>ページごとのテキスト抽出</li><li>ページ番号を保持した<code>PageText</code></li><li>空ページと抽出失敗の扱い</li><li>外部APIなしで動くpytest</li></ul></article>
+      <article class="card"><h3>作らないもの</h3><ul><li>OCRやスキャン画像の解析</li><li>Chunking、Embedding、DB保存</li><li>Streamlit UI</li><li>PDFの図表・画像の高度な解析</li></ul></article>
+      <article class="card"><h3>RAG全体のどこか</h3><p>RAGパイプラインの最初の入力変換です。PDFを、後続のChunkingが扱える「ページ番号付きテキスト」に変換します。</p></article>
+    </div>
+  </section>
+
+  <section id="concepts">
+    <h2>2. 今回の概念</h2>
+    <div class="grid">
+      <article class="card"><h3>PDF text extraction</h3><p>PDF内部に保持されている文字情報を取り出す処理。見た目が文章でも、画像として埋め込まれている場合はMVPの対象外である。</p></article>
+      <article class="card"><h3>PageText</h3><p>1ページ分のテキストとページ番号をまとめたデータ。後でChunkやSource表示へページ番号を渡すための中間データである。</p></article>
+      <article class="card"><h3>metadata</h3><p>本文そのもの以外の付加情報。ここでは<code>page_number</code>が該当する。検索結果の出典表示や失敗分析に使う。</p></article>
+      <article class="card"><h3>空ページ</h3><p>抽出結果が空文字になるページ。意味のあるChunkは作れないが、ページ位置を維持するかどうかは設計判断になる。</p></article>
+    </div>
+    <p class="note"><strong>今回の学習ポイント:</strong> PDF Loaderは単に文字列を返すだけではない。後続の検索や出典表示で必要になるページ番号を、最初の変換段階から失わずに持ち回る。</p>
+  </section>
+
+  <section id="flow">
+    <h2>3. データフロー</h2>
+    <div class="flow" aria-label="PDF Loaderのデータフロー">
+      <div class="node">PDF path<br><span class="small">入力</span></div><div class="arrow">→</div>
+      <div class="node">pypdf PdfReader<br><span class="small">ページを順に読む</span></div><div class="arrow">→</div>
+      <div class="node">extract_text()<br><span class="small">ページの文字列</span></div><div class="arrow">→</div>
+      <div class="node">PageText<br><span class="small">番号 + text</span></div><div class="arrow">→</div>
+      <div class="node">Chunking<br><span class="small">Day 2で利用</span></div>
+    </div>
+    <pre><code>PDFファイル
+  ↓
+Page 1 → PageText(page_number=1, text="...")
+Page 2 → PageText(page_number=2, text="")
+Page 3 → PageText(page_number=3, text="...")
+
+※ PageTextから先のChunkingはDay 2で実装する。</code></pre>
+  </section>
+
+  <section id="decisions">
+    <h2>4. 設計判断（実装前に確認）</h2>
+    <table>
+      <thead><tr><th>論点</th><th>選択肢</th><th>推奨</th><th>理由・トレードオフ</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>ページ番号</td><td>0始まり / 1始まり</td><td>1始まり</td><td>ユーザーへ「p.42」と表示するPDFのページ番号に合わせやすい。Pythonのindexは0始まりでも、外部に見せる値は1始まりにできる。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>空ページ</td><td>A: skipして結果から削除<br>B: 空文字のPageTextとして保持</td><td>B: 保持</td><td>ページ番号と配列上の位置を維持でき、抽出できなかったページを検知しやすい。後続Chunkingでは空textをskipすればよい。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>PDF入力</td><td>A: <code>str | Path</code>のファイルパス<br>B: bytesのみ</td><td>A: <code>str | Path</code></td><td>CLIやテストで扱いやすく、pypdfのReaderへ自然に渡せる。StreamlitのUploadFileは後で一時ファイルまたはbytesから接続する。</td><td><span class="status verified">確認済み</span></td></tr>
+        <tr><td>抽出失敗</td><td>A: 失敗ページをskipして続行<br>B: ページ番号付き例外で処理を中止</td><td>B: fail fast</td><td>一部ページを黙って失うと検索・出典の欠落に気づきにくい。MVPでは失敗箇所を明示し、呼び出し側で扱う。</td><td><span class="status verified">確認済み</span></td></tr>
+      </tbody>
+    </table>
+    <h3>今回確認したい質問</h3>
+    <ol>
+      <li>ページ番号は、ユーザー表示と合わせて1始まりとする（確認済み）。</li>
+      <li>空ページは、ページ位置を保つため空文字の<code>PageText</code>として保持する（確認済み）。</li>
+      <li>入力は<code>str | Path</code>のファイルパス、抽出失敗はページ番号付き例外で中止する（確認済み）。</li>
+    </ol>
+  </section>
+
+  <section id="implementation">
+    <h2>5. 実装計画</h2>
+    <ol>
+      <li>設計判断を確定し、学習記録HTMLへ反映する</li>
+      <li><code>PageText</code> dataclassを<code>src/medical_rag/models.py</code>へ追加する</li>
+      <li><code>load_pdf(path)</code>を<code>src/medical_rag/pdf_loader.py</code>へ追加する</li>
+      <li><code>pypdf</code>をruntime dependencyへ追加する</li>
+      <li>ページを1始まりで走査し、<code>extract_text() or ""</code>でPageTextを作る</li>
+      <li>抽出例外にはページ番号を付けて、アプリ固有の例外として伝える</li>
+      <li>テスト用PDFをpytest内で作り、実際の公開関数を通して検証する</li>
+      <li>実装後にpytest、pre-commit、HTML検証を実行する</li>
+      <li>必要に応じて<code>design-pr-review</code>の観点でレビューし、同じHTMLへ追記する</li>
+    </ol>
+    <p class="note"><strong>責務の境界:</strong> <code>pdf_loader.py</code>はPDFからページテキストを得る責務だけを持つ。ChunkingやEmbedding、DB保存、UI表示はこのDayでは実装しない。</p>
+  </section>
+
+  <section id="verification">
+    <h2>6. テスト計画</h2>
+    <table>
+      <thead><tr><th>テスト</th><th>観測する振る舞い</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>複数ページPDF</td><td>ページ数と1始まりのpage_number、各textが戻る</td><td>基本のPDF → PageText変換を確認する</td></tr>
+        <tr><td>空ページ</td><td>空文字のPageTextがページ番号付きで残る</td><td>ページ位置を失わない契約を守る</td></tr>
+        <tr><td>抽出失敗</td><td>ページ番号を含むPDFLoadErrorが呼び出し側へ伝わる</td><td>ページの欠落を黙って許さない</td></tr>
+        <tr><td>外部API</td><td>該当なし</td><td>pypdfはローカルファイルを使い、ネットワークには依存しない</td></tr>
+      </tbody>
+    </table>
+    <p class="small">テストはAAA構造とし、実装詳細ではなく<code>load_pdf</code>の戻り値と例外という観測可能な結果を検証する。</p>
+  </section>
+
+  <section id="review">
+    <h2>7. 実装後の自己レビュー</h2>
+    <p class="small">実装後の確認結果を記録した。設計どおり、PDF LoaderはPageTextを返すところで止まり、Chunking以降は実装していない。</p>
+    <table>
+      <thead><tr><th>ファイル</th><th>変更内容</th><th>責務</th><th>検証</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/medical_rag/models.py</code></td><td>frozen dataclass <code>PageText</code>を追加</td><td>ページ番号と抽出テキストのデータ構造</td><td>Loaderテストの戻り値で確認</td></tr>
+        <tr><td><code>src/medical_rag/pdf_loader.py</code></td><td><code>load_pdf(str | Path)</code>と<code>PDFLoadError</code>を追加</td><td>PdfReaderでページを読み、PageTextへ変換</td><td>複数ページ、空ページ、抽出失敗を確認</td></tr>
+        <tr><td><code>tests/test_pdf_loader.py</code></td><td>観測可能な戻り値と例外のテストを追加</td><td>実ファイルを使う正常系とFakeで作る失敗系</td><td>3 tests passed</td></tr>
+        <tr><td><code>pyproject.toml / uv.lock</code></td><td><code>pypdf&gt;=6,&lt;7</code>をruntime dependencyへ追加</td><td>Day 1で必要な依存関係を固定</td><td>uv sync成功、pypdf 6.18.0</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><span class="status verified">問題なし</span> <code>PageText</code>はページ番号とtextだけを持つ</li>
+      <li><span class="status verified">問題なし</span> ページ番号は<code>enumerate(..., start=1)</code>で1始まり</li>
+      <li><span class="status verified">問題なし</span> <code>None</code>や空の抽出結果を空文字として保持</li>
+      <li><span class="status verified">問題なし</span> Reader初期化失敗とページ抽出失敗を<code>PDFLoadError</code>へ変換</li>
+      <li><span class="status verified">問題なし</span> PDF LoaderはChunkingやEmbeddingを呼ばない</li>
+      <li><span class="status verified">問題なし</span> テストは公開関数の戻り値・例外を検証</li>
+      <li><span class="status warning">Consider</span> テストfixtureがpypdfのprivate API <code>_add_object</code>を使用している。現状はテスト専用で、将来の依存更新時に見直す。</li>
+    </ul>
+  </section>
+
+  <section id="comments">
+    <h2>8. ソースコードの説明方針</h2>
+    <p>このプロジェクトでは、コードを読んだときにファイルの意図とデータの流れが分かることを重視する。コメントとdocstringは日本語で記述する。</p>
+    <table>
+      <thead><tr><th>記述する内容</th><th>例</th><th>目的</th></tr></thead>
+      <tbody>
+        <tr><td>ファイルの責務</td><td>PDF LoaderはPDFからPageTextへ変換する</td><td>ChunkingやEmbeddingとの境界を理解する</td></tr>
+        <tr><td>関数の契約</td><td>入力、戻り値、例外、metadata</td><td>呼び出し側が何を渡し、何を受け取るか分かる</td></tr>
+        <tr><td>設計理由</td><td>ページ番号を1始まりにする</td><td>Source表示との関係を理解する</td></tr>
+        <tr><td>テストの目的</td><td>空ページ保持や抽出失敗を保証する</td><td>テストが失敗したときの意味を理解する</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>方針:</strong> すべての行を逐語的に説明するのではなく、ファイル全体の役割、公開関数の契約、後から見て理由が分かりにくい処理を日本語で説明する。</p>
+  </section>
+
+  <section id="quiz">
+    <h2>9. 理解確認クイズと解答</h2>
+    <h3>実装前クイズ</h3>
+    <ol>
+      <li>なぜPDFからtextだけでなく、page_numberも一緒に保持するのでしょうか？</li>
+      <li>空ページを削除せず保持する設計には、どんなメリットとデメリットがありますか？</li>
+      <li>PDF LoaderがChunkingまで担当すると、どのような責務の問題が起こりそうですか？</li>
+    </ol>
+    <h3>解答・解説</h3>
+    <ol>
+      <li><strong>出典表示と失敗分析に使うため。</strong>後で回答に「PDF p.42」と表示したり、検索結果がどのページから来たか確認したりする。最初の抽出段階で失うと、後から正確に復元できない。</li>
+      <li><strong>メリット:</strong>ページ番号と位置を維持でき、抽出できなかったページを検知できる。<strong>デメリット:</strong>後続処理が空textを扱う必要があり、意味のないデータが一時的に残る。MVPではChunking時に空textを除外すればよい。</li>
+      <li><strong>責務が混ざる。</strong>PDF抽出のテストとChunkingのテストが分けにくくなり、将来Chunk sizeやoverlapを変更したときにPDF Loaderまで変更する必要が出る。PDF LoaderはPageTextを返すところで止める。</li>
+    </ol>
+    <h3>検証結果</h3>
+    <pre><code>uv sync --dev
+→ pypdf 6.18.0をインストール
+
+uv run pytest
+→ 3 passed in 0.12s
+
+pre-commit run --files ...
+→ Gitleaks / private key / TOML / merge conflict: Passed
+→ YAML: 対象なしでSkipped（変更対象にYAMLなし）</code></pre>
+    <p class="note"><strong>自己レビュー結論:</strong> Day 1の範囲ではブロッカーなし。pypdf公式ドキュメントの<code>PdfReader(path)</code>、<code>reader.pages</code>、<code>page.extract_text()</code>の使い方に沿っている。残る改善候補はテストfixtureのprivate API依存で、MVPの次段階へ進むことを妨げない。</p>
+  </section>
+
+  <footer class="small" style="margin-top:40px;">作成日: 2026-09-08 ／ 状態: 実装・検証・自己レビュー済み ／ 参照: <a href="https://pypdf.readthedocs.io/en/stable/modules/PdfReader.html">pypdf PdfReader公式ドキュメント</a> ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。</footer>
+</main>
+</body>
+</html>

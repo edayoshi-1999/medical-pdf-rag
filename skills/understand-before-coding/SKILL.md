@@ -48,6 +48,8 @@ Do not ask questions whose answer is an obvious local implementation detail. Cho
 - Make the smallest coherent change that demonstrates the concept.
 - Preserve existing responsibilities and naming unless there is a concrete reason to change them.
 - Prefer simple functions and data structures over speculative abstractions.
+- Write source comments and docstrings in the user's language. Explain file responsibility, data flow, public function inputs/outputs, and non-obvious design reasons; avoid comments that merely restate obvious syntax.
+- Explain each test's purpose in the test code and in the user-facing report, including the behavior that would regress if the test failed.
 - Add tests for observable behavior. Keep tests deterministic and independent; replace external services at their boundaries.
 - If the task is part of a staged pipeline, do not silently implement later stages.
 

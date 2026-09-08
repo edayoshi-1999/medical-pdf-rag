@@ -1,6 +1,8 @@
 def test_medical_rag_package_can_be_imported() -> None:
-    # Arrange / Act
+    """プロジェクトの基本パッケージをpytestからimportできることを確認する。"""
+
+    # 準備・実行: パッケージをimportする。
     import medical_rag
 
-    # Assert
+    # 検証: パッケージのモジュール説明が存在する。
     assert medical_rag.__doc__
