@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 2 Chunking 設計・学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; --red:#a52b2b; --purple:#6941a5; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1150px; margin:0 auto; padding:32px 20px 64px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; border-radius:18px; padding:32px; box-shadow:0 10px 30px #173b7226; }
+    h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.2; }
+    h2 { margin-top:40px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+    h3 { margin-top:28px; }
+    .subtitle { margin:0; opacity:.9; }
+    .toc, .card, table, pre, .flow, .token-demo { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .toc { margin-top:20px; padding:16px 22px; }
+    .toc a { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+    .card { padding:20px; }
+    .card h3 { margin-top:0; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; }
+    .planned { color:var(--blue); background:#e6efff; }
+    .verified { color:var(--green); background:#e2f5ec; }
+    .warning { color:var(--amber); background:#fff1d9; }
+    .unresolved { color:var(--red); background:#fde7e7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; }
+    th, td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { background:#eef3fa; }
+    tr:last-child td { border-bottom:0; }
+    pre { padding:18px; overflow-x:auto; line-height:1.5; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:10px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
+    .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
+    .note { border-left:4px solid var(--blue); padding:10px 16px; background:#eef5ff; }
+    .small { color:var(--muted); font-size:.92rem; }
+    .token-demo { padding:18px; }
+    .token-row { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+    .token { padding:4px 8px; background:#e9ddff; border:1px solid #c9b0ef; border-radius:6px; font-family:ui-monospace,monospace; }
+    .token.overlap { background:#ffe5b5; border-color:#efbd63; }
+    .token.new { background:#dff4e8; border-color:#93d4ae; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:.9rem; }
+    .legend span::before { content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; background:#e9ddff; border:1px solid #c9b0ef; }
+    .legend .l-overlap::before { background:#ffe5b5; border-color:#efbd63; }
+    .legend .l-new::before { background:#dff4e8; border-color:#93d4ae; }
+    .step-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:18px 0; }
+    .step-card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 18px 16px 58px; }
+    .step-card h3 { margin:0 0 6px; }
+    .step-number { position:absolute; left:16px; top:18px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; color:white; background:var(--blue); font-weight:700; }
+    .mermaid-wrap { background:#fbfcff; border:1px dashed #b9c9e3; border-radius:12px; padding:18px; overflow-x:auto; }
+    .mermaid-label { margin:0 0 8px; color:var(--muted); font-size:.92rem; }
+    @media (max-width:650px) { th, td { padding:9px; font-size:.93rem; } .flow { display:block; text-align:center; } .arrow { display:block; transform:rotate(90deg); margin:4px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status verified">実装済み・自己レビュー済み</span>
+    <h1>Day 2: PageText → Chunk</h1>
+    <p class="subtitle">文章をtoken単位の小さな検索単位へ分割し、ページ情報を保ったまま後続処理へ渡す</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <strong>目次</strong>
+    <ol>
+      <li><a href="#goal">今回のゴールと範囲</a></li>
+      <li><a href="#models">今後使用するモデルの前提</a></li>
+      <li><a href="#token">tokenとは何か</a></li>
+      <li><a href="#chunk">Chunk sizeとoverlap</a></li>
+      <li><a href="#flow">データフロー</a></li>
+      <li><a href="#metadata">Chunk metadata</a></li>
+      <li><a href="#decisions">設計判断</a></li>
+      <li><a href="#tests">テスト計画</a></li>
+      <li><a href="#implementation">実装結果・自己レビュー</a></li>
+      <li><a href="#review">実装後の自己レビュー</a></li>
+      <li><a href="#quiz">理解確認クイズと解答</a></li>
+    </ol>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回のゴールと範囲</h2>
+    <div class="grid">
+      <article class="card"><h3>作るもの</h3><ul><li>PageTextをtoken単位でChunkへ分割</li><li><code>chunk_size</code>と<code>chunk_overlap</code>を設定可能にする</li><li>ページをまたがずに分割</li><li>page_number、chunk_index、token_countを保持</li><li>各ページのChunkを検索可能な単位として返す</li></ul></article>
+      <article class="card"><h3>作らないもの</h3><ul><li>Embedding</li><li>PostgreSQLやpgvectorへの保存</li><li>意味のまとまりを判定するLLM処理</li><li>見出しや段落を理解する高度な意味分割</li></ul></article>
+      <article class="card"><h3>RAG全体の位置</h3><p>PDF Loaderの出力とEmbeddingの入力の間にある処理です。検索対象が大きすぎないように分割し、後でChunkごとにベクトル化できるようにします。</p></article>
+    </div>
+  </section>
+
+  <section id="models">
+    <h2>2. 今後使用するモデルの前提</h2>
+    <p>今回のプロジェクトでは、モデルを役割ごとに分ける。モデル名はコードへ直書きせず、環境変数から設定する。</p>
+    <div class="flow">
+      <div class="node">Chunk本文<br><span class="small">インデックス作成時</span></div><div class="arrow">→</div>
+      <div class="node">text-embedding-3-small<br><span class="small">Embeddingモデル</span></div><div class="arrow">→</div>
+      <div class="node">ベクトルとして保存<br><span class="small">Day 3以降</span></div>
+    </div>
+    <div class="flow">
+      <div class="node">質問 + 検索Context<br><span class="small">質問時</span></div><div class="arrow">→</div>
+      <div class="node">gpt-5-nano<br><span class="small">Chat / Generationモデル</span></div><div class="arrow">→</div>
+      <div class="node">回答 + Source<br><span class="small">後半で実装</span></div>
+    </div>
+    <div class="grid">
+      <article class="card"><h3><code>text-embedding-3-small</code></h3><p>Chunkと質問を数値ベクトルへ変換するモデル。Chunkと質問の近さを比較するため、インデックス作成時と検索時の両方で使う。</p></article>
+      <article class="card"><h3><code>gpt-5-nano</code></h3><p>検索で取得したContextを根拠に、自然言語の回答を生成するモデル。ベクトル検索そのものには使わない。</p></article>
+    </div>
+    <p class="note"><strong>重要:</strong> Chatモデルを変更しても、通常は保存済みEmbeddingを作り直す必要はない。一方、Embeddingモデルを変更するとベクトルの空間が変わるため、既存Chunkの再Embeddingと再保存が必要になる。この違いは、RetrievalとGenerationを分離する理由の一つである。</p>
+    <p class="small">OpenAI公式ドキュメントでは、<code>text-embedding-3-small</code>は関連度測定や検索に使う数値表現を作るモデルとして説明され、<code>gpt-5-nano</code>はGPT-5の高速・低コストなモデルとして説明されている。価格や提供状況は変わり得るため、実装時にも公式情報を確認する。</p>
+  </section>
+
+  <section id="token">
+    <h2>3. tokenとは何か</h2>
+    <p>tokenは、LLMやEmbeddingモデルが文章を処理するときの基本的な分割単位です。人間が読む「単語」と必ず一致するわけではありません。</p>
+    <div class="grid">
+      <article class="card"><h3>文字数ではない</h3><p>日本語、英語、数字、記号などでtokenへの分かれ方が変わるため、「600文字」と「600 token」は意味が異なります。</p></article>
+      <article class="card"><h3>単語数でもない</h3><p>英語の長い単語が複数tokenに分かれたり、空白や句読点がtokenの一部になったりします。token数はモデルの入力制限と対応します。</p></article>
+      <article class="card"><h3>tiktoken</h3><p>OpenAIモデル向けのtokenizerです。文章をtoken IDのリストへ変換し、その個数を数えます。Chunk本文を作るときはtoken IDを切り出してdecodeします。</p></article>
+    </div>
+    <div class="token-demo">
+      <strong>概念図: 文章 → token ID</strong>
+      <p><code>急性炎症では好中球が集積します。</code></p>
+      <div class="token-row"><span class="token">急性</span><span class="token">炎症</span><span class="token">では</span><span class="token">好中球</span><span class="token">が</span><span class="token">集積</span><span class="token">し</span><span class="token">ます</span><span class="token">。</span></div>
+      <p class="small">実際の分割結果はencodingによって変わる。この図はtokenが「意味のある単語そのもの」とは限らないことを示す概念図。</p>
+    </div>
+    <p class="note"><strong>実装との関係:</strong> <code>chunk_size=600</code>は「文字を600個」ではなく、「tokenizerが作ったtoken IDを600個ずつ扱う」という意味になる。</p>
+  </section>
+
+  <section id="chunk">
+    <h2>4. Chunk sizeとoverlap</h2>
+    <h3>Chunk size</h3>
+    <p>1つのChunkに含めるtoken数の上限です。Chunkを小さくすると検索結果が質問に近い範囲になりやすい一方、文脈が不足する可能性があります。大きくすると文脈は増えますが、関係のない文章も混ざりやすくなります。</p>
+    <h3>Overlap</h3>
+    <p>隣り合うChunkで重複させるtoken数です。文章の重要な説明がChunk境界で分断されても、隣のChunkに一部が残るようにします。</p>
+    <div class="token-demo">
+      <strong><code>chunk_size=6</code>、<code>overlap=2</code>の例</strong>
+      <div class="legend"><span>新しいChunkの範囲</span><span class="l-overlap">前のChunkと重複</span><span class="l-new">新しく追加された範囲</span></div>
+      <p>元のtoken列:</p>
+      <div class="token-row"><span class="token">1</span><span class="token">2</span><span class="token">3</span><span class="token">4</span><span class="token">5</span><span class="token">6</span><span class="token">7</span><span class="token">8</span><span class="token">9</span><span class="token">10</span></div>
+      <p>Chunk 0:</p>
+      <div class="token-row"><span class="token">1</span><span class="token">2</span><span class="token">3</span><span class="token">4</span><span class="token">5</span><span class="token">6</span></div>
+      <p>Chunk 1: 直前の2 token戻って、5から開始</p>
+      <div class="token-row"><span class="token overlap">5</span><span class="token overlap">6</span><span class="token new">7</span><span class="token new">8</span><span class="token new">9</span><span class="token new">10</span></div>
+      <p class="small">次の開始位置は<code>chunk_size - overlap = 6 - 2 = 4</code> tokenずつ進む。</p>
+    </div>
+    <p class="note"><strong>注意:</strong> <code>overlap</code>を<code>chunk_size</code>以上にすると開始位置が進まないため、無限ループになり得る。入力値として<code>0 &lt;= overlap &lt; chunk_size</code>を検証する。</p>
+  </section>
+
+  <section id="flow">
+    <h2>5. データフロー：PageTextがChunkになるまで</h2>
+    <p>ここでは「PDFの1ページ分の文字列」が、どのような順番で「検索対象となるChunk」に変わるのかを追う。ポイントは、文字列をいきなり適当に切るのではなく、いったんtoken IDの列に変換してから範囲を切り出し、最後に再び文字列へ戻すことである。</p>
+
+    <div class="flow" aria-label="Chunkingの静的なデータフロー図">
+      <div class="node">1. PageText<br><span class="small">page_number + text</span></div><div class="arrow">→</div>
+      <div class="node">2. 空ページ判定<br><span class="small">空ならChunk 0件</span></div><div class="arrow">→</div>
+      <div class="node">3. tokenize<br><span class="small">text → token ID</span></div><div class="arrow">→</div>
+      <div class="node">4. window分割<br><span class="small">size / overlap</span></div><div class="arrow">→</div>
+      <div class="node">5. decode<br><span class="small">token ID → text</span></div><div class="arrow">→</div>
+      <div class="node">6. Chunk<br><span class="small">本文 + metadata</span></div>
+    </div>
+
+    <div class="mermaid-wrap">
+      <p class="mermaid-label">Mermaid記法で表した同じ流れ（上の静的図が基本の確認用）</p>
+      <pre>flowchart LR
+        A["PageText&lt;br/&gt;page_number + text"] --> B{"本文は空か？"}
+        B -- はい --> C[このページのChunkは0件]
+        B -- いいえ --> D["tiktokenでencode&lt;br/&gt;文字列 → token ID列"]
+        D --> E["windowを切り出す&lt;br/&gt;chunk_size / overlap"]
+        E --> F["token ID列をdecode&lt;br/&gt;token ID列 → Chunk本文"]
+        F --> G["Chunk metadataを付ける&lt;br/&gt;page_number / chunk_index / token_count"]
+        G --> H{ページ内に残りがあるか？}
+        H -- ある --> E
+        H -- ない --> I[次のPageTextへ]
+      </pre>
+    </div>
+
+    <h3>この図を一つずつ読む</h3>
+    <div class="step-grid">
+      <article class="step-card"><span class="step-number">1</span><h3>PageTextを受け取る</h3><p>Day 1のPDF Loaderが返した、ページ番号とページ本文の組み合わせを受け取る。例えば<code>page_number=2</code>と、2ページ目の本文である。</p></article>
+      <article class="step-card"><span class="step-number">2</span><h3>空ページを判定する</h3><p>本文が空文字や空白だけなら、Embeddingしても検索に役立つ内容がない。そのためPageTextは残すが、このページからChunkは作らず、次のページへ進む。</p></article>
+      <article class="step-card"><span class="step-number">3</span><h3>token ID列に変換する</h3><p><code>tiktoken.encode()</code>で本文をtoken IDのリストへ変換する。ここで初めて「600 token分」という長さをプログラムで扱えるようになる。</p></article>
+      <article class="step-card"><span class="step-number">4</span><h3>windowを切り出す</h3><p>token ID列から、最大<code>chunk_size</code>個の範囲を切り出す。次の開始位置は<code>chunk_size - overlap</code>だけ進める。</p></article>
+      <article class="step-card"><span class="step-number">5</span><h3>本文へ戻す</h3><p>切り出したtoken ID列を<code>decode()</code>して、Chunkに保存する本文文字列へ戻す。Embedding APIや画面表示で使うのは、この本文である。</p></article>
+      <article class="step-card"><span class="step-number">6</span><h3>metadataを付ける</h3><p>元のページ番号、ページ内のChunk順、実際のtoken数を付けてChunkとして返す。後のSource表示や検索評価に必要になる。</p></article>
+    </div>
+
+    <h3>具体例：2ページ目に長い本文がある場合</h3>
+    <p>ここでは理解しやすくするため、<code>chunk_size=6</code>、<code>overlap=2</code>とする。実際の初期値候補は<code>chunk_size=600</code>、<code>overlap=100</code>である。</p>
+    <div class="token-demo">
+      <p><strong>入力：</strong><code>PageText(page_number=2, text="2ページ目の長い本文")</code></p>
+      <p>1. 本文をtoken IDの列にする（ここでは番号で表す）。</p>
+      <div class="token-row"><span class="token">1</span><span class="token">2</span><span class="token">3</span><span class="token">4</span><span class="token">5</span><span class="token">6</span><span class="token">7</span><span class="token">8</span><span class="token">9</span><span class="token">10</span><span class="token">11</span><span class="token">12</span><span class="token">13</span></div>
+      <p>2. 最初の6 tokenを切り出して、Chunk 0を作る。</p>
+      <div class="token-row"><span class="token new">1</span><span class="token new">2</span><span class="token new">3</span><span class="token new">4</span><span class="token new">5</span><span class="token new">6</span></div>
+      <p>3. 次は<code>6 - 2 = 4</code> token分だけ開始位置を進める。つまりtoken 5からChunk 1を作る。</p>
+      <div class="token-row"><span class="token overlap">5</span><span class="token overlap">6</span><span class="token new">7</span><span class="token new">8</span><span class="token new">9</span><span class="token new">10</span></div>
+      <p>4. さらに4 token分進め、token 9からChunk 2を作る。最後は残りが4 tokenしかないため、6 token未満でもそのままChunkにする。</p>
+      <div class="token-row"><span class="token overlap">9</span><span class="token overlap">10</span><span class="token new">11</span><span class="token new">12</span><span class="token new">13</span></div>
+      <p><strong>出力：</strong></p>
+      <pre><code>Chunk(page_number=2, chunk_index=0, text="token 1〜6の本文",  token_count=6)
+Chunk(page_number=2, chunk_index=1, text="token 5〜10の本文", token_count=6)
+Chunk(page_number=2, chunk_index=2, text="token 9〜13の本文", token_count=5)</code></pre>
+    </div>
+
+    <h3>なぜtoken IDをそのまま保存しないのか</h3>
+    <div class="grid">
+      <article class="card"><h3>token IDの役割</h3><p>token IDは、分割位置・token数・overlapを計算するための一時的な表現である。Chunk sizeを正確に扱うために必要になる。</p></article>
+      <article class="card"><h3>Chunk本文の役割</h3><p>decode後の本文は、後でEmbedding APIへ渡し、検索結果として表示し、LLMへContextとして渡す実際のデータである。</p></article>
+    </div>
+    <p class="note"><strong>データの主役が変わる:</strong> token ID列は「切り分けるための作業用データ」、Chunkの<code>text</code>は「後続処理へ渡す保存対象」である。Chunking関数の最終的な戻り値はtoken IDではなく、metadata付きの<code>Chunk</code>のリストにする。</p>
+
+    <h3>なぜページごとに繰り返すのか</h3>
+    <p>今回のMVPでは、ページ1の末尾とページ2の先頭を一つのChunkへ混ぜない。処理のイメージは次の通りである。</p>
+    <pre><code>for page in pages:
+    page_tokens = encode(page.text)
+    page_chunks = ページ内だけでwindowを切り出す
+    結果へ追加する
+
+次のページへ進む
+
+※ page_number=1のtoken列と、page_number=2のtoken列を
+  一つの長いtoken列として連結しない。</code></pre>
+    <p>こうすると、各Chunkの<code>page_number</code>が元PDFのページと直接対応する。後で回答に「p.42」と表示したり、評価データのRelevant pageと照合したりしやすい。ページをまたぐ文脈が必要な資料への対応は、MVP後の改善候補とする。</p>
+  </section>
+
+  <section id="metadata">
+    <h2>6. Chunk metadata</h2>
+    <table>
+      <thead><tr><th>項目</th><th>意味</th><th>後で何に使うか</th></tr></thead>
+      <tbody>
+        <tr><td><code>page_number</code></td><td>元PDFのページ番号（1始まり）</td><td>回答のSource表示、評価のRelevant page、失敗分析</td></tr>
+        <tr><td><code>chunk_index</code></td><td>同じページ内でのChunkの順番（0始まり）</td><td>元ページ内の位置を確認、再現可能な識別</td></tr>
+        <tr><td><code>text</code></td><td>token windowをdecodeした本文</td><td>Embedding入力、検索結果表示、LLM Context</td></tr>
+        <tr><td><code>token_count</code></td><td>そのChunkに実際に含まれるtoken数</td><td>サイズ確認、実験結果、入力制限の確認</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>document_idについて:</strong> Day 2の入力はPageTextで、まだDBのdocument_idを持たない。今回はChunkingに必要なmetadataに絞り、document_idはDay 3の保存境界で関連付ける案を推奨する。</p>
+  </section>
+
+  <section id="decisions">
+    <h2>7. 設計判断（実装前に確認）</h2>
+    <table>
+      <thead><tr><th>論点</th><th>選択肢</th><th>推奨</th><th>理由・トレードオフ</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>tokenizerの指定</td><td>A: encoding名を明示して<code>get_encoding</code><br>B: モデル名から自動推測</td><td>A: まず<code>cl100k_base</code>を設定値にする</td><td>モデル名が未確定でも動作を固定でき、実験結果を再現しやすい。将来tokenizerを変更するときは、Chunkを作り直して検索性能を比較する。</td><td><span class="status verified">確定</span></td></tr>
+        <tr><td>空PageText</td><td>A: 空Chunkを作る<br>B: Chunkを0件にする</td><td>B: 空ページはChunkを作らない</td><td>Embeddingする本文がないため意味のある検索対象にならない。一方、元のPageTextはLoader側で保持するため、空ページの存在は確認できる。</td><td><span class="status verified">確定</span></td></tr>
+        <tr><td>chunk_index</td><td>A: PDF全体で連番<br>B: ページごとに0からリセット</td><td>B: ページごとにリセット</td><td>「p.2のchunk 0」のように人間が追いやすく、ページ単位Chunkingの構造と一致する。</td><td><span class="status verified">確定</span></td></tr>
+        <tr><td>document_id</td><td>A: Chunking時に必須<br>B: Day 3の保存時に関連付け</td><td>B: 今回は持たせない</td><td>PageText入力に存在しないDB識別子をChunkingへ無理に渡さず、PDF処理とDB責務を分離する。</td><td><span class="status verified">確定</span></td></tr>
+      </tbody>
+    </table>
+    <h3>今回確認したい質問</h3>
+    <ol>
+      <li>tokenizerは、まず<code>cl100k_base</code>を設定値として明示的に使う方針でよいですか？</li>
+      <li>空のPageTextは残すが、Chunkは0件にする方針でよいですか？</li>
+      <li><code>chunk_index</code>はページごとに0からリセットし、<code>document_id</code>はDay 3のDB保存時に関連付ける方針でよいですか？</li>
+    </ol>
+    <h3>設計確認の回答</h3>
+    <table>
+      <thead><tr><th>質問</th><th>回答</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>tokenizerは、まず<code>cl100k_base</code>を設定値として明示的に使うか？</td>
+          <td><strong>はい。</strong><br><span class="status verified">回答済み</span></td>
+          <td><code>cl100k_base</code>はAIモデルそのものではなく、文章をtokenへ分割するルールの名前である。設定値として明示すると、同じ入力に対して同じルールでChunk sizeを計算でき、実験結果も再現しやすい。将来tokenizerを変更するときは、Chunkを作り直して検索性能を比較する。</td>
+        </tr>
+        <tr>
+          <td>空のPageTextをどう扱うか？</td>
+          <td><strong>PageTextは残し、Chunkは0件にする。</strong><br><span class="status verified">回答済み</span></td>
+          <td>PageTextはPDFの各ページを表す抽出結果なので、空ページがあった事実を保持できる。一方、本文がないChunkを作ってもEmbeddingや検索の根拠にならないため、検索対象にはしない。</td>
+        </tr>
+        <tr>
+          <td><code>chunk_index</code>と<code>document_id</code>をどう扱うか？</td>
+          <td><strong><code>chunk_index</code>はページごとに0からリセットし、<code>document_id</code>はDay 3で付ける。</strong><br><span class="status verified">回答済み</span></td>
+          <td>ページ単位でChunkingするため、例えばp.1は0, 1、p.2も0, 1という番号にする。「p.2のchunk 0」と確認しやすく、Source表示にも向いている。<code>document_id</code>はDBの<code>documents</code>テーブルで発行される識別子なので、Day 2のChunking処理では扱わず、Day 3で保存するときに関連付ける。</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>この時点の確定方針:</strong> Day 2では、明示的な<code>cl100k_base</code>でページ本文をtokenizeし、空ページからはChunkを作らず、ページごとに<code>chunk_index</code>を付けたChunkを返す。DB由来の<code>document_id</code>はまだ持たせない。</p>
+  </section>
+
+  <section id="tests">
+    <h2>8. テスト計画</h2>
+    <table>
+      <thead><tr><th>テスト</th><th>観測する振る舞い</th><th>なぜ必要か</th></tr></thead>
+      <tbody>
+        <tr><td>短いページ</td><td>入力がChunk size未満なら、1つのChunkになりtoken_countが実際の数になる</td><td>最後のwindow処理とcountを確認</td></tr>
+        <tr><td>overlap</td><td>隣接Chunkの末尾・先頭tokenが指定数だけ重複する</td><td>境界の文脈を保つ設計を確認</td></tr>
+        <tr><td>ページ分離</td><td>ページごとにChunkingし、別ページのtextが混ざらない</td><td>MVPのページ横断禁止を確認</td></tr>
+        <tr><td>metadata</td><td>page_number、chunk_index、token_countが正しい</td><td>Source表示と評価の前提を守る</td></tr>
+        <tr><td>日本語文字境界</td><td>token境界がUnicode文字の途中でも置換文字を作らない</td><td>日本語PDFで本文が壊れる回帰を防ぐ</td></tr>
+        <tr><td>極小size</td><td>chunk_size=1でも開始位置が進み、本文を失わない</td><td>UTF-8境界調整による無限ループを防ぐ</td></tr>
+        <tr><td>空ページ</td><td>空PageTextからChunkが生成されない</td><td>意味のないEmbedding入力を作らない</td></tr>
+        <tr><td>不正パラメータ</td><td>chunk_sizeが0以下、overlapが負、overlapがsize以上で例外</td><td>無限ループや不正な分割を防ぐ</td></tr>
+      </tbody>
+    </table>
+    <p class="small">テストは文字列の切り出し方ではなく、公開関数が返すChunkの本文・metadata・例外という観測可能な振る舞いを検証する。</p>
+  </section>
+
+  <section id="implementation">
+    <h2>9. 実装結果・自己レビュー</h2>
+    <p>Day 2の設計に従い、PageTextからChunkを作る処理だけを実装した。Embedding API、PostgreSQL、pgvector、Retrieval、Generation、Streamlitはまだ実装していない。</p>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th><th>今回の変更</th><th>確認方法</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/medical_rag/models.py</code></td><td>受け渡しデータ構造</td><td><code>Chunk</code> dataclassを追加。page_number、chunk_index、text、token_countを保持する。</td><td>Chunkingテストで戻り値のmetadataを確認</td></tr>
+        <tr><td><code>src/medical_rag/chunking.py</code></td><td>PageText → Chunk</td><td><code>cl100k_base</code>でtokenizeし、overlap付きwindowをページごとに作る。日本語のUTF-8境界も考慮する。</td><td>overlap、ページ分離、空ページ、文字境界、不正値のテスト</td></tr>
+        <tr><td><code>tests/test_chunking.py</code></td><td>Chunkingの振る舞いを検証</td><td>7種類のテストを追加。外部APIやDBは使用しない。</td><td>pytest 14件成功</td></tr>
+        <tr><td><code>pyproject.toml</code> / <code>uv.lock</code></td><td>依存関係管理</td><td>tiktokenを追加し、lockファイルを更新した。</td><td>uv経由でテスト実行</td></tr>
+        <tr><td><code>src/medical_rag/__init__.py</code></td><td>公開API</td><td>Chunkとchunk_pagesをパッケージからimportできるようにした。</td><td>既存テストとChunkingテスト</td></tr>
+      </tbody>
+    </table>
+
+    <h3>実装した処理のデータフロー</h3>
+    <pre><code>chunk_pages([PageText(...)], chunk_size, chunk_overlap)
+  ↓
+ページごとに本文を確認
+  ├─ 空文字・空白だけ → Chunkを作らず次のページへ
+  └─ 本文あり
+       ↓
+     tiktoken.encode(text)
+       ↓ token IDのリスト
+     UTF-8文字を壊さない境界を確認
+       ↓
+     token windowを切り出す
+       ↓
+     tiktoken.decode(window, errors="strict")
+       ↓
+     Chunk(page_number, chunk_index, text, token_count)
+       ↓ ページ内に残りがあれば繰り返す
+     次のページへ
+
+※ document_idはDB保存時に付けるため、今回のChunkには含めない。</code></pre>
+
+    <h3>実際のサンプルPDFでの確認</h3>
+    <p><code>samples/medical_rag_test_3pages.pdf</code>を読み込み、確認用に<code>chunk_size=40</code>、<code>chunk_overlap=8</code>でChunkingした。PDFは3ページからなり、出力は31 Chunkだった。</p>
+    <table>
+      <thead><tr><th>ページ</th><th>Chunk数</th><th>token_countの例</th><th>確認できたこと</th></tr></thead>
+      <tbody>
+        <tr><td>p.1 急性炎症</td><td>11</td><td>40, 39, ..., 17</td><td>ページ内でchunk_indexが0から進み、本文に急性炎症の内容が含まれる</td></tr>
+        <tr><td>p.2 扁平上皮癌</td><td>10</td><td>39, 40, ..., 29</td><td>chunk_indexが再び0から始まり、扁平上皮癌の本文が分割される</td></tr>
+        <tr><td>p.3 腺癌</td><td>10</td><td>38, 40, ..., 34</td><td>p.2の本文と混ざらず、腺癌の本文が分割される</td></tr>
+      </tbody>
+    </table>
+
+    <h3>設計との差分と判断</h3>
+    <div class="grid">
+      <article class="card"><h3><span class="status verified">設計どおり</span></h3><p>ページをまたがない、ページごとのchunk_index、空PageTextからChunkを作らない、document_idを後回しにする、という方針を実装した。</p></article>
+      <article class="card"><h3><span class="status warning">追加対応</span></h3><p>日本語PDFを対象にするため、tokenの途中でUTF-8文字が切れないよう安全な境界を考慮した。通常のtoken数ぴったりより、本文を壊さないことを優先する場合がある。</p></article>
+      <article class="card"><h3><span class="status planned">未実装</span></h3><p>ChunkのEmbedding、DB保存、検索、LLMへのContext渡しはDay 3以降の責務として残している。</p></article>
+    </div>
+    <p class="note"><strong>自己レビュー結論:</strong> Day 2の目的である「PageTextをtoken単位の検索用Chunkへ変換する」は達成している。特に日本語文字化け、最後の不要Chunk、ページ境界の混在をテストで確認できている。次の課題は、ChunkをEmbeddingしてDBへ保存するDay 3である。</p>
+
+    <h3>実行した検証</h3>
+    <pre><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv run pytest
+14 passed in 0.27s</code></pre>
+    <p>pytestはChunkingのテストと、既存のPDF Loader・プロジェクト設定テストを合わせて14件すべて成功した。</p>
+
+    <h3>design-pr-reviewによる自己レビュー</h3>
+    <p><strong>結論:</strong> Must fixに該当する問題は見つからなかった。Day 2の範囲では実装を進められる状態である。</p>
+    <table>
+      <thead><tr><th>観点</th><th>確認結果</th><th>判断</th></tr></thead>
+      <tbody>
+        <tr><td>仕様・スコープ</td><td>PageText → Chunkだけを実装し、Embedding・DB・Retrieval・Generationを先取りしていない。</td><td><span class="status verified">問題なし</span></td></tr>
+        <tr><td>責務分離</td><td><code>chunking.py</code>はtokenize・分割・metadata付与を担当し、PDF LoaderやDB処理を呼び出していない。</td><td><span class="status verified">問題なし</span></td></tr>
+        <tr><td>失敗経路</td><td>不正なsize・overlapをValueErrorで拒否する。空ページは正常な0件として扱う。未知のencodingはtiktokenのエラーを呼び出し側へ伝える。</td><td><span class="status verified">問題なし</span></td></tr>
+        <tr><td>テストの妥当性</td><td>公開関数の戻り値と例外を確認し、外部API・DB・ネットワークには依存していない。</td><td><span class="status verified">問題なし</span></td></tr>
+        <tr><td>残る検討事項</td><td>tokenizerとEmbeddingモデルの対応、Chunkサイズの検索性能、非常に小さいsizeでのtoken数超過を今後確認する。</td><td><span class="status planned">後続課題</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small">今回の日本語境界対応では、文字を壊さないことを優先するため、極端に小さいsizeでは指定sizeを少し超える可能性がある。初期値600/100では通常発生しない想定だが、評価時に実際のtoken_countを確認する。</p>
+  </section>
+
+  <section id="review">
+    <h2>10. 実装後のレビュー観点</h2>
+    <p class="small">実装結果を確認するときは、次の観点でコードとテストを読み直す。結果は直前の「実装結果・自己レビュー」へ記録済みである。</p>
+    <ul>
+      <li>文字数ではなく、選択したencodingのtoken数で分割しているか</li>
+      <li>overlapが開始位置の計算に正しく反映されているか</li>
+      <li>overlapがchunk_size以上の場合を拒否しているか</li>
+      <li>ページをまたぐtextが混ざっていないか</li>
+      <li>空ページから空Chunkを作っていないか</li>
+      <li>Chunk metadataが後続のSource表示・評価に十分か</li>
+      <li>document_idなどDay 3の責務を先取りしていないか</li>
+      <li>実際のサンプルPDFで、Chunk本文とtoken_countを確認したか</li>
+    </ul>
+  </section>
+
+  <section id="quiz">
+    <h2>11. 理解確認クイズと解答</h2>
+    <h3>実装前クイズ</h3>
+    <ol>
+      <li><code>chunk_size=600</code>の600は何を表しますか？文字数、単語数、token数のどれでしょうか？</li>
+      <li><code>chunk_size=600</code>、<code>overlap=100</code>で、Chunk 0がtoken 1〜600なら、Chunk 1はどこから始まりますか？</li>
+      <li>なぜページをまたぐChunkを、MVPでは作らない方針にしていますか？</li>
+      <li>なぜ空のPageTextは保持しつつ、空Chunkは作らないのでしょうか？</li>
+    </ol>
+    <h3>解答・解説</h3>
+    <ol>
+      <li><strong>token数。</strong>tokenizerが作ったtoken IDを最大600個ずつ扱う。文字数や単語数ではない。</li>
+      <li><strong>token 501から。</strong><code>600 - 100 = 500</code> token分進み、Chunk 1はtoken 501〜1100になる。</li>
+      <li><strong>設計と原因を単純にするため。</strong>ページ番号をChunkへ確実に対応させやすく、ページ単位のSource表示と評価を保ちやすい。将来必要ならページ横断設計へ拡張する。</li>
+      <li><strong>役割が違うため。</strong>PageTextはPDFのページ位置を保つ中間データなので空でも残す。一方、空ChunkはEmbeddingや検索の対象になれないため作らない。</li>
+    </ol>
+    <h3>実装後クイズ</h3>
+    <ol>
+      <li><code>chunk_pages()</code>の入力と戻り値は何ですか？</li>
+      <li>なぜtoken IDを切り出したあと、Chunkの<code>text</code>へdecodeしてから返していますか？</li>
+      <li>日本語のtoken境界で文字が壊れる可能性に対して、今回どのような対策を入れましたか？</li>
+    </ol>
+    <h3>実装後クイズの解答・解説</h3>
+    <ol>
+      <li><strong>入力はPageTextの並び、戻り値はChunkの並び。</strong>各PageTextはページ単位で処理され、Chunkにはページ番号・ページ内index・本文・token数が入る。</li>
+      <li><strong>後続処理が本文を必要とするため。</strong>token IDは分割位置を計算する作業用データで、Embedding APIへの入力、検索結果表示、LLMのContextにはdecode後の文字列を使う。</li>
+      <li><strong>UTF-8の安全な境界を確認してからdecodeする。</strong>tokenの途中で文字を切らないよう、tokenのバイト列を確認し、安全な開始・終了境界へ調整している。</li>
+    </ol>
+  </section>
+
+  <footer class="small" style="margin-top:40px;">作成日: 2026-09-08 ／ 状態: Day 2実装済み ／ 参照: <a href="https://github.com/openai/tiktoken">tiktoken公式リポジトリ</a> ／ Mermaid記法は参考用として掲載し、静的なHTML/CSS図と文章でも確認できるようにしている。 ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。</footer>
+</main>
+</body>
+</html>

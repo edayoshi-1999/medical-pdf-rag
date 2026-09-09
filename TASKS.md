@@ -81,15 +81,15 @@ LLMによる回答生成（Generation）
 
 学習すること: token、chunk size、overlap、Chunk metadata
 
-- [ ] tokenとは何かを確認する
-- [ ] `tiktoken`によるtokenize方法を確認する
-- [ ] `chunk_size`の単位と初期値を決める
-- [ ] `chunk_overlap`の目的と初期値を決める
-- [ ] ページをまたがないChunkingを実装する
-- [ ] `page_number`、`chunk_index`、`token_count`を保持する
-- [ ] Chunk sizeとoverlapの境界値をテストする
-- [ ] 実際のChunk出力を確認する
-- [ ] 設計・実装結果を同じHTMLに記録する
+- [x] tokenとは何かを確認する
+- [x] `tiktoken`によるtokenize方法を確認する
+- [x] `chunk_size`の単位と初期値を決める
+- [x] `chunk_overlap`の目的と初期値を決める
+- [x] ページをまたがないChunkingを実装する
+- [x] `page_number`、`chunk_index`、`token_count`を保持する
+- [x] Chunk sizeとoverlapの境界値をテストする
+- [x] 実際のChunk出力を確認する
+- [x] 設計・実装結果を同じHTMLに記録する
 - [ ] 理解確認クイズに回答する
 
 ## Phase 2: EmbeddingとVector Store
