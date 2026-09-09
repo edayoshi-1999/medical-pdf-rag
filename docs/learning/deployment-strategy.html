@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>開発環境とデプロイ方針 学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1000px; margin:0 auto; padding:32px 20px 64px; }
+    header, .card, table, pre { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; padding:28px; }
+    h1 { margin:0 0 8px; line-height:1.2; } h2 { margin-top:36px; border-bottom:2px solid var(--line); padding-bottom:8px; }
+    .card { padding:18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+    table { width:100%; border-collapse:collapse; } th, td { padding:11px 13px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); } th { background:#eef3fa; }
+    pre { padding:16px; overflow:auto; } code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .diagram { padding:20px; background:#f8fbff; border:1px solid var(--line); border-radius:12px; overflow:auto; }
+    .diagram-row { display:flex; align-items:stretch; justify-content:center; gap:10px; min-width:720px; }
+    .diagram-column { flex:1; min-width:190px; padding:14px; border:2px solid #b9cef5; border-radius:12px; background:#fff; }
+    .diagram-column h3 { margin:0 0 8px; color:#173b72; font-size:1rem; }
+    .diagram-column.app { border-color:#80b99e; background:#f4fcf7; }
+    .diagram-column.db { border-color:#d8b36b; background:#fffaf0; }
+    .diagram-column.cloud { border-color:#a798d7; background:#faf8ff; }
+    .diagram-item { padding:7px 9px; margin:7px 0; border-radius:8px; background:#eef3fa; font-size:.92rem; }
+    .diagram-item small { display:block; color:var(--muted); }
+    .diagram-arrow { display:flex; align-items:center; color:var(--blue); font-size:1.7rem; font-weight:700; }
+    .caption { margin:8px 0 0; color:var(--muted); font-size:.92rem; text-align:center; }
+    .local-label { color:var(--green); font-weight:700; } .prod-label { color:#6f51a7; font-weight:700; }
+    .warning { border-left:4px solid var(--amber); padding:10px 14px; background:#fff7e8; }
+    .note { border-left:4px solid var(--blue); padding:10px 14px; background:#eef5ff; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; background:#e6efff; color:var(--blue); }
+  </style>
+</head>
+<body>
+<main>
+  <header><span class="status">設計反映済み・Docker化前</span><h1>開発環境とデプロイ方針</h1><p>医学PDF RAGを、Python・DB・Docker・クラウドの責務を分けながら段階的に公開する。</p></header>
+
+  <section>
+    <h2>1. 今回のゴールと範囲</h2>
+    <p>開発初期はPythonアプリをローカルのuv/venvで動かし、PostgreSQL + pgvectorだけをDockerで起動する。RAGがローカルで完成した後にアプリをDocker化し、Railwayへデプロイする方針をTASKS.mdとPROJECT_GUIDELINES.mdへ反映する。</p>
+    <p class="note">今回はDockerfileの実装やRailwayへのデプロイは行わない。開発順序と責務を記録する設計作業である。</p>
+  </section>
+
+  <section>
+    <h2>2. RAG全体のどこに位置するか</h2>
+    <pre>PDF → PageText → Chunk → Embedding → PostgreSQL + pgvector
+                                      ↓
+                         Retrieval → Generation → Streamlit
+
+開発初期:  Python (uv/venv) + Docker PostgreSQL
+完成後:   Docker Compose (Streamlit + PostgreSQL)
+公開時:   Railway (Streamlitサービス + pgvector対応PostgreSQL)</pre>
+  </section>
+
+  <section>
+    <h2>3. アーキテクチャの全体像</h2>
+    <p>このプロジェクトでは、RAGの処理そのものと、それを動かす実行環境を分けて考える。下の図では、緑がアプリケーション、黄色がデータベース、紫が公開先を表す。</p>
+    <div class="diagram" aria-label="開発初期のローカルアーキテクチャ">
+      <p class="local-label">開発初期: PythonアプリはホストOS、DBだけDocker</p>
+      <div class="diagram-row">
+        <div class="diagram-column app"><h3>Windows / uv・venv</h3><div class="diagram-item">Streamlit（将来）<small>画面、Upload、質問</small></div><div class="diagram-item">RAG Core<small>Chunking / Embedding / Retrieval / Generation</small></div></div>
+        <div class="diagram-arrow">↔</div>
+        <div class="diagram-column db"><h3>Docker Compose</h3><div class="diagram-item">PostgreSQL + pgvector<small>本文、ページ、embedding、距離検索</small></div><div class="diagram-item">Volume<small>コンテナ再作成後もデータを保持</small></div></div>
+      </div>
+      <p class="caption">Pythonは<code>localhost:5432</code>へ接続する。DockerはDB環境を再現するために使う。</p>
+    </div>
+    <div class="diagram" aria-label="Docker Compose完成形のローカルアーキテクチャ" style="margin-top:16px;">
+      <p class="local-label">ローカル完成後: アプリとDBを同じComposeへ</p>
+      <div class="diagram-row">
+        <div class="diagram-column app"><h3>Docker Compose network</h3><div class="diagram-item">Streamlit container<small>ブラウザからアクセス</small></div><div class="diagram-item">RAG Core<small>Pythonコードは同じ責務</small></div></div>
+        <div class="diagram-arrow">↔</div>
+        <div class="diagram-column db"><h3>Docker Compose network</h3><div class="diagram-item">PostgreSQL + pgvector<small>サービス名で接続</small></div><div class="diagram-item">Named volume<small>DBデータの保存場所</small></div></div>
+      </div>
+      <p class="caption">移動するのは主に実行環境であり、RetrievalやGenerationの責務・データフローは変えない。</p>
+    </div>
+    <div class="diagram" aria-label="Railway本番アーキテクチャ" style="margin-top:16px;">
+      <p class="prod-label">本番公開: Railway上でサービスを分離</p>
+      <div class="diagram-row">
+        <div class="diagram-column cloud"><h3>利用者のブラウザ</h3><div class="diagram-item">HTTPS<small>公開URLへアクセス</small></div></div>
+        <div class="diagram-arrow">→</div>
+        <div class="diagram-column app"><h3>Railway App Service</h3><div class="diagram-item">Streamlit container<small>DockerfileからBuild</small></div><div class="diagram-item">Environment Variables<small>DATABASE_URL / API key</small></div></div>
+        <div class="diagram-arrow">↔</div>
+        <div class="diagram-column db"><h3>Railway Database Service</h3><div class="diagram-item">PostgreSQL + pgvector<small>専用テンプレートを使用</small></div><div class="diagram-item">Persistent storage<small>サービスの永続化設定を確認</small></div></div>
+      </div>
+      <p class="caption">本番ではアプリとDBの接続先がlocalhostではなく、Railwayが提供する接続情報になる。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. ローカルと本番の違い</h2>
+    <table><thead><tr><th>観点</th><th><span class="local-label">ローカル開発初期</span></th><th><span class="local-label">ローカル完成形</span></th><th><span class="prod-label">Railway本番</span></th></tr></thead><tbody>
+      <tr><th>Pythonアプリ</th><td>ホストOSのuv/venv</td><td>Streamlitコンテナ</td><td>RailwayのApp Service上のコンテナ</td></tr>
+      <tr><th>PostgreSQL</th><td>Docker Compose</td><td>Docker Compose</td><td>RailwayのDatabase Service</td></tr>
+      <tr><th>DB接続先</th><td><code>localhost:5432</code></td><td>Composeのサービス名・内部ネットワーク</td><td>Railwayの<code>DATABASE_URL</code></td></tr>
+      <tr><th>設定値</th><td>ローカルの<code>.env</code></td><td>Composeの環境変数</td><td>RailwayのVariables</td></tr>
+      <tr><th>アクセス</th><td>自分のPCのブラウザ</td><td>自分のPCのブラウザ</td><td>公開URLとHTTPS</td></tr>
+      <tr><th>データ</th><td>ローカルVolume</td><td>ComposeのVolume</td><td>Railwayの永続化設定・バックアップを確認</td></tr>
+      <tr><th>目的</th><td>RAGの処理を学習・デバッグ</td><td>本番に近い構成を再現</td><td>他者がアクセスできるポートフォリオ公開</td></tr>
+    </tbody></table>
+    <p class="warning"><strong>重要:</strong> Docker化してもDBが自動的に安全なバックアップになるわけではない。本番公開前に、永続化、バックアップ、課金、APIキーの管理を別途確認する。</p>
+  </section>
+
+  <section>
+    <h2>5. 開発段階を移行する理由</h2>
+    <div class="grid">
+      <article class="card"><h3>Step 1: DBだけDocker</h3><p>Pythonの実行とRAGコードのデバッグを簡単に保ちつつ、PostgreSQL + pgvectorを再現可能にする。Day 3の中心はEmbeddingと保存であり、Docker学習を主役にしない。</p></article>
+      <article class="card"><h3>Step 2: アプリもDocker</h3><p>RAGが動いた後に、Streamlit・依存ライブラリ・起動コマンドを1つのイメージへまとめる。ここで初めて、コンテナがアプリの実行環境を包む意味を確認する。</p></article>
+      <article class="card"><h3>Step 3: Railwayへ公開</h3><p>GitHubから同じDockerfileをBuildし、アプリとpgvector DBをクラウドへ配置する。ローカルとの差分は接続先、秘密情報、ネットワーク、永続化として整理する。</p></article>
+    </div>
+    <div class="diagram" aria-label="開発段階の移行">
+      <div class="diagram-row"><div class="diagram-column app"><h3>Python + Docker DB</h3><div class="diagram-item">RAGを理解する</div></div><div class="diagram-arrow">→</div><div class="diagram-column app"><h3>Docker Compose全体</h3><div class="diagram-item">実行環境を再現する</div></div><div class="diagram-arrow">→</div><div class="diagram-column cloud"><h3>Railway</h3><div class="diagram-item">公開・運用を学ぶ</div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>6. RAGデータフローと環境の境界</h2>
+    <table><thead><tr><th>処理</th><th>入力</th><th>出力</th><th>主な実行場所</th></tr></thead><tbody>
+      <tr><th>Indexing</th><td>PDF bytes</td><td>PageText → Chunk → embedding</td><td>Pythonアプリ</td></tr>
+      <tr><th>保存</th><td>Chunk、ページ、embedding</td><td>PostgreSQLのdocuments/chunks</td><td>DBサービス</td></tr>
+      <tr><th>Retrieval</th><td>質問のembedding</td><td>Top-k Chunk、distance、source</td><td>Python + pgvector</td></tr>
+      <tr><th>Generation</th><td>質問 + Retrieved Context</td><td>回答 + Source</td><td>Python + 外部LLM API</td></tr>
+    </tbody></table>
+    <p>この表で、DockerやRailwayはRAG処理そのものではなく、処理を動かす場所だと分かる。したがって、Docker化の前後でRetrievalとGenerationを巨大な1関数へ統合しない。</p>
+  </section>
+
+  <section>
+    <h2>7. 概念</h2>
+    <div class="grid">
+      <article class="card"><h3>uv/venv</h3><p>Pythonライブラリをプロジェクト単位で分離する実行環境。Pythonコードの学習とデバッグを直接行いやすい。</p></article>
+      <article class="card"><h3>Docker</h3><p>アプリやDBを、実行に必要な環境ごと再現する仕組み。venvの代替ではなく、より広い実行環境の分離である。</p></article>
+      <article class="card"><h3>Railway</h3><p>GitHubやDockerfileからサービスを公開できるクラウド実行環境。MVPではStreamlitとpgvector対応PostgreSQLの配置先にする。</p></article>
+    </div>
+  </section>
+
+  <section>
+    <h2>8. 設計判断</h2>
+    <table><thead><tr><th>論点</th><th>選択肢</th><th>採用</th><th>理由</th></tr></thead><tbody>
+      <tr><td>開発初期のPython</td><td>アプリもDocker / uv・venv</td><td>uv・venv</td><td>RAGのコードとデータフローを直接追いやすく、Dockerの問題と切り分けやすい。</td></tr>
+      <tr><td>開発初期のDB</td><td>ホストOSへ直接構築 / Docker</td><td>Docker</td><td>PostgreSQL + pgvectorの構成を再現しやすく、OSへ依存した手動設定を減らせる。</td></tr>
+      <tr><td>最初の公開先</td><td>Cloudflare / Railway</td><td>Railway</td><td>PythonコンテナとPostgreSQLの構成が今回のMVPに素直。Cloudflareは将来比較する。</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2>9. 実装・文書反映の結果</h2>
+    <div class="grid">
+      <article class="card"><h3>変更したファイル</h3><ul><li><code>PROJECT_GUIDELINES.md</code>: 環境分離、Railway方針、開発順序を追加</li><li><code>TASKS.md</code>: Day 3のローカル構成とDay 7.5のタスクを追加</li><li>このHTML: 設計判断と検証結果を記録</li></ul></article>
+      <article class="card"><h3>まだ実装していないもの</h3><p>Dockerfile、Streamlitを含むCompose構成、RailwayへのデプロイはDay 7完了後に実施する。今回の変更は開発順序の明文化に限定した。</p></article>
+    </div>
+    <h3>データフローと責務</h3>
+    <p>開発初期はPython（uv/venv）がRAG処理を実行し、Docker上のPostgreSQL + pgvectorがEmbedding・本文・ページ情報を保存する。ローカル完成後は同じPython処理をコンテナへ移し、RailwayではStreamlitサービスとpgvector対応PostgreSQLを分けて配置する。</p>
+    <h3>検証</h3>
+    <ul><li><code>git diff --check</code>: 成功。今回のMarkdown差分に空白エラーなし</li><li>見出し検索: <code>開発環境とデプロイ方針</code>、<code>Day 7.5</code>、Railwayのタスクが両文書に存在することを確認</li></ul>
+    <h3>自己レビュー</h3>
+    <p>設計どおり、Pythonのvenv/uvとDBのDockerを初期段階で分離し、アプリ全体のDocker化とRailway公開をRAG完成後へ配置した。RailwayのPostgreSQLについては、標準テンプレートではなくpgvector対応テンプレートを使う注意点も記録した。今後、Day 7.5の実装後にこの欄へ実際の起動コマンド、デプロイ結果、設計との差分を追記する。</p>
+  </section>
+
+  <section>
+    <h2>10. 理解確認クイズ</h2>
+    <ol><li>なぜ開発初期はPythonアプリをuv/venvで動かし、DBだけをDockerで動かすのか？</li><li>Dockerはvenvの単純な置き換えではないのはなぜか？</li><li>Railwayへ移す前に、ローカルで確認すべきRAGの振る舞いは何か？</li></ol>
+    <h3>今回の理解確認と回答</h3>
+    <ol>
+      <li>
+        <strong>なぜ最初はPythonアプリをuv/venv、DBだけをDockerにするのか？</strong>
+        <p>Pythonアプリをuv/venvで動かすと、RAGのコードをすぐに実行・編集・デバッグできる。一方、PostgreSQL + pgvectorはOSへ直接インストールせずDockerで分離すると、DBのバージョンや拡張を再現しやすい。Python、DB、Dockerの問題を一度に抱えず、まずRAGのデータフローへ集中できるためである。</p>
+      </li>
+      <li>
+        <strong>Docker化しても、RetrievalとGenerationの責務を変えない理由は何か？</strong>
+        <p>Dockerはアプリを動かす実行環境を包む仕組みであり、検索や回答生成の処理そのものではない。Retrievalは質問に近いChunkを取得し、Generationは取得したContextから回答を生成する。この責務を分けたままにすると、検索失敗と回答生成失敗を切り分けられ、Docker化前後の動作比較もしやすい。</p>
+      </li>
+      <li>
+        <strong>Railway本番で<code>localhost:5432</code>を使えないのはなぜか？</strong>
+        <p><code>localhost</code>は、その接続処理を実行している同じコンテナやマシン自身を指すためである。RailwayではStreamlitアプリとPostgreSQLが別サービスとして動くので、アプリから見た<code>localhost:5432</code>はDBではない。Railwayが提供する<code>DATABASE_URL</code>を環境変数へ設定し、サービス間の接続情報として使う必要がある。</p>
+      </li>
+    </ol>
+    <p class="note"><strong>理解確認結果:</strong> 3問について、Python実行環境、コンテナの責務、サービス間ネットワークの違いを説明できた。次はDay 7完了後にDockerfileとRailwayデプロイを実装する。</p>
+  </section>
+
+  <section>
+    <h2>参考資料</h2>
+    <ul>
+      <li><a href="https://docs.railway.com/guides/embeddings-pipeline">Railway: Embeddings Pipeline with an External API and pgvector</a></li>
+      <li><a href="https://docs.railway.com/pricing/plans">Railway: Pricing Plans</a></li>
+      <li><a href="https://developers.cloudflare.com/workers/languages/python/how-python-workers-work/">Cloudflare: How Python Workers Work</a></li>
+      <li><a href="https://developers.cloudflare.com/containers/platform/pricing/">Cloudflare Containers: Pricing</a></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

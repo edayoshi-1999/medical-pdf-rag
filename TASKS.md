@@ -103,6 +103,8 @@ LLMによる回答生成（Generation）
 - [ ] textからembeddingを取得する処理を実装する
 - [ ] Embeddingの次元とAPIレスポンスを確認する
 - [ ] Docker ComposeでPostgreSQL + pgvectorを起動する
+- [ ] Pythonアプリはローカルのuv/venvで実行し、DBだけをDockerで起動する構成を確認する
+- [ ] 開発初期にアプリ全体をDocker化しない理由を説明する
 - [ ] `documents`テーブルを作成する
 - [ ] `chunks`テーブルを作成する
 - [ ] file hashによる重複PDFの扱いを決める
@@ -172,6 +174,20 @@ LLMによる回答生成（Generation）
 - [ ] 必要に応じて`design-pr-review`を実行する
 - [ ] レビュー結果を学習記録HTMLへ追記する
 - [ ] MVPの動作範囲を確定する
+
+### Day 7.5: アプリのDocker化とRailwayデプロイ
+
+学習すること: Python実行環境、コンテナ、クラウド実行環境の責務分離
+
+- [ ] ローカルのuv/venv + Docker PostgreSQL構成でRAG全体が動くことを確認する
+- [ ] Streamlitアプリ用の`Dockerfile`を作成する
+- [ ] コンテナ内で`0.0.0.0:$PORT`にStreamlitをbindする
+- [ ] Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
+- [ ] Railwayのpgvector対応PostgreSQLテンプレートを使う
+- [ ] Railwayの環境変数へ`DATABASE_URL`とAPIキーを設定する
+- [ ] Railwayへデプロイして、PDF登録からSource表示まで確認する
+- [ ] Railwayのログ、リソース使用量、DBの永続化・バックアップを確認する
+- [ ] Docker化前後でPythonコードの責務が変わっていないことを確認する
 
 ## Phase 4: Retrieval評価
 

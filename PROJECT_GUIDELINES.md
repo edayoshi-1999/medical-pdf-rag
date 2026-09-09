@@ -125,6 +125,51 @@ LIMIT 5;
 
 MVPでは原則としてLangChain、LlamaIndexを使わない。PDF読み込み、Chunking、Embedding API呼び出し、pgvectorへの保存、Vector Search、Prompt構築、Retrieval、Generationを可能な限り自分たちで実装する。
 
+## 開発環境とデプロイ方針
+
+Pythonの実行環境とPostgreSQLの実行環境は、学習段階に応じて分ける。最初からアプリ全体をDocker化すると、Python、DB、コンテナの問題が同時に発生し、RAGのデータフローを追いにくくなるためである。
+
+### 開発初期
+
+```text
+Windows
+├─ Pythonアプリ（uvまたはvenv）
+└─ Docker Compose
+   └─ PostgreSQL + pgvector
+```
+
+- Pythonコードはローカルのuv/venvで実行する
+- PostgreSQLとpgvectorだけをDocker Composeで起動する
+- Pythonから`localhost:5432`のDBへ接続する
+- `docker-compose.yml`はローカル開発用DBの再現に使う
+
+### RAGのローカル完成後
+
+```text
+Docker Compose
+├─ Streamlit / Pythonアプリ
+└─ PostgreSQL + pgvector
+```
+
+RAGのIndexing、Retrieval、Generation、Streamlit UIがローカルで一通り動作した後に、Pythonアプリ用の`Dockerfile`を追加する。これにより、venvからDockerへの移行理由を、実際の実行環境の差分と結び付けて確認できる。
+
+### Railwayへのデプロイ
+
+```text
+GitHub
+  ↓
+Railway
+├─ Streamlit / Pythonサービス
+└─ pgvector対応PostgreSQLサービス
+```
+
+- Railwayでは、まずPythonアプリをDockerfileからデプロイする
+- PostgreSQLは標準テンプレートではなく、pgvector対応テンプレートを使う
+- APIキー、`DATABASE_URL`などはRailwayの環境変数で管理し、コードやDockerfileへ書かない
+- Free/Hobbyの利用条件、リソース使用量、永続化・バックアップの扱いをデプロイ前に確認する
+
+Cloudflare Workers/Containersは将来比較する対象とし、MVPの最初のデプロイ先にはしない。Workers PythonはPyodide上で動作し、通常のStreamlit + CPython構成と実行モデルが異なるためである。
+
 ## PDFの対象範囲
 
 MVPでは、PDFビューア上で文章を選択・コピーできるテキストPDFのみ対応する。
@@ -349,6 +394,19 @@ Chunk size、overlap、Top-kを比較し、結果を次のように記録する�
 - source
 
 ### Day 7: テスト・リファクタリング・バグ修正
+
+### Day 7.5: アプリのDocker化とRailwayデプロイ
+
+- ローカルのuv/venvとDocker PostgreSQLで動く構成を確認する
+- Streamlitアプリ用の`Dockerfile`を作る
+- コンテナ内でStreamlitが`0.0.0.0`とRailwayの`PORT`を使って起動するようにする
+- Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
+- Railwayのpgvector対応PostgreSQLを用意する
+- Railwayの環境変数へ`DATABASE_URL`、APIキーなどを設定する
+- Railwayへデプロイし、PDF登録、Retrieval、回答、Source表示を確認する
+- リソース使用量、ログ、DBの永続化とバックアップの扱いを確認する
+
+この段階までは、PythonコードをDockerへ移行すること自体を目的にしない。ローカルでRAGの処理を説明でき、動作確認できた後に、実行環境を再現するための手段としてDocker化する。
 
 ### Day 8〜14: 評価優先
 
