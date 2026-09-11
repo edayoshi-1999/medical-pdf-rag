@@ -45,6 +45,18 @@ LLMによる回答生成（Generation）
 回答 + PDF名 + ページ番号 + Chunk抜粋
 ```
 
+## 現在の進捗
+
+| 範囲 | 状態 | 現在できること |
+| --- | --- | --- |
+| Phase 0 | ほぼ完了 | uv、依存関係、`.env`運用、pre-commit、Secret検出の基盤を確認済み。安全なfixtureを使った検出失敗の確認のみ未実施。 |
+| Day 1 | 完了 | PDFからページ番号付きの`PageText`を作成し、抽出失敗・空ページをテストできる。 |
+| Day 2 | 完了 | `PageText`をページ単位・token単位の`Chunk`へ分割し、chunk size・overlap・metadataを確認できる。 |
+| Day 3 | 完了 | ChunkをEmbeddingし、`vector(1536)`としてPostgreSQL + pgvectorへ保存できる。同一`file_hash`の重複Embeddingも防止できる。 |
+| Day 4 | 次に実施 | 質問Embedding、exact cosine distance検索、Top-kのRetrievalを実装する。 |
+
+> Day 3完了時点では、ベクトルの作成・保存までが対象です。質問に対するVector Search、Retrieval結果の表示、LLMによるGenerationはまだDay 4以降の対象です。
+
 ## Phase 0: プロジェクト準備
 
 - [x] ローカル安全ハーネスの設計を学習記録HTMLにまとめる
@@ -75,7 +87,7 @@ LLMによる回答生成（Generation）
 - [x] PDF Loaderのpytestを書く
 - [x] 設計説明を学習記録HTMLに書く
 - [x] 実装結果とテスト結果を同じHTMLに追記する
-- [ ] 実装内容の理解確認クイズに回答する
+- [x] 実装内容の理解確認クイズに回答する
 
 ### Day 2: PageText → Chunk
 
@@ -90,7 +102,7 @@ LLMによる回答生成（Generation）
 - [x] Chunk sizeとoverlapの境界値をテストする
 - [x] 実際のChunk出力を確認する
 - [x] 設計・実装結果を同じHTMLに記録する
-- [ ] 理解確認クイズに回答する
+- [x] 理解確認クイズに回答する
 
 ## Phase 2: EmbeddingとVector Store
 
@@ -98,21 +110,21 @@ LLMによる回答生成（Generation）
 
 学習すること: Embedding、ベクトルの次元、cosine distance、pgvector
 
-- [ ] OpenAI Embeddings APIの公式仕様を確認する
-- [ ] Embeddingモデルを設定値にする
-- [ ] textからembeddingを取得する処理を実装する
-- [ ] Embeddingの次元とAPIレスポンスを確認する
-- [ ] Docker ComposeでPostgreSQL + pgvectorを起動する
-- [ ] Pythonアプリはローカルのuv/venvで実行し、DBだけをDockerで起動する構成を確認する
-- [ ] 開発初期にアプリ全体をDocker化しない理由を説明する
-- [ ] `documents`テーブルを作成する
-- [ ] `chunks`テーブルを作成する
-- [ ] file hashによる重複PDFの扱いを決める
-- [ ] ChunkをEmbeddingしてDBへ保存する
-- [ ] PostgreSQL接続失敗とEmbedding失敗を扱う
-- [ ] DB保存処理をテストする
-- [ ] 設計・実装結果を同じHTMLに記録する
-- [ ] 理解確認クイズに回答する
+- [x] OpenAI Embeddings APIの公式仕様を確認する
+- [x] Embeddingモデルを設定値にする
+- [x] textからembeddingを取得する処理を実装する
+- [x] Embeddingの次元とAPIレスポンスを確認する
+- [x] Docker ComposeでPostgreSQL + pgvectorを起動する
+- [x] Pythonアプリはローカルのuv/venvで実行し、DBだけをDockerで起動する構成を確認する
+- [x] 開発初期にアプリ全体をDocker化しない理由を説明する
+- [x] `documents`テーブルを作成する
+- [x] `chunks`テーブルを作成する
+- [x] file hashによる重複PDFの扱いを決める
+- [x] 複数Chunkを1回の通常Embedding APIリクエストでEmbeddingし、DBへ保存する
+- [x] PostgreSQL接続失敗とEmbedding失敗を扱う
+- [x] DB保存処理をテストする
+- [x] 設計・実装結果を同じHTMLに記録する
+- [x] 理解確認クイズに回答する
 
 ### Day 4: Retrieval
 
