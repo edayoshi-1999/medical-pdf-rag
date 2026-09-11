@@ -170,6 +170,7 @@ LLMによる回答生成（Generation）
 - [ ] 回答を表示する
 - [ ] filename、page number、Chunk抜粋をSourceとして表示する
 - [ ] Indexing中・質問中・エラー時の表示を作る
+- [ ] 例外のcauseはログへ記録し、画面には安全な概要だけを表示する
 - [ ] StreamlitコードにRAGの中核ロジックを混在させない
 - [ ] UIの主要操作を手動確認する
 - [ ] 設計・実装結果を同じHTMLに記録する
@@ -182,6 +183,7 @@ LLMによる回答生成（Generation）
 - [ ] 空PDF、空ページ、重複Uploadを確認する
 - [ ] OpenAI API失敗時を確認する
 - [ ] PostgreSQL接続失敗時を確認する
+- [ ] causeの詳細やSecretが画面に露出せず、調査に必要な詳細がログへ残ることを確認する
 - [ ] 全テストを実行する
 - [ ] 必要に応じて`design-pr-review`を実行する
 - [ ] レビュー結果を学習記録HTMLへ追記する
