@@ -8,8 +8,12 @@ version = "0.1.0"
 description = "A learning project for a medical PDF RAG application"
 requires-python = ">=3.12"
 dependencies = [
+    "openai>=2,<3",
     "pypdf>=6,<7",
+    "pgvector>=0.3,<1",
+    "psycopg[binary]>=3.2,<4",
     "tiktoken>=0.9,<1",
+    "python-dotenv>=1,<2",
 ]
 
 [dependency-groups]
@@ -21,6 +25,9 @@ dev = [
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "integration: ローカルのPostgreSQL + pgvectorを使うテスト",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

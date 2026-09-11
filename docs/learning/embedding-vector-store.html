@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 3 Embedding + PostgreSQL + pgvector 設計・学習記録</title>
+  <style>
+    :root { --ink:#172033; --muted:#5d6b82; --bg:#f4f7fb; --card:#fff; --line:#dce4ef; --blue:#1d5fd1; --green:#147a55; --amber:#9a5b00; --red:#a52b2b; --purple:#6941a5; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.75 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1180px; margin:0 auto; padding:32px 20px 72px; }
+    header { background:linear-gradient(135deg,#173b72,#2867c7); color:white; border-radius:18px; padding:32px; box-shadow:0 10px 30px #173b7226; }
+    h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.2; }
+    h2 { margin-top:44px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+    h3 { margin-top:28px; }
+    .subtitle { margin:0; opacity:.92; }
+    .toc, .card, table, pre, .flow, .token-demo, .mermaid-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .toc { margin-top:20px; padding:16px 22px; }
+    .toc a { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+    .card { padding:20px; }
+    .card h3 { margin-top:0; }
+    .status { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.85rem; font-weight:700; }
+    .planned { color:var(--blue); background:#e6efff; }
+    .verified { color:var(--green); background:#e2f5ec; }
+    .warning { color:var(--amber); background:#fff1d9; }
+    .unresolved { color:var(--red); background:#fde7e7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; }
+    th, td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { background:#eef3fa; }
+    tr:last-child td { border-bottom:0; }
+    pre { padding:18px; overflow-x:auto; line-height:1.5; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:11px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
+    .node.green { background:#e7f7ef; border-color:#a9dfc3; }
+    .node.purple { background:#f1eaff; border-color:#d2bef5; }
+    .node.amber { background:#fff3dc; border-color:#f0c878; }
+    .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
+    .note { border-left:4px solid var(--blue); padding:12px 16px; background:#eef5ff; }
+    .warning-note { border-left-color:var(--amber); background:#fff8e9; }
+    .small { color:var(--muted); font-size:.92rem; }
+    .step-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+    .step-card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 18px 16px 58px; }
+    .step-card h3 { margin:0 0 6px; }
+    .step-number { position:absolute; left:16px; top:18px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; color:white; background:var(--blue); font-weight:700; }
+    .mermaid-wrap { padding:18px; overflow-x:auto; }
+    .mermaid-label { margin:0 0 8px; color:var(--muted); font-size:.92rem; }
+    .question { border-left:4px solid var(--red); padding:14px 16px; background:#fff5f5; margin:14px 0; }
+    .source-list a { color:var(--blue); }
+    @media (max-width:650px) { th, td { padding:9px; font-size:.93rem; } .flow { display:block; text-align:center; } .arrow { display:block; transform:rotate(90deg); margin:4px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status verified">実装済み・自動テスト済み</span>
+    <h1>Day 3: Embedding + PostgreSQL + pgvector</h1>
+    <p class="subtitle">Chunkを意味ベクトルへ変換し、ページ情報と一緒にPostgreSQLへ保存する</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <strong>目次</strong>
+    <ol>
+      <li><a href="#goal">今回のゴールと範囲</a></li>
+      <li><a href="#position">RAG全体のどこか</a></li>
+      <li><a href="#embedding">Embeddingとは何か</a></li>
+      <li><a href="#api">Embedding APIの入力とレスポンス</a></li>
+      <li><a href="#dimension">ベクトルの次元</a></li>
+      <li><a href="#pgvector">PostgreSQLとpgvector</a></li>
+      <li><a href="#schema">DBスキーマ案</a></li>
+      <li><a href="#save-flow">保存処理のデータフロー</a></li>
+      <li><a href="#decisions">設計判断と確認事項</a></li>
+      <li><a href="#pre-implementation-review">実装前レビュー</a></li>
+      <li><a href="#files">実装予定ファイル</a></li>
+      <li><a href="#tests">テスト計画</a></li>
+      <li><a href="#implementation">実装結果</a></li>
+      <li><a href="#implementation-flow">実装後のデータフロー</a></li>
+      <li><a href="#self-review">自己レビュー</a></li>
+      <li><a href="#verification">検証結果</a></li>
+      <li><a href="#id-sequence">Document IDの採番</a></li>
+      <li><a href="#quiz">理解確認クイズ</a></li>
+    </ol>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回のゴールと範囲</h2>
+    <div class="grid">
+      <article class="card"><h3>作るもの</h3><ul><li>Chunk本文をEmbedding APIへ渡す</li><li>返ってきた数値ベクトルを確認する</li><li>Docker ComposeでPostgreSQL + pgvectorを起動する</li><li>documentsとchunksテーブルを作る</li><li>Chunk、ページ情報、EmbeddingをDBへ保存する</li></ul></article>
+      <article class="card"><h3>まだ作らないもの</h3><ul><li>質問のEmbedding</li><li>cosine distanceによる検索</li><li>Top-kのRetrieval</li><li>LLMによる回答生成</li><li>Streamlit UI</li><li>HNSW・IVFFlatなどのANN index</li></ul></article>
+      <article class="card"><h3>今回の完了条件</h3><p>サンプルPDFのChunkをEmbeddingし、ベクトルの次元と保存結果を確認できること。Retrievalはまだ実装せず、まず「ベクトルを作って保存する」部分だけを独立して確認する。</p></article>
+    </div>
+    <p class="note"><strong>重要:</strong> Embeddingは「回答を生成する処理」ではない。文章を検索しやすい数値表現へ変換する処理であり、Day 3では検索の前準備を作る。</p>
+  </section>
+
+  <section id="position">
+    <h2>2. RAG全体のどこか</h2>
+    <p>Day 1でPDFをPageTextへ変換し、Day 2でPageTextをChunkへ分割した。Day 3では、そのChunkをEmbeddingしてDBへ保存する。これにより、後で質問をEmbeddingしたときに、質問とChunkの近さを比較できる。</p>
+    <div class="flow" aria-label="RAGパイプラインにおけるDay 3の位置">
+      <div class="node">PDF</div><div class="arrow">→</div>
+      <div class="node">PageText<br><span class="small">Day 1</span></div><div class="arrow">→</div>
+      <div class="node">Chunk<br><span class="small">Day 2</span></div><div class="arrow">→</div>
+      <div class="node green"><strong>Embedding</strong><br><span class="small">Day 3</span></div><div class="arrow">→</div>
+      <div class="node purple"><strong>PostgreSQL<br>+ pgvector</strong><br><span class="small">Day 3</span></div><div class="arrow">→</div>
+      <div class="node">Vector Search<br><span class="small">Day 4</span></div>
+    </div>
+    <div class="flow" aria-label="質問時の後続フロー">
+      <div class="node amber">ユーザーの質問</div><div class="arrow">→</div>
+      <div class="node green">質問をEmbedding</div><div class="arrow">→</div>
+      <div class="node">DB内のChunkと比較</div><div class="arrow">→</div>
+      <div class="node">Top-k Chunks</div><div class="arrow">→</div>
+      <div class="node purple">LLMで回答生成</div>
+    </div>
+    <p>上段が「PDFを登録するIndexing側」、下段が後日実装する「質問するQuery側」である。Day 3では上段のEmbeddingと保存に集中する。</p>
+  </section>
+
+  <section id="embedding">
+    <h2>3. Embeddingとは何か</h2>
+    <p>Embeddingとは、文章を意味的な特徴を持つ数値の列（ベクトル）へ変換する処理である。例えば、医学的に近い内容の文章は、Embedding後のベクトル空間でも近くなるように学習されている。</p>
+    <div class="grid">
+      <article class="card"><h3>入力</h3><p>Day 2で作ったChunkの本文。例: <code>扁平上皮癌では角化真珠や細胞間橋がみられる。</code></p></article>
+      <article class="card"><h3>出力</h3><p>数値の配列。例: <code>[0.012, -0.238, 0.451, ...]</code>。実際には数百〜数千個の浮動小数点数になる。</p></article>
+      <article class="card"><h3>利用目的</h3><p>後で質問も同じEmbeddingモデルでベクトル化し、Chunkベクトルとの距離を比較する。文字列の完全一致ではなく、意味の近さを検索するために使う。</p></article>
+    </div>
+    <div class="mermaid-wrap">
+      <p class="mermaid-label">Embeddingの役割（Mermaid記法。静的図としても読める）</p>
+      <pre>flowchart LR
+        A[Chunk本文] --> B[text-embedding-3-small]
+        B --> C[ベクトル: 数値の配列]
+        C --> D[PostgreSQLのvector列]
+        Q[ユーザー質問] -.後日.-> B2[text-embedding-3-small]
+        B2 -.-> V[質問ベクトル]
+        V -.-> S[Chunkベクトルとの距離比較]
+      </pre>
+    </div>
+    <p class="note warning-note"><strong>Embeddingは知識の保存そのものではない:</strong> ベクトルを見ても人間は医学的な文章を読めない。検索のための数値表現なので、DBにはEmbeddingだけでなく、元のChunk本文・ページ番号・PDF情報も一緒に保存する。</p>
+  </section>
+
+  <section id="api">
+    <h2>4. Embedding APIの入力とレスポンス</h2>
+    <p>今回はOpenAIの<code>text-embedding-3-small</code>を使う。Embedding APIには、Chunk本文を文字列として渡す。複数のChunkを<strong>1回の通常のEmbeddingリクエスト</strong>に配列としてまとめて渡すこともでき、レスポンスの<code>data</code>には入力に対応するEmbeddingが入る。</p>
+    <pre><code>from openai import OpenAI
+
+client = OpenAI()  # OPENAI_API_KEYは環境変数から読み込む
+response = client.embeddings.create(
+    # 正式なBatch APIではなく、1回の通常リクエストに複数inputを渡す
+    input=["Chunk 1の本文", "Chunk 2の本文"],
+    model="text-embedding-3-small",
+    dimensions=1536,  # APIに要求するベクトル次元も設定値から渡す
+)
+
+response.data[0].index      # 入力配列の何番目かを示すindex
+response.data[0].embedding  # index=0のChunkに対応する数値配列
+response.usage.total_tokens # このリクエストで使ったtoken数</code></pre>
+    <table>
+      <thead><tr><th>項目</th><th>意味</th><th>このアプリでの扱い</th></tr></thead>
+      <tbody>
+        <tr><td><code>input</code></td><td>Embeddingしたい文字列、または文字列の配列</td><td>Chunk本文を渡す。空文字は送らない。</td></tr>
+        <tr><td><code>model</code></td><td>使用するEmbeddingモデル名</td><td><code>OPENAI_EMBEDDING_MODEL</code>から設定する。</td></tr>
+        <tr><td><code>dimensions</code></td><td>返してほしいベクトルの次元数（対応モデルのみ）</td><td><code>EMBEDDING_DIMENSIONS</code>から渡し、返却値の長さも再検証する。</td></tr>
+        <tr><td><code>data[i].embedding</code></td><td>各入力に対応するベクトル</td><td><code>data[i].index</code>で入力Chunkとの対応を確認してからDBへ保存する。</td></tr>
+        <tr><td><code>data[i].index</code></td><td>元の入力配列内での位置</td><td>EmbeddingとChunkの対応確認に使う。</td></tr>
+        <tr><td><code>response.model</code></td><td>実際に使われたモデル名</td><td>設定値と一致するか確認できる。</td></tr>
+        <tr><td><code>response.usage</code></td><td>使用token数などの利用量</td><td>コストや入力量の確認に使う。</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>対応関係が重要:</strong> <code>input[0]</code>のEmbeddingを誤ってChunk 1ではなくChunk 2に保存すると、ベクトル検索結果と本文が食い違う。レスポンスの並び順だけに依存せず、<code>data[i].index</code>を使って元の入力位置を確認し、EmbeddingとChunkを対応付ける。</p>
+    <pre><code>入力配列
+input[0] = Chunk A
+input[1] = Chunk B
+input[2] = Chunk C
+
+レスポンスの各要素
+data[].index == 0 → Chunk Aへ保存
+data[].index == 1 → Chunk Bへ保存
+data[].index == 2 → Chunk Cへ保存
+
+※ レスポンスの並び順がたまたま正しいことではなく、
+  indexというAPIレスポンスの情報を検証して対応付ける。</code></pre>
+    <p class="small">OpenAI API Referenceでは、Embedding作成の入力は文字列または文字列配列で、レスポンスにはEmbeddingの配列・モデル名・利用量が含まれると説明されている。1入力あたりのtoken制限や、1リクエスト合計token制限もあるため、大量PDFでは後でbatch分割を検討する。</p>
+  </section>
+
+  <section id="dimension">
+    <h2>5. ベクトルの次元</h2>
+    <p>ベクトルの「次元」とは、数値が何個並んでいるかである。</p>
+    <pre><code>[0.12, -0.30, 0.91]       → 3次元ベクトル
+[0.12, -0.30, 0.91, ...]  → text-embedding-3-smallでは初期値候補1536次元</code></pre>
+    <div class="grid">
+      <article class="card"><h3>なぜDB schemaに必要か</h3><p>pgvectorの<code>vector(n)</code>は、何次元のベクトルを保存する列かを表す。Embeddingの次元とDB列の次元が違うと、保存や検索が成立しない。</p></article>
+      <article class="card"><h3>今回の初期方針</h3><p><code>text-embedding-3-small</code>へ<code>dimensions=1536</code>を指定し、返るベクトルの長さも実際に確認する。DB schemaの<code>vector(n)</code>と一致しなければ保存を拒否する。</p></article>
+      <article class="card"><h3>モデル変更時</h3><p>Embeddingモデルやdimensions設定を変えるとベクトル空間・次元が変わり得る。既存Chunkの再Embedding、DB再作成または別schemaが必要になる。</p></article>
+    </div>
+    <p class="note warning-note"><strong>設定と実測の両方を確認する:</strong> APIへ<code>dimensions=1536</code>を指定しても、実装側でレスポンスの<code>len(embedding)</code>を検証する。指定値と実測値が一致しなければ、DB保存前にエラーにする。</p>
+    <table>
+      <thead><tr><th>設定・データ</th><th>今回の値</th><th>役割</th></tr></thead>
+      <tbody>
+        <tr><td>Embeddingモデル</td><td><code>OPENAI_EMBEDDING_MODEL=text-embedding-3-small</code></td><td>Chunkをベクトルへ変換する基準を決める。</td></tr>
+        <tr><td>APIへ要求する次元</td><td><code>EMBEDDING_DIMENSIONS=1536</code></td><td>Embedding APIの<code>dimensions</code>へ渡す。</td></tr>
+        <tr><td>レスポンスの実測値</td><td><code>len(embedding)</code></td><td>要求値と一致することを保存前に検証する。</td></tr>
+        <tr><td>DB列</td><td><code>embedding vector(1536)</code></td><td>DB側でも1536個の数値を要求する。</td></tr>
+      </tbody>
+    </table>
+    <p class="small"><strong>この3つは別々の設定ではなく1つの契約として扱う。</strong>モデルや<code>dimensions</code>設定を変えたときは、既存Chunkの再EmbeddingとDB schemaの見直しが必要になる。</p>
+  </section>
+
+  <section id="pgvector">
+    <h2>6. PostgreSQLとpgvector</h2>
+    <p>pgvectorは、PostgreSQLにベクトル型とベクトル距離計算を追加する拡張である。別のVector Databaseを新しく導入するのではなく、PDF名・ページ番号・本文のような通常のデータと、Embeddingベクトルを同じPostgreSQLで管理できる。</p>
+    <div class="flow">
+      <div class="node">PostgreSQL本体<br><span class="small">table / transaction / foreign key</span></div><div class="arrow">+</div>
+      <div class="node green">pgvector拡張<br><span class="small">vector型 / 距離演算子</span></div><div class="arrow">→</div>
+      <div class="node purple">Embeddingを保存・比較</div>
+    </div>
+    <h3>SQLで拡張を有効にする</h3>
+    <pre><code>CREATE EXTENSION IF NOT EXISTS vector;</code></pre>
+    <p>このSQLを実行すると、そのDBで<code>vector</code>型が使えるようになる。Dockerの初期化SQLに入れて、コンテナの初回起動時に実行する。</p>
+    <h3>vector列を作る</h3>
+    <pre><code>embedding vector(1536)</code></pre>
+    <p>これは「1536個の数値を持つベクトルを保存する列」という意味である。<code>text</code>列とは違い、Embeddingの数値配列を格納するためのpgvector専用型である。</p>
+    <h3>距離演算子はDay 4で使う</h3>
+    <pre><code>SELECT id, content, page_number,
+       embedding &lt;=&gt; %s::vector AS distance
+FROM chunks
+WHERE document_id = %s
+ORDER BY embedding &lt;=&gt; %s::vector
+LIMIT 5;</code></pre>
+    <p><code>&lt;=&gt;</code>はpgvectorのcosine distance演算子で、距離が小さいほどベクトルが近い。Day 3では検索SQLはまだ実装せず、Day 4で質問ベクトルを使って検証する。</p>
+    <p class="small">pgvector公式READMEでは、<code>CREATE EXTENSION vector</code>、<code>vector(n)</code>列、cosine distanceの<code>&lt;=&gt;</code>演算子が説明されている。MVPでは公式方針どおり、ANN indexを使わないexact searchから始める。</p>
+  </section>
+
+  <section id="schema">
+    <h2>7. DBスキーマ案</h2>
+    <p>PDFそのものを表す<code>documents</code>と、PDFを分割したChunkを表す<code>chunks</code>を分ける。1つのDocumentに複数のChunkが属する1対多の関係である。</p>
+    <div class="flow" aria-label="DBテーブルの関連図">
+      <div class="node purple"><strong>documents</strong><br>id = 15<br><span class="small">pathology.pdf</span></div>
+      <div class="arrow">1 ─── 多</div>
+      <div class="node green"><strong>chunks</strong><br>document_id = 15<br><span class="small">p.42 / chunk 0 / vector</span></div>
+    </div>
+    <pre><code>CREATE TABLE documents (
+    id BIGSERIAL PRIMARY KEY,
+    filename TEXT NOT NULL,
+    file_hash TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE chunks (
+    id BIGSERIAL PRIMARY KEY,
+    document_id BIGINT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    page_number INTEGER NOT NULL CHECK (page_number &gt;= 1),
+    chunk_index INTEGER NOT NULL CHECK (chunk_index &gt;= 0),
+    content TEXT NOT NULL,
+    token_count INTEGER NOT NULL CHECK (token_count &gt; 0),
+    embedding vector(1536) NOT NULL,
+    UNIQUE (document_id, page_number, chunk_index)
+);</code></pre>
+    <table>
+      <thead><tr><th>列</th><th>意味</th><th>必要な理由</th></tr></thead>
+      <tbody>
+        <tr><td><code>documents.id</code></td><td>PDFをDB内で識別するID</td><td>複数PDFのChunkを区別する。</td></tr>
+        <tr><td><code>filename</code></td><td>元PDFのファイル名</td><td>Source表示に使う。</td></tr>
+        <tr><td><code>file_hash</code></td><td>PDF bytesのSHA-256など</td><td>同じPDFの重複登録を検知する。</td></tr>
+        <tr><td><code>document_id</code></td><td>Chunkが属するPDF</td><td>documentsとchunksを関連付ける。</td></tr>
+        <tr><td><code>page_number</code></td><td>元PDFの1始まりページ番号</td><td>Source表示とページGround Truth評価に使う。</td></tr>
+        <tr><td><code>chunk_index</code></td><td>ページ内のChunk順</td><td>同じページ内の位置を再現できる。</td></tr>
+        <tr><td><code>content</code></td><td>Embedding前のChunk本文</td><td>検索結果表示とLLM Contextに使う。</td></tr>
+        <tr><td><code>token_count</code></td><td>Chunkのtoken数</td><td>Chunk設定やAPI入力制限を確認する。</td></tr>
+        <tr><td><code>embedding</code></td><td>Chunkを表す数値ベクトル</td><td>Day 4のcosine distance検索に使う。</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>UNIQUE制約:</strong> 同じPDFの同じページに同じ<code>chunk_index</code>を二度保存しないためのDB側の防波堤である。アプリ側のバグで重複insertが起きても、データの重複を検知できる。</p>
+  </section>
+
+  <section id="save-flow">
+    <h2>8. 保存処理のデータフロー</h2>
+    <h3>正常系</h3>
+    <div class="flow">
+      <div class="node">PDF bytes</div><div class="arrow">→</div>
+      <div class="node">file_hashを計算</div><div class="arrow">→</div>
+      <div class="node">PageText → Chunk</div><div class="arrow">→</div>
+      <div class="node green">Embedding API</div><div class="arrow">→</div>
+      <div class="node purple">DB transaction</div><div class="arrow">→</div>
+      <div class="node">documents + chunks</div>
+    </div>
+    <div class="step-grid">
+      <article class="step-card"><span class="step-number">1</span><h3>PDFを識別する</h3><p>PDF bytesからhashを計算し、同じファイルが登録済みか確認する。ファイル名だけでは同名の別PDFを区別できない。</p></article>
+      <article class="step-card"><span class="step-number">2</span><h3>Chunkを準備する</h3><p>Day 1・Day 2の処理を使い、ページ番号付きChunkを作る。空ページからはChunkを作らない。</p></article>
+      <article class="step-card"><span class="step-number">3</span><h3>Embeddingを取得する</h3><p>Chunk本文の配列を1回の通常リクエストへ渡し、返ってきた各ベクトルを<code>data[].index</code>で入力Chunkと対応付ける。</p></article>
+      <article class="step-card"><span class="step-number">4</span><h3>DBへ一括保存する</h3><p>documentsを1行作り、発行されたdocument_idを使ってchunksを複数行保存する。DB保存はtransactionでまとめる。</p></article>
+    </div>
+    <h3>失敗時の考え方</h3>
+    <table>
+      <thead><tr><th>失敗箇所</th><th>DBに残すもの</th><th>利用者への結果</th><th>開発者が確認する情報</th></tr></thead>
+      <tbody>
+        <tr><td>API Keyなし・Embedding API失敗</td><td>documentsもchunksも保存しない</td><td>Indexing失敗を表示</td><td>例外種別と対象PDF。Secret値は出さない。</td></tr>
+        <tr><td>ベクトル次元不一致</td><td>DBへ保存しない</td><td>設定またはschema不一致として失敗</td><td>期待次元と実際の次元だけを表示する。</td></tr>
+        <tr><td>DB接続失敗</td><td>保存しない</td><td>DB接続失敗を表示</td><td>接続先のSecretを除いたエラー情報。</td></tr>
+        <tr><td>Chunk保存途中で失敗</td><td>transactionをrollbackし、部分保存しない</td><td>Indexing失敗を表示</td><td>どの段階で失敗したか。再実行可能にする。</td></tr>
+        <tr><td>file_hash重複</td><td>新しい行を作らない</td><td>既存Documentを再利用するか、重複として通知する</td><td>hashや既存document_idを確認する。</td></tr>
+      </tbody>
+    </table>
+    <p class="note warning-note"><strong>Transactionの限界:</strong> DBのtransactionで戻せるのはDBへの保存であり、すでに呼び出したEmbedding APIの利用料金や外部処理を取り消すものではない。そのため、重複チェックをEmbedding前に行う方針を推奨する。</p>
+  </section>
+
+  <section id="decisions">
+    <h2>9. 設計判断と確認事項</h2>
+    <p>Day 3で実装内容が大きく変わる、または学習価値が高い論点だけを確認する。細かいSQLの書き方や変数名は、合理的なデフォルトで進める。</p>
+    <table>
+      <thead><tr><th>論点</th><th>選択肢</th><th>推奨案</th><th>理由・トレードオフ</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>Embedding APIへの送り方</td><td>A: Chunkごとに1リクエスト<br>B: 複数Chunkを1回の通常リクエストへ配列でまとめる</td><td>B: 小規模PDFは複数input送信</td><td>リクエスト回数を減らせ、入力とレスポンスの<code>index</code>対応も学べる。これは正式なBatch APIではない。一方、大量PDFではAPI上限や失敗時の再送単位を考えて、通常リクエストを複数回に分ける。</td><td><span class="status verified">確定</span></td></tr>
+        <tr><td>ベクトル次元</td><td>A: <code>vector(1536)</code>のように固定<br>B: 次元なし<code>vector</code></td><td>A: 実測した次元を固定</td><td>EmbeddingモデルとDB schemaの不一致を早く検出できる。モデル変更時には再Embeddingとschema変更が必要になる。</td><td><span class="status verified">確定</span></td></tr>
+        <tr><td>重複PDF</td><td>A: 常に新規登録<br>B: file_hashで検出して既存を再利用<br>C: 重複エラー</td><td>B: 既存Documentを再利用</td><td>同じPDFを再UploadしてもEmbedding APIを無駄に呼ばず、API料金と重複データを抑えられる。更新機能はMVP対象外なので、同一hashなら再利用で十分。</td><td><span class="status verified">確定</span></td></tr>
+      </tbody>
+    </table>
+    <div class="question"><strong>確認1:</strong> Embedding APIは、複数Chunkをまとめて送るbatch方式でよいですか？</div>
+    <div class="question"><strong>確認2:</strong> APIレスポンスの次元を実測したうえで、DBを固定次元の<code>vector(1536)</code>（実測値が違えばその値）にする方針でよいですか？</div>
+    <div class="question"><strong>確認3:</strong> 同じ<code>file_hash</code>のPDFを再Uploadした場合、Embeddingせず既存Documentを再利用する方針でよいですか？</div>
+    <h3>回答記録</h3>
+    <table>
+      <thead><tr><th>確認事項</th><th>回答</th><th>採用理由</th></tr></thead>
+      <tbody>
+        <tr><td>複数Chunkをまとめて送るか</td><td><strong>はい。1回の通常のEmbeddingリクエストに複数inputを渡す。</strong><br><span class="status verified">確定</span></td><td>Chunkごとにリクエストを送るより、API呼び出し回数を減らせる。レスポンスの<code>index</code>を使って、どのEmbeddingがどのChunkのものかを管理する。正式なBatch APIは今回使わない。大量PDFでは、API上限に合わせて通常リクエストを複数回に分ける。</td></tr>
+        <tr><td>ベクトル次元を固定するか</td><td><strong>APIレスポンスを実測し、固定次元の<code>vector(1536)</code>を初期方針とする。</strong><br><span class="status verified">確定</span></td><td>DBのvector列とEmbeddingの長さを一致させるため。実装時に<code>len(embedding)</code>を確認し、実際の値が1536であることを検証してからschemaへ反映する。次元不一致はDB保存前に検出する。</td></tr>
+        <tr><td>同じPDFを再Uploadした場合</td><td><strong>Embeddingせず、既存Documentを再利用する。</strong><br><span class="status verified">確定</span></td><td>同じPDFを何度もEmbeddingするとAPI料金と処理時間が増え、DBにも同じChunkが重複する。file_hashを先に確認し、既存document_idを返す。PDFの更新・差し替え機能はMVPの対象外とする。</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>Day 3の確定方針:</strong> file_hashを確認して重複を防ぎ、Chunk本文をbatchでEmbeddingし、実測した次元と一致する固定長vector列へtransaction内で保存する。</p>
+  </section>
+
+  <section id="pre-implementation-review">
+    <h2>10. 実装前レビュー：3つの修正点</h2>
+    <p>実装前に、設計の方向性は維持したまま、誤解や実装時の対応ずれを減らすための確認を行った。以下の3点をDay 3の実装契約へ反映する。</p>
+    <table>
+      <thead><tr><th>修正点</th><th>実装前の確認結果</th><th>実装で守ること</th></tr></thead>
+      <tbody>
+        <tr><td>batchの表現</td><td>今回の方式は正式なBatch APIではなく、通常の<code>embeddings.create</code>の<code>input</code>へ複数文字列を渡す方式である。</td><td>コード・コメント・テスト・READMEでは「1回の通常リクエストに複数Chunkをまとめて送信」と表現する。</td></tr>
+        <tr><td>ChunkとEmbeddingの対応</td><td>レスポンスの配列順を暗黙に信頼するだけではなく、各要素の<code>index</code>を使って入力位置を検証する。</td><td><code>index</code>の重複、範囲外、欠落などの異常を検出し、誤ったChunkへの保存を防ぐ。</td></tr>
+        <tr><td>モデル・次元・DB型</td><td><code>text-embedding-3-small</code>、期待次元1536、<code>vector(1536)</code>を同じ契約として扱う。</td><td>設定値を使い、APIレスポンスのベクトル長を保存前に検証する。モデルや次元を変更する場合は既存データの再Embeddingを必要とする。</td></tr>
+      </tbody>
+    </table>
+    <h3>今回の実装範囲を一文で表すと</h3>
+    <p class="note"><strong>Day 2のChunk本文を、設定したEmbeddingモデルで1回の通常リクエストにまとめてベクトル化し、レスポンスの<code>index</code>でChunkとの対応を確認したうえで、本文・ページ情報・token数とともに、次元が一致するpgvector列へtransaction内で保存する。</strong></p>
+    <h3>まだ実装しないもの</h3>
+    <p>質問Embedding、cosine distance検索、Top-k Retrieval、Prompt構築、LLM Generation、Streamlit接続はDay 3の対象外である。Day 3の実装結果だけで回答生成までできるようにすることは、今回の設計範囲を超える。</p>
+  </section>
+
+  <section id="files">
+    <h2>11. 実装予定ファイル</h2>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th><th>予定する内容</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/medical_rag/embeddings.py</code></td><td>Embedding API境界</td><td>Chunk本文の配列を受け取り、Embeddingの配列を返す。モデル名は設定値。Unit testではOpenAI clientをfakeに差し替える。</td></tr>
+        <tr><td><code>src/medical_rag/vector_store.py</code></td><td>PostgreSQLへの保存</td><td>接続、Document登録、Chunk登録、transaction、重複hash確認を担当する。RAGの検索処理はまだ入れない。</td></tr>
+        <tr><td><code>sql/001_init.sql</code></td><td>DB schema</td><td><code>vector</code>拡張、documents、chunks、foreign key、check、unique制約を定義する。</td></tr>
+        <tr><td><code>docker-compose.yml</code></td><td>ローカルDB環境</td><td>pgvector入りPostgreSQL、環境変数、volume、healthcheck、初期SQLを定義する。</td></tr>
+        <tr><td><code>.env.example</code></td><td>設定例</td><td>Embeddingモデル、DB接続情報、Embedding次元などの名前だけを示す。実際のSecretは書かない。</td></tr>
+        <tr><td><code>tests/test_embeddings.py</code></td><td>Embedding境界のUnit test</td><td>fake clientで入力順、出力vector、空入力、API例外の変換を検証する。</td></tr>
+        <tr><td><code>tests/test_vector_store.py</code></td><td>DB保存のテスト</td><td>可能なら一時DBまたはローカルpgvectorを使い、保存されたmetadataとtransaction結果を確認する。</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>過剰な抽象化を避ける:</strong> MVPではEmbeddingRepositoryやVectorStoreFactoryのような抽象層を増やさず、外部API境界とDB処理を読みやすい関数へ分ける。</p>
+  </section>
+
+  <section id="tests">
+    <h2>12. テスト計画</h2>
+    <table>
+      <thead><tr><th>テスト</th><th>観測する振る舞い</th><th>外部依存</th><th>なぜ必要か</th></tr></thead>
+      <tbody>
+        <tr><td>Embedding入力</td><td>Chunk本文の配列とモデル名がclientへ渡る</td><td>fake client</td><td>別の本文やモデルを誤って送る回帰を防ぐ</td></tr>
+        <tr><td>Embedding出力</td><td>APIレスポンスの<code>index</code>を使って、各ベクトルが元のChunkへ対応付けられる</td><td>fake response</td><td>レスポンスの並び順への依存や、ChunkとEmbeddingの対応ずれを防ぐ</td></tr>
+        <tr><td>空入力</td><td>空のChunk本文をAPIへ送らない</td><td>なし / fake</td><td>API制約違反と無意味なEmbeddingを防ぐ</td></tr>
+        <tr><td>次元検証</td><td>期待次元と異なるベクトルを拒否する</td><td>fake response</td><td>DB保存時のvector dimension mismatchを早く検出する</td></tr>
+        <tr><td>DB schema</td><td>vector拡張、tables、制約が作成される</td><td>ローカルPostgreSQL</td><td>DB側の契約を確認する</td></tr>
+        <tr><td>Document/Chunk保存</td><td>document_id、ページ、本文、token数、Embeddingが保存される</td><td>ローカルPostgreSQL</td><td>Indexing結果を後のRetrievalへ正しく渡す</td></tr>
+        <tr><td>transaction rollback</td><td>Chunk保存途中の失敗でDocumentとChunkが部分的に残らない</td><td>ローカルPostgreSQL</td><td>再実行時の重複・不整合を防ぐ</td></tr>
+        <tr><td>重複hash</td><td>同一PDFの再登録でAPI・DBの二重処理をしない</td><td>fake client + DB</td><td>費用とデータ重複を防ぐ</td></tr>
+      </tbody>
+    </table>
+    <p class="small">OpenAI APIを呼ぶUnit testは作らない。実APIを使う場合は、明示的に実行するIntegration確認へ分離し、API料金が発生することを意識する。</p>
+  </section>
+
+  <section id="implementation">
+    <h2>13. 実装後の追記欄</h2>
+    <p>Day 3の設計に沿って、Embedding APIとの境界、設定、pgvector保存、テスト環境を実装した。Retrieval・Generation・Streamlitはまだ追加していない。</p>
+    <table>
+      <thead><tr><th>ファイル</th><th>実装した責務</th><th>主な確認内容</th></tr></thead>
+      <tbody>
+        <tr><td><code>config.py</code></td><td>`.env`・環境変数からDay 3設定を読み込む</td><td>モデル名、次元、DB URLを検証。APIキーはSettingsへ保持しない。</td></tr>
+        <tr><td><code>embeddings.py</code></td><td>複数本文を1回の通常リクエストでEmbeddingする</td><td><code>dimensions</code>を指定し、レスポンスの件数・<code>index</code>・次元・有限値を検証。</td></tr>
+        <tr><td><code>vector_store.py</code></td><td>DB接続、hash検索、Document/Chunk保存</td><td>pgvector adapter登録、transaction、UNIQUE制約との組み合わせを実装。</td></tr>
+        <tr><td><code>sql/001_init.sql</code></td><td>vector拡張と2テーブルのDB契約</td><td><code>vector(1536)</code>、foreign key、check、unique制約を定義。</td></tr>
+        <tr><td><code>docker-compose.yml</code></td><td>ローカルpgvector環境</td><td>公式pgvectorイメージ、初期SQL、volume、healthcheckを定義。</td></tr>
+        <tr><td><code>tests/test_config.py</code></td><td>設定読み込みのUnit Test</td><td>型変換、必須値不足、不正次元を検証。</td></tr>
+        <tr><td><code>tests/test_embeddings.py</code></td><td>Embedding境界のUnit Test</td><td>fakeでAPI呼び出し、index逆順、空本文、API失敗、次元不一致を検証。</td></tr>
+        <tr><td><code>tests/integration/test_vector_store.py</code></td><td>実PostgreSQL + pgvectorのIntegration Test</td><td>保存、重複hash、制約違反時のtransaction rollbackを検証。OpenAI APIは呼ばない。</td></tr>
+      </tbody>
+    </table>
+    <div class="grid">
+      <article class="card"><h3>Embeddingの実装結果</h3><p>入力本文を<code>input=[...]</code>へまとめ、<code>model</code>と<code>dimensions</code>を指定する。レスポンスの<code>index</code>が逆順でも、元の入力順のベクトル一覧へ戻せる。</p></article>
+      <article class="card"><h3>DB保存の実装結果</h3><p>Documentを1行作成し、発行された<code>document_id</code>を複数Chunkへ設定する。保存中に失敗するとtransaction全体をrollbackする。</p></article>
+      <article class="card"><h3>実APIについて</h3><p>Unit Testでは料金とSecret漏洩を避けるため実APIを呼ばない。別途、短いテスト文2件による明示的な実API確認を行い、1536次元のレスポンスと本実装の検証処理が一致することを確認した。</p></article>
+    </div>
+  </section>
+
+  <section id="implementation-flow">
+    <h2>14. 実装後のデータフロー</h2>
+    <h3>Embedding境界</h3>
+    <div class="flow">
+      <div class="node">Chunk本文の配列</div><div class="arrow">→</div>
+      <div class="node green"><code>embed_texts()</code></div><div class="arrow">→</div>
+      <div class="node">OpenAI<br><span class="small">input / model / dimensions</span></div><div class="arrow">→</div>
+      <div class="node green"><code>data[].index</code>で対応付け</div><div class="arrow">→</div>
+      <div class="node purple">EmbeddingResult<br><span class="small">入力順のvectors</span></div>
+    </div>
+    <pre><code>Chunk A, Chunk B, Chunk C
+        │
+        ├─ input[0] = A
+        ├─ input[1] = B
+        └─ input[2] = C
+                │
+                ▼
+        API response.data
+        index=1, index=0, index=2 でもよい
+                │
+                ▼
+        vectors[0] = index 0 のEmbedding（A）
+        vectors[1] = index 1 のEmbedding（B）
+        vectors[2] = index 2 のEmbedding（C）</code></pre>
+    <h3>DB保存境界</h3>
+    <div class="flow">
+      <div class="node">file_hash</div><div class="arrow">→</div>
+      <div class="node amber"><code>find_document_id_by_hash()</code></div><div class="arrow">→</div>
+      <div class="node">未登録ならEmbedding</div><div class="arrow">→</div>
+      <div class="node purple"><code>save_document_and_chunks()</code></div><div class="arrow">→</div>
+      <div class="node green">documents + chunks</div>
+    </div>
+    <pre><code>BEGIN
+  INSERT documents
+  → document_idを取得
+  INSERT chunks（本文・ページ・token数・Vector）
+COMMIT
+
+途中でDBエラー
+  → DocumentとChunkの両方をROLLBACK
+
+同じfile_hash
+  → 既存document_idを返す
+  → 新しいDocument/Chunkを追加しない</code></pre>
+    <p class="note warning-note"><strong>責務の境界:</strong> Day 3ではhash検索関数と保存関数を用意した。実際に「Embedding APIを呼ぶ前にhashを確認する」順序でつなぐIndexing application layerは、後続のPDF登録処理で実装する。保存関数だけを直接呼ぶ場合、Embedding済みの入力を受け取ってから重複を検知するため、API料金の事前回避までは保証しない。</p>
+  </section>
+
+  <section id="self-review">
+    <h2>15. design-pr-reviewによる自己レビュー</h2>
+    <p>設計・責務・失敗経路・テストの観点で、実装が初期設計と一致しているかを確認した。</p>
+    <table>
+      <thead><tr><th>観点</th><th>判定</th><th>確認内容</th></tr></thead>
+      <tbody>
+        <tr><td>責務分離</td><td><span class="status verified">問題なし</span></td><td>Embedding、DB保存、既存のChunkingが別モジュールに分かれ、Retrieval・Generationはまだ混ざっていない。</td></tr>
+        <tr><td>レスポンス対応</td><td><span class="status verified">問題なし</span></td><td><code>data[].index</code>の重複・範囲外・欠落を検出し、入力順のvectorsへ変換する。</td></tr>
+        <tr><td>DB一貫性</td><td><span class="status verified">問題なし</span></td><td>DocumentとChunkの保存をtransactionで囲み、Integration Testで途中のUNIQUE違反時に両方が残らないことを確認した。</td></tr>
+        <tr><td>次元契約</td><td><span class="status verified">問題なし</span></td><td>設定値をAPIへ渡し、レスポンスと保存前に次元を検証する。SQLは<code>vector(1536)</code>で固定している。</td></tr>
+        <tr><td>重複hash</td><td><span class="status warning">後続接続が必要</span></td><td>DB層の再登録防止は実装・検証済み。ただし、API料金を確実に避けるには後続Indexing層がEmbedding前にhash検索を呼ぶ必要がある。</td></tr>
+        <tr><td>実APIとの接続</td><td><span class="status verified">確認済み</span></td><td>短いテスト文2件を実APIへ送り、モデル名、レスポンス件数、1536次元、使用token数を確認した。APIキーとベクトル全文は出力していない。</td></tr>
+        <tr><td>大量PDF</td><td><span class="status warning">MVP対象外</span></td><td>今回の小規模PDFでは1リクエストにまとめる。API上限を超えるbatch分割・retry・再送単位は後続課題。</td></tr>
+      </tbody>
+    </table>
+    <h3>結論</h3>
+    <p class="note"><strong>Day 3のMVP実装としては設計どおりで、マージを妨げる問題は見つからなかった。</strong>ただし、実APIの実測と、hash事前確認からEmbedding・保存までをつなぐIndexing層は未確認・未実装であり、次の統合ステップで確認する。</p>
+  </section>
+
+  <section id="verification">
+    <h2>16. 検証結果</h2>
+    <table>
+      <thead><tr><th>コマンド・確認</th><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>uv run pytest</code></td><td><span class="status verified">22 passed, 3 skipped</span></td><td>Unit Testは全て通過。DB Integration Testは明示実行条件がないため通常実行ではskip。</td></tr>
+        <tr><td><code>RUN_DB_INTEGRATION=1 ... uv run pytest tests/integration/test_vector_store.py</code></td><td><span class="status verified">3 passed</span></td><td>実PostgreSQL + pgvectorで保存、重複、rollbackを確認。</td></tr>
+        <tr><td>実OpenAI API確認</td><td><span class="status verified">成功</span></td><td>短いテスト文2件、レスポンスモデル<code>text-embedding-3-small</code>、ベクトル次元<code>[1536]</code>、使用token数<code>50</code>を確認。</td></tr>
+        <tr><td><code>samples/medical_rag_test_3pages.pdf</code>の実データ確認</td><td><span class="status verified">成功</span></td><td>3ページ・3 Chunk・合計964 tokenを1回のEmbeddingリクエストで処理し、1536次元ベクトルを<code>document_id=5</code>としてDBへ保存。</td></tr>
+        <tr><td>pre-commit（指定した新規ファイル）</td><td><span class="status verified">全hook通過</span></td><td>Gitleaks、private key、YAML、TOML、merge conflictを確認。</td></tr>
+        <tr><td><code>docker compose config</code></td><td><span class="status verified">成功</span></td><td>Compose設定が解釈でき、pgvectorイメージ・初期SQL・healthcheckが設定されている。</td></tr>
+        <tr><td>HTML構文・anchor確認</td><td><span class="status verified">成功</span></td><td>学習記録HTMLをブラウザで開く前提の構文と内部リンクを確認。</td></tr>
+      </tbody>
+    </table>
+    <h3>残っている確認</h3>
+    <p>実際のOpenAI APIへ短いテスト文2件とサンプルPDFの3 Chunkを送り、モデル名・件数・1536次元・使用token数を確認した。大量入力時のAPI上限に合わせたbatch分割は後続課題である。</p>
+  </section>
+
+  <section id="id-sequence">
+    <h2>17. なぜDocument IDが1から連続しないのか</h2>
+    <p>実際のサンプルPDFを保存したとき、Document IDは<code>1</code>ではなく<code>5</code>になった。これは、テストや失敗したinsertによってPostgreSQLの自動採番値が進んだためである。現在のDBにはDocumentが1件だけ残っているが、採番用sequenceの値は5になっている。</p>
+    <div class="flow">
+      <div class="node">INSERTを試す</div><div class="arrow">→</div>
+      <div class="node green">sequenceから次の番号を取得</div><div class="arrow">→</div>
+      <div class="node">成功・重複・rollback</div><div class="arrow">→</div>
+      <div class="node purple">次回は次の番号</div>
+    </div>
+    <h3><code>BIGSERIAL</code>の正体</h3>
+    <p><code>id BIGSERIAL</code>は、実質的に「ID用のsequenceから次の値を取得してidへ入れる」仕組みである。sequenceは、Documentの行数を数えるカウンターではなく、重複しない番号を発行するための仕組みである。</p>
+    <table>
+      <thead><tr><th>出来事</th><th>行への影響</th><th>sequenceへの影響</th></tr></thead>
+      <tbody>
+        <tr><td>通常のINSERT成功</td><td>行が保存される</td><td>番号が1つ進む</td></tr>
+        <tr><td>transaction rollback</td><td>行は取り消される</td><td>採番値は通常戻らない</td></tr>
+        <tr><td><code>ON CONFLICT DO NOTHING</code></td><td>重複行は追加されない</td><td>INSERTを試した時点で採番値が進む場合がある</td></tr>
+        <tr><td>DELETE</td><td>既存行が削除される</td><td>過去の番号は再利用されない</td></tr>
+      </tbody>
+    </table>
+    <h3>今回の実行で起きたこと</h3>
+    <pre><code>Integration Testの保存成功       → id=1（テスト後に削除）
+重複hashテストの新規保存          → id=2
+重複hashテストの2回目INSERT試行   → 採番だけ進む
+rollbackテストのINSERT             → 採番後にrollback
+サンプルPDFの保存                  → id=5
+
+現在のdocumentsテーブル:
+id=5 のサンプルPDFが1件</code></pre>
+    <p class="note"><strong>欠陥ではない:</strong> DBの内部IDは連番表示用ではなく、Documentを一意に識別するために使う。欠番があっても、foreign keyでChunkとDocumentを関連付ける目的には問題ない。</p>
+    <p class="small"><strong>注意:</strong> sequenceを手動で1へ戻す操作は、既存行とIDが衝突する可能性があるため通常は行わない。画面で連番が必要になった場合は、DB IDとは別の表示用番号や検索結果の順位を使う。</p>
+  </section>
+
+  <section id="quiz">
+    <h2>18. 理解確認クイズ</h2>
+    <h3>設計確認クイズ</h3>
+    <ol>
+      <li>Embeddingは、回答を生成する処理ですか、それとも検索のための数値表現を作る処理ですか？</li>
+      <li>なぜDBにはEmbeddingだけでなく、Chunk本文とpage_numberも保存しますか？</li>
+      <li>Embeddingモデルを変更した場合、既存のEmbeddingをそのまま検索に使い続けてはいけないのはなぜですか？</li>
+      <li><code>documents</code>と<code>chunks</code>を別テーブルに分ける理由は何ですか？</li>
+      <li>DB transactionを使うと、Embedding APIの利用料金も取り消せますか？</li>
+    </ol>
+    <h3>回答・解説</h3>
+    <ol>
+      <li>
+        <strong>Embeddingは、検索のための数値表現を作る処理です。</strong>
+        <p>Embedding APIは、Chunkや質問の文章をベクトルへ変換する。ベクトル同士の距離を比較することで、意味的に近いChunkを探せるようになる。回答を自然言語で作る処理は、後で実装するGenerationの役割である。</p>
+        <div class="flow">
+          <div class="node">文章</div><div class="arrow">→</div><div class="node green">Embedding</div><div class="arrow">→</div><div class="node">ベクトル</div><div class="arrow">→</div><div class="node purple">検索</div>
+        </div>
+      </li>
+      <li>
+        <strong>Embeddingだけでは、本文や出典を人間が確認できないからです。</strong>
+        <p>Embeddingは検索用の数値配列なので、画面に表示しても元の医学文章として読めない。検索結果をLLMのContextへ渡すにはChunk本文が必要であり、ユーザーへ「どのPDFの何ページか」を表示するにはfilenameとpage_numberが必要になる。</p>
+        <pre><code>embedding → 検索の近さを計算するため
+content   → 検索結果とLLM Contextに使うため
+page_number / filename → Source表示と評価に使うため</code></pre>
+      </li>
+      <li>
+        <strong>Embeddingモデルが変わると、ベクトルの意味空間が変わる可能性があるからです。</strong>
+        <p>例えば、モデルAで作ったChunkベクトルと、モデルBで作った質問ベクトルを比較しても、同じ基準の座標ではない。そのため、Embeddingモデルを変更したらChunkをすべて再Embeddingし、同じモデルで作ったベクトル同士を比較する必要がある。次元数が変わる場合はDBの<code>vector(n)</code>も見直す。</p>
+      </li>
+      <li>
+        <strong>PDFそのものと、PDFを分割した複数のChunkは別の種類のデータだからです。</strong>
+        <p><code>documents</code>はPDFごとに1行、<code>chunks</code>は1つのPDFに複数行という1対多の関係になる。PDF名やhashをChunkごとに重複保存せず、<code>document_id</code>で関連付けられる。また、PDFの重複確認はdocuments、Chunk検索はchunksというように責務も分けられる。</p>
+        <div class="flow">
+          <div class="node purple">documents<br><span class="small">PDF 1件</span></div><div class="arrow">1 ─── 多</div><div class="node green">chunks<br><span class="small">Chunk複数件</span></div>
+        </div>
+      </li>
+      <li>
+        <strong>いいえ。DB transactionで取り消せるのは、DBへの変更だけです。</strong>
+        <p>Embedding APIを呼び出した時点で、外部APIの処理と利用量は発生している。後からDB transactionをrollbackしても、API呼び出しや料金は元に戻らない。一方、DB transactionを使えば、Documentだけ保存されてChunk保存に失敗するようなDB内の部分保存は取り消せる。</p>
+        <pre><code>Embedding API呼び出し → 料金・利用量は発生
+DB保存開始
+  ├─ 成功       → commit
+  └─ 失敗       → DBだけrollback
+
+※ rollbackしてもEmbedding APIの料金は戻らない。</code></pre>
+      </li>
+    </ol>
+    <p class="note"><strong>Day 3で覚える中心:</strong> Embeddingは検索の準備、DBはベクトルと本文・出典の保存、transactionはDB内の一貫性を守る仕組みであり、外部APIの料金を取り消す仕組みではない。</p>
+    <h3>今回の実装に結びつけた追加クイズ</h3>
+    <ol>
+      <li><code>response.data</code>の順番が「index=1、index=0」のように返ってきた場合でも、なぜ<code>vectors[0]</code>へindex=0のベクトルを入れる必要がありますか？</li>
+      <li><code>dimensions=1536</code>をAPIへ指定していても、実装側でベクトルの長さを検証する理由は何ですか？</li>
+      <li>なぜ<code>find_document_id_by_hash()</code>はEmbedding API呼び出しより前に呼ぶ必要がありますか？ただし、Day 3のどの部分がまだそれを自動的につないでいないですか？</li>
+    </ol>
+    <h3>追加クイズの回答・解説</h3>
+    <ol>
+      <li>
+        <strong>ベクトルの位置を、元のChunkの位置と一致させ続ける必要があるからです。</strong>
+        <p><code>input[0]</code>がChunk A、<code>input[1]</code>がChunk Bなら、index=1のベクトルはChunk Bのものです。レスポンスの並び順だけを使うと、順番が逆になったときにChunk AへChunk BのEmbeddingを保存してしまいます。本実装は<code>index</code>を確認してから、<code>vectors[0]</code>、<code>vectors[1]</code>という入力順へ戻します。</p>
+      </li>
+      <li>
+        <strong>APIの返却値が、DBの保存契約を本当に満たしているか確認するためです。</strong>
+        <p><code>dimensions=1536</code>はAPIへの要求ですが、アプリケーションが実際に受け取った値を検証する処理ではありません。返却値が1536以外のままDBへ進むと、<code>vector(1536)</code>との不一致で保存失敗したり、将来の設定変更に気づきにくくなったりします。そのため本実装では、要求値と<code>len(embedding)</code>の両方を確認してから保存します。</p>
+      </li>
+      <li>
+        <strong>同じPDFに対するEmbedding APIの呼び出しと料金を、事前に避けるためです。</strong>
+        <p>Embedding APIを呼んだ後で「実は登録済みだった」と分かっても、外部APIの利用量や料金はrollbackできません。先に<code>file_hash</code>を検索し、既存ならその<code>document_id</code>を再利用すれば、Embedding処理自体をスキップできます。Day 3では検索関数とDB側の重複防止を実装しましたが、この順序で自動的につなぐIndexing層はまだ後続実装です。</p>
+      </li>
+    </ol>
+    <p class="small">この3問は、実装結果を自分の言葉で説明できるかを確認するためのものです。回答を確認してからDay 4へ進みます。</p>
+  </section>
+
+  <footer class="small" style="margin-top:40px;">
+    作成日: 2026-09-09 ／ 状態: 実装済み・自動テスト済み ／ 参照:
+    <span class="source-list"><a href="https://developers.openai.com/api/reference/ruby/resources/embeddings/methods/create">OpenAI Embeddings API Reference</a>、<a href="https://developers.openai.com/api/docs/models/text-embedding-3-small">text-embedding-3-small公式ページ</a>、<a href="https://github.com/pgvector/pgvector/blob/master/README.md">pgvector公式README</a>、<a href="https://www.psycopg.org/psycopg3/docs/basic/usage.html">Psycopg公式ドキュメント</a></span> ／ このHTMLは設計説明・学習記録用であり、実装や自動テストの代替ではない。
+  </footer>
+</main>
+</body>
+</html>

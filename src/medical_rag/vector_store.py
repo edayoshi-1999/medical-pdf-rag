@@ -1,0 +1,179 @@
+"""PostgreSQL + pgvectorへのDocument・Chunk保存を担当するモジュール。
+
+このモジュールは、Embedding済みChunkをdocumentsとchunksへtransaction内で
+保存する。質問ベクトルの検索やTop-kの取得はDay 4のRetrievalが担当するため、
+ここには検索SQLを入れない。
+"""
+
+from collections.abc import Sequence
+
+import psycopg
+from pgvector import Vector
+from pgvector.psycopg import register_vector
+
+from .config import DEFAULT_EMBEDDING_DIMENSIONS
+from .embeddings import EmbeddingResult
+from .models import Chunk
+
+
+class VectorStoreError(RuntimeError):
+    """PostgreSQLまたはpgvector処理に失敗したことを表す例外。"""
+
+
+def connect_database(database_url: str) -> psycopg.Connection:
+    """PostgreSQLへ接続し、その接続でpgvectorを扱えるよう登録する。
+
+    Args:
+        database_url: PostgreSQLの接続URL。Secretをエラーメッセージへ含めない。
+
+    Returns:
+        pgvectorのVector adapterが登録済みのDB接続。
+
+    Raises:
+        VectorStoreError: 接続またはadapter登録に失敗した場合。
+    """
+
+    if not database_url.strip():
+        raise ValueError("database_url must not be empty")
+
+    connection: psycopg.Connection | None = None
+    try:
+        connection = psycopg.connect(database_url)
+        register_vector(connection)
+        return connection
+    except Exception as error:
+        if connection is not None:
+            connection.close()
+        raise VectorStoreError("PostgreSQL connection failed") from error
+
+
+def find_document_id_by_hash(
+    connection: psycopg.Connection, file_hash: str
+) -> int | None:
+    """file_hashに一致するDocument IDを検索する。
+
+    この関数はEmbedding APIを呼ぶ前に利用する。既存Documentが見つかったら、
+    呼び出し側はEmbeddingとDBへの再登録をスキップして既存IDを再利用する。
+    """
+
+    _validate_file_hash(file_hash)
+    try:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+                row = cursor.execute(
+                    "SELECT id FROM documents WHERE file_hash = %s",
+                    (file_hash,),
+                ).fetchone()
+        return int(row[0]) if row is not None else None
+    except Exception as error:
+        raise VectorStoreError("Document hash lookup failed") from error
+
+
+def save_document_and_chunks(
+    connection: psycopg.Connection,
+    *,
+    filename: str,
+    file_hash: str,
+    chunks: Sequence[Chunk],
+    embedding_result: EmbeddingResult,
+    expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
+) -> int:
+    """DocumentとEmbedding済みChunkを1つのtransactionで保存する。
+
+    Args:
+        connection: :func:`connect_database`で作成したDB接続。
+        filename: Source表示に使うPDFファイル名。
+        file_hash: PDF bytesから計算した重複判定用hash。
+        chunks: Day 2のChunk一覧。順番はEmbeddingResultと一致させる。
+        embedding_result: Chunkと同じ件数・順番のEmbedding結果。
+        expected_dimensions: DBへ保存するベクトル次元。schemaのvector(n)と揃える。
+
+    Returns:
+        新規登録または既存Documentのdocument_id。
+
+    Raises:
+        ValueError: 入力件数、本文、hash、またはベクトル次元が不正な場合。
+        VectorStoreError: DB保存に失敗した場合。失敗時はtransactionをrollbackし、
+            Documentだけ・Chunkの一部だけが残らない。
+
+    Design note:
+        通常はこの関数の前にfind_document_id_by_hashを呼び、既存hashならAPIを
+        呼ばない。ここでもUNIQUE制約とON CONFLICTを使うのは、同時実行などで
+        事前確認をすり抜けた場合にも重複Documentを作らないためである。
+    """
+
+    if not filename.strip():
+        raise ValueError("filename must not be empty")
+    _validate_file_hash(file_hash)
+    if not chunks:
+        raise ValueError("chunks must not be empty")
+    if len(chunks) != len(embedding_result.vectors):
+        raise ValueError("chunks and embeddings must have the same length")
+    if expected_dimensions <= 0:
+        raise ValueError("expected_dimensions must be greater than 0")
+
+    for chunk, vector in zip(chunks, embedding_result.vectors):
+        if not chunk.text.strip():
+            raise ValueError("chunk text must not be empty")
+        if len(vector) != expected_dimensions:
+            raise ValueError("embedding vector dimension does not match expectation")
+
+    try:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+                document_row = cursor.execute(
+                    """
+                    INSERT INTO documents (filename, file_hash)
+                    VALUES (%s, %s)
+                    ON CONFLICT (file_hash) DO NOTHING
+                    RETURNING id
+                    """,
+                    (filename, file_hash),
+                ).fetchone()
+
+                if document_row is None:
+                    # 既存Documentを再利用する。新しいChunkは追加しないため、
+                    # 同じPDFの再登録でデータが二重にならない。
+                    existing_row = cursor.execute(
+                        "SELECT id FROM documents WHERE file_hash = %s",
+                        (file_hash,),
+                    ).fetchone()
+                    if existing_row is None:
+                        raise VectorStoreError("Document disappeared after conflict")
+                    return int(existing_row[0])
+
+                document_id = int(document_row[0])
+                cursor.executemany(
+                    """
+                    INSERT INTO chunks (
+                        document_id, page_number, chunk_index,
+                        content, token_count, embedding
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    [
+                        (
+                            document_id,
+                            chunk.page_number,
+                            chunk.chunk_index,
+                            chunk.text,
+                            chunk.token_count,
+                            Vector(vector),
+                        )
+                        for chunk, vector in zip(chunks, embedding_result.vectors)
+                    ],
+                )
+                return document_id
+    except VectorStoreError:
+        raise
+    except Exception as error:
+        # transactionコンテキストが例外を検知してrollbackする。ここではSecretを
+        # 含む可能性のあるDB例外をそのまま画面へ出さず、アプリ固有例外へ変換する。
+        raise VectorStoreError("Document and Chunk save failed") from error
+
+
+def _validate_file_hash(file_hash: str) -> None:
+    """重複判定のキーが空でないことを確認する。"""
+
+    if not file_hash.strip():
+        raise ValueError("file_hash must not be empty")
