@@ -30,6 +30,29 @@ At minimum, the record should contain these sections:
 - Verification: tests, commands, results, and a small example
 - Understanding check: two or three questions tied to the actual implementation
 
+## Explain for this learner
+
+When the user has software development experience but is new to AI, LLM, or RAG concepts:
+
+- Explain the new concept in plain Japanese before showing code, and immediately connect it to the concrete input, transformation, and output in the current implementation.
+- Prefer a slightly detailed explanation with small examples over a terse definition, but introduce one unfamiliar term at a time and avoid turning the explanation into a general textbook chapter.
+- Explicitly separate what the component does, why it is needed, and what it does not do. For RAG, keep Indexing, Retrieval, and Generation visibly separate.
+- Treat the user's ability to explain the data flow and design reason in their own words as part of completion, not as an optional summary.
+
+## Use diagrams when they reduce ambiguity
+
+Use diagrams for multi-step data flows, branching, ownership, or relationships between three or more components when a diagram makes the explanation easier to follow.
+
+- Prefer Mermaid for RAG pipelines and flows with branches or separate lanes. Use meaningful subgraphs such as `Indexing側`, `Query側`, and `Generation側`, and label nodes with both the data and the responsible step.
+- For spatial or relationship-oriented explanations, such as vector spaces, similarity, ownership, or system boundaries, prefer a Mermaid structure that shows position or grouping (`quadrantChart`, subgraphs, or an appropriate relationship diagram). Clearly label when a spatial view is a simplified conceptual model rather than literal coordinates.
+- For chronological explanations, such as API calls, request lifecycles, or data transformations over time, prefer `sequenceDiagram` or `timeline` so the order is explicit. Do not force a time sequence into a crowded static flowchart.
+- Keep one diagram focused on one relationship. Do not place every implementation detail into a single dense graph.
+- When the viewing environment supports Mermaid, it is acceptable and encouraged to load Mermaid's JavaScript and render the diagram in the HTML as SVG. A Mermaid source block that is only displayed as plain text is not sufficient when the user expects an actual diagram.
+- When replacing an existing diagram with a clearer Mermaid diagram, remove the redundant old diagram instead of showing both. Keep a static fallback only when it adds practical value, such as offline viewing or environments where JavaScript cannot run.
+- After creating a diagram, self-review the arrow direction, lane boundaries, input/output labels, and whether a beginner can identify the current step at a glance. For spatial diagrams, check axes, grouping, and the meaning of proximity; for time diagrams, check participant order and event order.
+- Learning HTML may include Mermaid source in a `<pre class="mermaid">` block. Because local HTML may be opened without a Mermaid renderer or network access, also provide a short Japanese explanation and a readable static fallback when practical.
+- Do not add diagrams merely for decoration; use a table or short prose when that is clearer.
+
 Write the initial sections before implementation so the user can review the design. After the user confirms the relevant decisions and implementation is complete, update the same HTML with the implementation summary, verification, and self-review. If the user misunderstands a decision, record a brief correction in the HTML rather than silently changing the design.
 
 ## Before editing
