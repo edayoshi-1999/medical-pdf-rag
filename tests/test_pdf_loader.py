@@ -5,7 +5,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, StreamObject
 
 from medical_rag.models import PageText
-from medical_rag.pdf_loader import PDFLoadError, load_pdf
+from medical_rag.processing.pdf_loader import PDFLoadError, load_pdf
 
 
 def _write_text_pdf(path: Path) -> None:
@@ -68,7 +68,7 @@ def test_load_pdf_reports_page_when_extraction_fails(
 
         pages = [BrokenPage()]
 
-    monkeypatch.setattr("medical_rag.pdf_loader.PdfReader", FakeReader)
+    monkeypatch.setattr("medical_rag.processing.pdf_loader.PdfReader", FakeReader)
 
     # 実行・検証: ページ番号を含むアプリ固有例外が伝わることを確認する。
     with pytest.raises(PDFLoadError, match="page 1"):

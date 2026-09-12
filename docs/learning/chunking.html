@@ -303,7 +303,7 @@ Chunk(page_number=2, chunk_index=2, text="token 9〜13の本文", token_count=5)
       <thead><tr><th>ファイル</th><th>責務</th><th>今回の変更</th><th>確認方法</th></tr></thead>
       <tbody>
         <tr><td><code>src/medical_rag/models.py</code></td><td>受け渡しデータ構造</td><td><code>Chunk</code> dataclassを追加。page_number、chunk_index、text、token_countを保持する。</td><td>Chunkingテストで戻り値のmetadataを確認</td></tr>
-        <tr><td><code>src/medical_rag/chunking.py</code></td><td>PageText → Chunk</td><td><code>cl100k_base</code>でtokenizeし、overlap付きwindowをページごとに作る。日本語のUTF-8境界も考慮する。</td><td>overlap、ページ分離、空ページ、文字境界、不正値のテスト</td></tr>
+        <tr><td><code>src/medical_rag/processing/chunking.py</code></td><td>PageText → Chunk</td><td><code>cl100k_base</code>でtokenizeし、overlap付きwindowをページごとに作る。日本語のUTF-8境界も考慮する。</td><td>overlap、ページ分離、空ページ、文字境界、不正値のテスト</td></tr>
         <tr><td><code>tests/test_chunking.py</code></td><td>Chunkingの振る舞いを検証</td><td>7種類のテストを追加。外部APIやDBは使用しない。</td><td>pytest 14件成功</td></tr>
         <tr><td><code>pyproject.toml</code> / <code>uv.lock</code></td><td>依存関係管理</td><td>tiktokenを追加し、lockファイルを更新した。</td><td>uv経由でテスト実行</td></tr>
         <tr><td><code>src/medical_rag/__init__.py</code></td><td>公開API</td><td>Chunkとchunk_pagesをパッケージからimportできるようにした。</td><td>既存テストとChunkingテスト</td></tr>

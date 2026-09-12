@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from .models import PageText
+from ..models import PageText
 
 
 class PDFLoadError(RuntimeError):

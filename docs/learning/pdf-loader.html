@@ -124,7 +124,7 @@ Page 3 → PageText(page_number=3, text="...")
     <ol>
       <li>設計判断を確定し、学習記録HTMLへ反映する</li>
       <li><code>PageText</code> dataclassを<code>src/medical_rag/models.py</code>へ追加する</li>
-      <li><code>load_pdf(path)</code>を<code>src/medical_rag/pdf_loader.py</code>へ追加する</li>
+      <li><code>load_pdf(path)</code>を<code>src/medical_rag/processing/pdf_loader.py</code>へ追加する</li>
       <li><code>pypdf</code>をruntime dependencyへ追加する</li>
       <li>ページを1始まりで走査し、<code>extract_text() or ""</code>でPageTextを作る</li>
       <li>抽出例外にはページ番号を付けて、アプリ固有の例外として伝える</li>
@@ -156,7 +156,7 @@ Page 3 → PageText(page_number=3, text="...")
       <thead><tr><th>ファイル</th><th>変更内容</th><th>責務</th><th>検証</th></tr></thead>
       <tbody>
         <tr><td><code>src/medical_rag/models.py</code></td><td>frozen dataclass <code>PageText</code>を追加</td><td>ページ番号と抽出テキストのデータ構造</td><td>Loaderテストの戻り値で確認</td></tr>
-        <tr><td><code>src/medical_rag/pdf_loader.py</code></td><td><code>load_pdf(str | Path)</code>と<code>PDFLoadError</code>を追加</td><td>PdfReaderでページを読み、PageTextへ変換</td><td>複数ページ、空ページ、抽出失敗を確認</td></tr>
+        <tr><td><code>src/medical_rag/processing/pdf_loader.py</code></td><td><code>load_pdf(str | Path)</code>と<code>PDFLoadError</code>を追加</td><td>PdfReaderでページを読み、PageTextへ変換</td><td>複数ページ、空ページ、抽出失敗を確認</td></tr>
         <tr><td><code>tests/test_pdf_loader.py</code></td><td>観測可能な戻り値と例外のテストを追加</td><td>実ファイルを使う正常系とFakeで作る失敗系</td><td>3 tests passed</td></tr>
         <tr><td><code>pyproject.toml / uv.lock</code></td><td><code>pypdf&gt;=6,&lt;7</code>をruntime dependencyへ追加</td><td>Day 1で必要な依存関係を固定</td><td>uv sync成功、pypdf 6.18.0</td></tr>
       </tbody>

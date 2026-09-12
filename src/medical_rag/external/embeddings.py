@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from openai import OpenAI
 
-from .config import DEFAULT_EMBEDDING_DIMENSIONS
+from ..config import DEFAULT_EMBEDDING_DIMENSIONS
 
 
 class EmbeddingError(RuntimeError):

@@ -1,4 +1,4 @@
-"""PostgreSQL + pgvector実体を使うDay 3 Integration Test。
+"""PostgreSQL + pgvector実体を使うDay 3・Day 4 Integration Test。
 
 通常のpytestでは実行せず、RUN_DB_INTEGRATION=1を明示した場合だけ実行する。
 OpenAI APIは呼ばず、EmbeddingResultへ決定的なテスト用ベクトルを渡す。
@@ -9,12 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from medical_rag.embeddings import EmbeddingResult
+from medical_rag.external.embeddings import EmbeddingResult
 from medical_rag.models import Chunk
-from medical_rag.vector_store import (
+from medical_rag.storage.vector_store import (
     VectorStoreError,
     connect_database,
     find_document_id_by_hash,
+    search_similar_chunks,
     save_document_and_chunks,
 )
 
@@ -54,6 +55,20 @@ def _test_embedding_result(count: int) -> EmbeddingResult:
     return EmbeddingResult(
         vectors=[[0.001] * 1536 for _ in range(count)],
         model="test-only-embedding-model",
+        total_tokens=0,
+    )
+
+
+def _search_embedding_result() -> EmbeddingResult:
+    """検索順を確認するため、Query Vectorと一致する固定ベクトルを作る。"""
+
+    vector_a = [0.0] * 1536
+    vector_a[0] = 1.0
+    vector_b = [0.0] * 1536
+    vector_b[0] = 1.0
+    return EmbeddingResult(
+        vectors=[vector_a, vector_b],
+        model="test-only-search-model",
         total_tokens=0,
     )
 
@@ -167,3 +182,49 @@ def test_save_rolls_back_document_when_chunk_insert_fails(db_connection) -> None
             embedding_result=_test_embedding_result(2),
         )
     assert find_document_id_by_hash(db_connection, file_hash) is None
+
+
+def test_search_similar_chunks_returns_nearest_chunks_with_metadata(db_connection) -> None:
+    """実際のpgvectorで、Query Vectorに近い順のChunkとmetadataを取得できることを確認する。"""
+
+    # 準備: Query Vectorと同じベクトルを2つ保存する。既存の他Documentを含むDBでも、
+    # 一致距離0の2件をtop_k=2で取得できるようにして検索範囲の契約も確認する。
+    file_hash = "integration-test-retrieval"
+    _delete_test_document(db_connection, file_hash)
+    chunks = [
+        Chunk(page_number=2, chunk_index=0, text="nearest page two", token_count=3),
+        Chunk(page_number=1, chunk_index=1, text="nearest page one", token_count=3),
+    ]
+    document_id = save_document_and_chunks(
+        db_connection,
+        filename="retrieval.pdf",
+        file_hash=file_hash,
+        chunks=chunks,
+        embedding_result=_search_embedding_result(),
+    )
+    query_vector = [0.0] * 1536
+    query_vector[0] = 1.0
+
+    # 実行: 全Documentを対象に、距離の小さい上位2件を検索する。
+    results = search_similar_chunks(
+        db_connection,
+        query_embedding=query_vector,
+        top_k=2,
+    )
+
+    # 検証: 保存した2件が距離0で取得され、filename・ページ・本文が保持される。
+    assert len(results) == 2
+    assert {result.document_id for result in results} == {document_id}
+    assert [(result.page_number, result.chunk_index) for result in results] == [
+        (2, 0),
+        (1, 1),
+    ]
+    assert [result.filename for result in results] == [
+        "retrieval.pdf",
+        "retrieval.pdf",
+    ]
+    assert [result.content for result in results] == [
+        "nearest page two",
+        "nearest page one",
+    ]
+    assert all(result.distance == pytest.approx(0.0) for result in results)

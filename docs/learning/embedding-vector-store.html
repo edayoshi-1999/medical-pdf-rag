@@ -349,13 +349,13 @@ CREATE TABLE chunks (
     <table>
       <thead><tr><th>ファイル</th><th>責務</th><th>予定する内容</th></tr></thead>
       <tbody>
-        <tr><td><code>src/medical_rag/embeddings.py</code></td><td>Embedding API境界</td><td>Chunk本文の配列を受け取り、Embeddingの配列を返す。モデル名は設定値。Unit testではOpenAI clientをfakeに差し替える。</td></tr>
-        <tr><td><code>src/medical_rag/vector_store.py</code></td><td>PostgreSQLへの保存</td><td>接続、Document登録、Chunk登録、transaction、重複hash確認を担当する。RAGの検索処理はまだ入れない。</td></tr>
+        <tr><td><code>src/medical_rag/external/embeddings.py</code></td><td>Embedding API境界</td><td>Chunk本文の配列を受け取り、Embeddingの配列を返す。モデル名は設定値。Unit testではOpenAI clientをfakeに差し替える。</td></tr>
+        <tr><td><code>src/medical_rag/storage/vector_store.py</code></td><td>PostgreSQLへの保存</td><td>接続、Document登録、Chunk登録、transaction、重複hash確認を担当する。RAGの検索処理はまだ入れない。</td></tr>
         <tr><td><code>sql/001_init.sql</code></td><td>DB schema</td><td><code>vector</code>拡張、documents、chunks、foreign key、check、unique制約を定義する。</td></tr>
         <tr><td><code>docker-compose.yml</code></td><td>ローカルDB環境</td><td>pgvector入りPostgreSQL、環境変数、volume、healthcheck、初期SQLを定義する。</td></tr>
         <tr><td><code>.env.example</code></td><td>設定例</td><td>Embeddingモデル、DB接続情報、Embedding次元などの名前だけを示す。実際のSecretは書かない。</td></tr>
         <tr><td><code>tests/test_embeddings.py</code></td><td>Embedding境界のUnit test</td><td>fake clientで入力順、出力vector、空入力、API例外の変換を検証する。</td></tr>
-        <tr><td><code>tests/test_vector_store.py</code></td><td>DB保存のテスト</td><td>可能なら一時DBまたはローカルpgvectorを使い、保存されたmetadataとtransaction結果を確認する。</td></tr>
+        <tr><td><code>tests/integration/test_vector_store.py</code></td><td>DB保存のテスト</td><td>ローカルpgvectorを使い、保存されたmetadataとtransaction結果を確認する。</td></tr>
       </tbody>
     </table>
     <p class="note"><strong>過剰な抽象化を避ける:</strong> MVPではEmbeddingRepositoryやVectorStoreFactoryのような抽象層を増やさず、外部API境界とDB処理を読みやすい関数へ分ける。</p>
@@ -386,8 +386,8 @@ CREATE TABLE chunks (
       <thead><tr><th>ファイル</th><th>実装した責務</th><th>主な確認内容</th></tr></thead>
       <tbody>
         <tr><td><code>config.py</code></td><td>`.env`・環境変数からDay 3設定を読み込む</td><td>モデル名、次元、DB URLを検証。APIキーはSettingsへ保持しない。</td></tr>
-        <tr><td><code>embeddings.py</code></td><td>複数本文を1回の通常リクエストでEmbeddingする</td><td><code>dimensions</code>を指定し、レスポンスの件数・<code>index</code>・次元・有限値を検証。</td></tr>
-        <tr><td><code>vector_store.py</code></td><td>DB接続、hash検索、Document/Chunk保存</td><td>pgvector adapter登録、transaction、UNIQUE制約との組み合わせを実装。</td></tr>
+        <tr><td><code>external/embeddings.py</code></td><td>複数本文を1回の通常リクエストでEmbeddingする</td><td><code>dimensions</code>を指定し、レスポンスの件数・<code>index</code>・次元・有限値を検証。</td></tr>
+        <tr><td><code>storage/vector_store.py</code></td><td>DB接続、hash検索、Document/Chunk保存</td><td>pgvector adapter登録、transaction、UNIQUE制約との組み合わせを実装。</td></tr>
         <tr><td><code>sql/001_init.sql</code></td><td>vector拡張と2テーブルのDB契約</td><td><code>vector(1536)</code>、foreign key、check、unique制約を定義。</td></tr>
         <tr><td><code>docker-compose.yml</code></td><td>ローカルpgvector環境</td><td>公式pgvectorイメージ、初期SQL、volume、healthcheckを定義。</td></tr>
         <tr><td><code>tests/test_config.py</code></td><td>設定読み込みのUnit Test</td><td>型変換、必須値不足、不正次元を検証。</td></tr>

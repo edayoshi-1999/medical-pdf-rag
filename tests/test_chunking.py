@@ -3,7 +3,7 @@ from collections.abc import Sequence
 import pytest
 import tiktoken
 
-from medical_rag.chunking import chunk_pages
+from medical_rag.processing.chunking import chunk_pages
 from medical_rag.models import Chunk, PageText
 
 

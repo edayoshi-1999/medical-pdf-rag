@@ -50,7 +50,7 @@ uvx --from pre-commit pre-commit run --all-files
 uv run python - <<'PY'
 from pathlib import Path
 
-from medical_rag.pdf_loader import load_pdf
+from medical_rag.processing.pdf_loader import load_pdf
 
 pages = load_pdf(Path("samples/medical_rag_test_3pages.pdf"))
 print(f"page_count={len(pages)}")

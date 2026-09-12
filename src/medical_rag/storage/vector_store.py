@@ -1,19 +1,21 @@
-"""PostgreSQL + pgvectorへのDocument・Chunk保存を担当するモジュール。
+"""PostgreSQL + pgvectorへのDocument・Chunk保存と検索を担当するモジュール。
 
 このモジュールは、Embedding済みChunkをdocumentsとchunksへtransaction内で
-保存する。質問ベクトルの検索やTop-kの取得はDay 4のRetrievalが担当するため、
-ここには検索SQLを入れない。
+保存し、Query Vectorを使ってChunkを距離順に検索する。質問のEmbeddingを作る
+責務はapplication/retrieval.pyとexternal/embeddings.pyに分けるため、このモジュールは
+DB処理に集中する。
 """
 
+import math
 from collections.abc import Sequence
 
 import psycopg
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 
-from .config import DEFAULT_EMBEDDING_DIMENSIONS
-from .embeddings import EmbeddingResult
-from .models import Chunk
+from ..config import DEFAULT_EMBEDDING_DIMENSIONS
+from ..external.embeddings import EmbeddingResult
+from ..models import Chunk, RetrievedChunk
 
 
 class VectorStoreError(RuntimeError):
@@ -177,3 +179,95 @@ def _validate_file_hash(file_hash: str) -> None:
 
     if not file_hash.strip():
         raise ValueError("file_hash must not be empty")
+
+
+def search_similar_chunks(
+    connection: psycopg.Connection,
+    *,
+    query_embedding: Sequence[float],
+    top_k: int,
+    expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
+) -> list[RetrievedChunk]:
+    """Query Vectorに近いChunkを全Documentから取得する。
+
+    Args:
+        connection: :func:`connect_database`で作成したDB接続。
+        query_embedding: ユーザーの質問をEmbeddingしたベクトル。
+        top_k: 距離の小さい順に取得する最大件数。
+        expected_dimensions: Query Vectorに期待する次元数。DBのvector(n)と揃える。
+
+    Returns:
+        cosine distanceの昇順に並んだRetrievedChunkの一覧。DBにChunkがない場合は
+        空のlistを返す。top_kよりChunk数が少ない場合は存在する件数だけ返す。
+
+    Raises:
+        ValueError: top_k、次元、またはベクトルの値が不正な場合。
+        VectorStoreError: PostgreSQLで検索に失敗した場合。
+
+    Design note:
+        MVPではDocumentを限定せず、登録済みの全Documentを検索する。ANN indexは
+        まだ使わず、pgvectorのcosine distanceを計算して正確に並べる。
+    """
+
+    if top_k <= 0:
+        raise ValueError("top_k must be greater than 0")
+    vector = _validate_query_embedding(query_embedding, expected_dimensions)
+
+    try:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+                rows = cursor.execute(
+                    """
+                    SELECT
+                        c.document_id,
+                        d.filename,
+                        c.page_number,
+                        c.chunk_index,
+                        c.content,
+                        c.token_count,
+                        c.embedding <=> %s AS distance
+                    FROM chunks AS c
+                    JOIN documents AS d ON d.id = c.document_id
+                    ORDER BY distance ASC, c.id ASC
+                    LIMIT %s
+                    """,
+                    (Vector(vector), top_k),
+                ).fetchall()
+
+        return [
+            RetrievedChunk(
+                document_id=int(row[0]),
+                filename=str(row[1]),
+                page_number=int(row[2]),
+                chunk_index=int(row[3]),
+                content=str(row[4]),
+                token_count=int(row[5]),
+                distance=float(row[6]),
+            )
+            for row in rows
+        ]
+    except VectorStoreError:
+        raise
+    except Exception as error:
+        # DBの接続情報やSQL内部の詳細をそのまま画面へ出さず、呼び出し側が
+        # VectorStoreErrorとして扱える境界に変換する。
+        raise VectorStoreError("Similar Chunk search failed") from error
+
+
+def _validate_query_embedding(
+    query_embedding: Sequence[float], expected_dimensions: int
+) -> list[float]:
+    """検索前にQuery Vectorの次元と数値を検証する。"""
+
+    if expected_dimensions <= 0:
+        raise ValueError("expected_dimensions must be greater than 0")
+    if len(query_embedding) != expected_dimensions:
+        raise ValueError("query embedding dimension does not match expectation")
+
+    try:
+        vector = [float(value) for value in query_embedding]
+    except (TypeError, ValueError) as error:
+        raise ValueError("query embedding must contain numeric values") from error
+    if not all(math.isfinite(value) for value in vector):
+        raise ValueError("query embedding must contain finite values")
+    return vector

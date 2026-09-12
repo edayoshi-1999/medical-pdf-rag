@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from medical_rag.embeddings import EmbeddingError, embed_texts
+from medical_rag.external.embeddings import EmbeddingError, embed_texts
 
 
 class FakeEmbeddings:

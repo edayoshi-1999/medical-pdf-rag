@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 4 Retrieval 設計・学習記録</title>
+  <style>
+    :root {
+      --ink: #203047;
+      --muted: #5e6d80;
+      --line: #d9e2ec;
+      --paper: #f7fafc;
+      --blue: #e7f1ff;
+      --blue-strong: #2d6cdf;
+      --green: #e8f7ef;
+      --green-strong: #198754;
+      --yellow: #fff7dd;
+      --yellow-strong: #a46b00;
+      --purple: #f1eafe;
+      --purple-strong: #7048a8;
+      --red: #fff0f0;
+      --red-strong: #b42318;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.75;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      padding: 34px;
+      color: white;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #244b84, #307c91);
+      box-shadow: 0 12px 30px rgba(32, 48, 71, .14);
+    }
+    h1, h2, h3 { line-height: 1.35; }
+    h1 { margin: 12px 0 8px; font-size: clamp(1.8rem, 4vw, 2.8rem); }
+    h2 { margin-top: 42px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+    h3 { margin-top: 24px; }
+    p { margin: 10px 0; }
+    code {
+      padding: 2px 5px;
+      color: #184b78;
+      background: #eaf1f7;
+      border-radius: 4px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+    }
+    pre {
+      overflow-x: auto;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #152232;
+      color: #eef5ff;
+      line-height: 1.55;
+    }
+    .status {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #7a4b00;
+      background: #ffe5a5;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    .subtitle { color: #e3f3ff; }
+    .nav, .grid, .flow, .decision-grid, .answer-list { display: grid; gap: 14px; }
+    .nav { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 24px 0; }
+    .nav a { color: var(--blue-strong); font-weight: 700; }
+    .card {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    .grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .answer-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 16px 0; }
+    .answer-card { padding: 18px 20px; border: 1px solid #b9cde0; border-radius: 12px; background: #f8fbfe; }
+    .answer-card h4 { margin-top: 0; color: var(--blue-strong); }
+    .callout { border-left: 5px solid var(--blue-strong); background: var(--blue); padding: 14px 18px; border-radius: 8px; }
+    .success { border-left-color: var(--green-strong); background: var(--green); }
+    .warning { border-left-color: var(--yellow-strong); background: var(--yellow); }
+    .danger { border-left-color: var(--red-strong); background: var(--red); }
+    .purple { border-left-color: var(--purple-strong); background: var(--purple); }
+    .small { color: var(--muted); font-size: .92rem; }
+    .muted { color: var(--muted); }
+    table { width: 100%; margin: 14px 0; border-collapse: collapse; background: white; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #edf3f8; }
+    .flow { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: stretch; margin: 20px 0; }
+    .node { display: flex; min-height: 82px; align-items: center; justify-content: center; padding: 12px; text-align: center; border: 2px solid #9db9db; border-radius: 12px; background: var(--blue); font-weight: 700; }
+    .node.green { border-color: #82c79e; background: var(--green); }
+    .node.purple { border-color: #bea2e4; background: var(--purple); }
+    .node.yellow { border-color: #e8c76e; background: var(--yellow); }
+    .arrow { display: flex; align-items: center; justify-content: center; color: var(--blue-strong); font-size: 1.5rem; font-weight: 800; }
+    .decision-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .decision { padding: 18px; border: 2px solid #d5e0eb; border-radius: 12px; background: white; }
+    .recommend { color: var(--green-strong); font-weight: 700; }
+    .question { border: 2px solid #e0b44f; background: #fffdf4; }
+    .badge { display: inline-block; margin-right: 5px; padding: 2px 8px; border-radius: 999px; background: #e9eef5; color: #45566c; font-size: .84rem; }
+    .source-list { color: var(--muted); font-size: .9rem; }
+    .mermaid-wrap { margin: 18px 0; padding: 18px; border: 1px solid #bdd0e3; border-radius: 12px; background: #fafdff; }
+    .mermaid-title { margin: 0 0 8px; color: #245783; font-weight: 700; }
+    .mermaid-source { margin: 10px 0 0; background: #172536; color: #eaf4ff; }
+    .mermaid { overflow-x: auto; text-align: center; background: #fff; color: var(--ink); }
+    .mermaid svg { max-width: 100%; height: auto; }
+    .fallback-flow { display: grid; gap: 8px; margin-top: 14px; }
+    .fallback-lane { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: stretch; }
+    .fallback-label { display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 8px; background: #e8eef5; font-weight: 700; }
+    .fallback-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .fallback-node { padding: 8px 11px; border: 1px solid #9db9db; border-radius: 8px; background: white; font-size: .92rem; }
+    .fallback-arrow { color: var(--blue-strong); font-weight: 800; }
+    footer { margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media (max-width: 650px) { header { padding: 24px; } .flow { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status">設計確認済み・実装準備完了</span>
+    <h1>Day 4: Retrieval</h1>
+    <p class="subtitle">質問をEmbeddingし、pgvectorで関連Chunkを検索するまでの設計・学習記録</p>
+    <p class="small" style="color:#d9efff;">このHTMLは、実装前の理解、設計判断、実装後の自己レビューを同じ場所に記録するためのものです。</p>
+  </header>
+
+  <nav class="nav" aria-label="ページ内目次">
+    <a href="#goal">1. 目的と範囲</a>
+    <a href="#position">2. RAG内の位置</a>
+    <a href="#concepts">3. 用語</a>
+    <a href="#flow">4. データフロー</a>
+    <a href="#sql">5. 検索SQL</a>
+    <a href="#design">6. 設計判断</a>
+    <a href="#review">7. 設計セルフレビュー</a>
+    <a href="#questions">8. 確認質問</a>
+    <a href="#implementation">9. 実装結果</a>
+    <a href="#self-review">10. 実装後の自己レビュー</a>
+    <a href="#verification">11. 検証結果</a>
+    <a href="#quiz">12. 理解確認</a>
+    <a href="#after">13. 次のステップ</a>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回の目的と範囲</h2>
+    <div class="callout">
+      <strong>今回のゴール:</strong> ユーザーの質問からQuery Embeddingを作り、PostgreSQL + pgvectorに保存済みのChunkと比較して、関連度の高いChunkをTop-k件取得する。
+    </div>
+    <p>Day 1ではPDFをページ単位の<code>PageText</code>へ変換し、Day 2では検索単位となる<code>Chunk</code>を作りました。Day 3では各ChunkをEmbeddingし、本文・ページ番号・ベクトルをDBへ保存しました。</p>
+    <p>Day 4では、保存済みのChunkを「質問に対して関連している順」に取り出します。ここで取り出したChunkを、RAGでは<strong>Retrieval結果</strong>と呼びます。</p>
+
+    <div class="grid">
+      <article class="card success"><h3>今回作るもの</h3><ul><li>質問の入力検証</li><li>質問を1つのベクトルへ変換</li><li>pgvectorのexact vector search</li><li>Top-k件のChunkとmetadataの取得</li><li>検索結果の距離・本文・出典の確認</li></ul></article>
+      <article class="card danger"><h3>今回作らないもの</h3><ul><li>LLMへのPrompt構築</li><li>自然言語の回答生成</li><li>Streamlit画面</li><li>HNSW / IVFFlatなどのANN index</li><li>Reranking、BM25、Hybrid Search</li></ul></article>
+    </div>
+    <p class="callout warning"><strong>重要な境界:</strong> 検索結果が正しいかを確認できる状態にすることが先です。Day 4ではまだLLMへ渡しません。検索できていないのか、LLMが答えを誤ったのかを後で切り分けるためです。</p>
+  </section>
+
+  <section id="position">
+    <h2>2. RAG全体のどこに当たるか</h2>
+    <p>RAGは大きく、PDFを検索可能にする<strong>Indexing側</strong>と、質問に対してChunkを取り出す<strong>Query側</strong>に分かれます。</p>
+    <div class="mermaid-wrap">
+      <p class="mermaid-title">Mermaid図: Indexing・Retrieval・Generationの責務を分けて見る</p>
+      <p class="small">上から下へ進む図です。上段は事前準備、中央が今回のDay 4、下段がDay 5です。中央のRetrievalは、DBから本文候補を取り出すところで終わります。MermaidのJavaScriptが読み込まれると、次の記法がSVGの図へ変換されます。</p>
+      <pre class="mermaid mermaid-source">flowchart TB
+  subgraph INDEX["Indexing側: PDFを検索可能にする"]
+    PDF["PDF"] -- "ページごとに抽出" --&gt; PAGE["PageText"]
+    PAGE -- "token単位に分割" --&gt; CHUNK["Chunk<br/>本文 + page_number"]
+    CHUNK -- "Embedding API" --&gt; CHUNK_VECTOR["Chunk Vector<br/>1536次元"]
+    CHUNK_VECTOR -- "保存" --&gt; DB[("PostgreSQL<br/>+ pgvector")]
+  end
+
+  subgraph RETRIEVAL["Retrieval側: Day 4で実装"]
+    QUESTION["ユーザーの質問"] -- "同じEmbeddingモデル" --&gt; QUERY_VECTOR["Query Vector<br/>1536次元"]
+    QUERY_VECTOR -- "&lt;=&gt; 距離計算" --&gt; SEARCH["exact vector search"]
+    SEARCH -- "距離の小さい順" --&gt; TOPK["Top-k RetrievedChunk<br/>本文 + 出典 + distance"]
+  end
+
+  DB -- "保存済みChunkを読む" --&gt; SEARCH
+
+  subgraph GENERATION["Generation側: Day 5で実装"]
+    TOPK -- "Contextとして渡す" --&gt; LLM["LLM"]
+    QUESTION -- "質問も渡す" --&gt; LLM
+    LLM -- "回答" --&gt; ANSWER["Answer + Source"]
+  end
+
+  classDef current fill:#fff0c2,stroke:#a46b00,stroke-width:3px;
+  class QUESTION,QUERY_VECTOR,SEARCH,TOPK current;</pre>
+      <p class="small"><strong>Mermaid図の読み方:</strong> <code>DB → SEARCH</code>は保存済みChunkを検索対象として読む流れ、<code>QUESTION → QUERY_VECTOR</code>は質問を比較可能な数値へ変換する流れです。2つが<code>SEARCH</code>で合流し、距離の小さい順に<code>TOPK</code>が決まります。</p>
+      <div class="fallback-flow" aria-label="Mermaidが表示できない場合の代替図">
+        <div class="fallback-lane"><div class="fallback-label">事前準備</div><div class="fallback-steps"><span class="fallback-node">PDF</span><span class="fallback-arrow">→</span><span class="fallback-node">PageText</span><span class="fallback-arrow">→</span><span class="fallback-node">Chunk</span><span class="fallback-arrow">→</span><span class="fallback-node">Chunk Vector</span><span class="fallback-arrow">→</span><span class="fallback-node">DB</span></div></div>
+        <div class="fallback-lane"><div class="fallback-label">Day 4 Retrieval</div><div class="fallback-steps"><span class="fallback-node">Question</span><span class="fallback-arrow">→</span><span class="fallback-node">Query Vector</span><span class="fallback-arrow">→</span><span class="fallback-node">DB内のChunkと距離比較</span><span class="fallback-arrow">→</span><span class="fallback-node">距離順 Top-k</span></div></div>
+        <div class="fallback-lane"><div class="fallback-label">Day 5 Generation</div><div class="fallback-steps"><span class="fallback-node">Question + Top-k Context</span><span class="fallback-arrow">→</span><span class="fallback-node">LLM</span><span class="fallback-arrow">→</span><span class="fallback-node">Answer + Source</span></div></div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>段階</th><th>入力</th><th>出力</th><th>主な責務</th></tr></thead>
+      <tbody>
+        <tr><td>Indexing側</td><td>PDF</td><td>DB内のChunk + Embedding</td><td>後で検索できるように資料を準備する</td></tr>
+        <tr><td>Query側 / Day 4</td><td>質問</td><td>関連Chunkの一覧</td><td>質問に近い資料部分を取り出す</td></tr>
+        <tr><td>Generation側 / Day 5</td><td>質問 + Retrieval結果</td><td>回答文</td><td>取得したContextを根拠に文章を生成する</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="concepts">
+    <h2>3. 今回出てくる概念</h2>
+    <div class="grid">
+      <article class="card"><h3>Retrieval</h3><p>質問に関連しそうなChunkを、保存済みデータから検索して取得する処理です。回答そのものは作りません。</p><p><code>question → query embedding → vector search → chunks</code></p></article>
+      <article class="card"><h3>Query Embedding</h3><p>ユーザーの質問を、ChunkのEmbeddingと同じモデル・同じベクトル空間の数値表現へ変換したものです。</p><p>Chunkと質問を同じ方法でベクトル化することで、両者の距離を比較できます。</p></article>
+      <article class="card"><h3>Vector Search</h3><p>Query VectorとDB内の各Chunk Vectorの距離を計算し、近い順に並べる検索です。文字列の完全一致だけに依存しません。</p></article>
+      <article class="card"><h3>Top-k</h3><p>検索結果の上位k件です。例えば<code>top_k=5</code>なら、距離が近いChunkを最大5件取得します。</p><p>kを大きくすると候補は増えますが、後でLLMへ渡すContextも増えます。</p></article>
+      <article class="card"><h3>Cosine distance</h3><p>ベクトルの向きの近さを表す距離です。今回のpgvectorでは、値が<strong>小さいほど近い</strong>と解釈します。</p><p>したがってSQLは距離の昇順で並べます。</p></article>
+      <article class="card"><h3>Exact vector search</h3><p>DB内の候補Chunkを省略せず、各Chunkとの距離を計算して正確に並べる方法です。</p><p>MVPではデータ量が小さいため、ANN indexを使わず仕組みを理解しやすくします。</p></article>
+    </div>
+
+    <h3>距離と類似度の違い</h3>
+    <table>
+      <thead><tr><th>名前</th><th>今回の扱い</th><th>値の意味</th><th>並び順</th></tr></thead>
+      <tbody>
+        <tr><td>cosine distance</td><td>pgvectorから取得して返す</td><td>小さいほど質問に近い</td><td>昇順</td></tr>
+        <tr><td>cosine similarity</td><td>Day 4では別の値へ変換しない</td><td>大きいほど質問に近い、という表現</td><td>通常は降順</td></tr>
+      </tbody>
+    </table>
+    <p class="callout"><strong>なぜdistanceをそのまま返すのか:</strong> SQLで使う演算子がcosine distanceを返すため、MVPではその値を変換せずに表示します。「距離が小さい結果ほど上位」という関係を実際の検索結果で確認することも学習目標です。</p>
+  </section>
+
+  <section id="flow">
+    <h2>4. データフローを詳しく見る</h2>
+    <h3>4-0. Mermaid図で「空間」と「時系列」を分けて見る</h3>
+    <p>RAGの説明では、同じ矢印図だけでは理解しにくい関係があります。Embeddingの「近い・遠い」は空間の話、質問を受けてAPIやDBを呼ぶ順番は時系列の話です。そこで、目的に合わせて図の種類を分けます。</p>
+    <div class="grid">
+      <article class="card"><h3>空間の話</h3><p>Embeddingは高次元のベクトルです。質問とChunkを同じ空間上の点として考え、距離が近いものを関連候補とみなします。</p><p class="small">実際は1536次元なので、次の図は2次元に単純化した概念図です。軸上の座標を実際のEmbedding値として解釈しません。</p></article>
+      <article class="card"><h3>時系列の話</h3><p>ユーザーの質問を受けて、RetrievalがEmbedding APIを呼び、その後DBへ検索を依頼し、結果を返すという順番があります。</p><p class="small">この順番は、Mermaidの<code>sequenceDiagram</code>で上から下へ読むと確認できます。</p></article>
+    </div>
+    <div class="mermaid-wrap">
+      <p class="mermaid-title">Mermaid図: Embedding空間を2次元に単純化した概念図</p>
+      <p class="small">右上にある点同士が近い、というイメージです。実際の検索ではこの2軸ではなく、1536次元のベクトル同士のcosine distanceを計算します。</p>
+      <pre class="mermaid mermaid-source">quadrantChart
+  title Embedding空間の概念図（実際は1536次元）
+  x-axis "意味特徴Aが弱い" --&gt; "意味特徴Aが強い"
+  y-axis "意味特徴Bが弱い" --&gt; "意味特徴Bが強い"
+  quadrant-1 "質問に近い候補"
+  quadrant-2 "一部の特徴が近い"
+  quadrant-3 "関連が低い候補"
+  quadrant-4 "一部の特徴が異なる"
+  "質問": [0.82, 0.82]
+  "関連Chunk A": [0.76, 0.78]
+  "関連Chunk B": [0.69, 0.72]
+  "別のChunk": [0.22, 0.28]</pre>
+      <p class="small"><strong>この図で伝えたいこと:</strong> Query Embeddingと関連ChunkのEmbeddingは、意味的に近い文章ならベクトル空間でも近くなることを期待します。ただし、実際の「近さ」は図の座標を目で判定するのではなく、pgvectorのcosine distanceで数値計算します。</p>
+    </div>
+    <div class="mermaid-wrap">
+      <p class="mermaid-title">Mermaid図: 質問からRetrieval結果が返るまでの時系列</p>
+      <p class="small">上から下へ時間が進みます。矢印の向きは呼び出し、点線の矢印は結果の返却です。Day 4ではLLMは登場しません。</p>
+      <pre class="mermaid mermaid-source">sequenceDiagram
+  actor User as ユーザー
+  participant R as application/retrieval.py
+  participant E as external/embeddings.py
+  participant V as storage/vector_store.py
+  participant DB as PostgreSQL + pgvector
+
+  User-&gt;&gt;R: 質問を入力
+  R-&gt;&gt;R: 空質問とtop_kを検証
+  R-&gt;&gt;E: embed_texts([question])
+  E--&gt;&gt;R: Query Vector（1536次元）
+  R-&gt;&gt;V: query_vectorとtop_k=5を渡す
+  V-&gt;&gt;DB: SELECTと&lt;=&gt;で距離検索
+  DB-&gt;&gt;DB: 各Chunkとのcosine distanceを計算
+  DB--&gt;&gt;V: 距離の小さい順にTop-k
+  V--&gt;&gt;R: RetrievedChunkのlist
+  R--&gt;&gt;User: 本文・ページ・distanceを表示</pre>
+      <p class="small"><strong>時系列図のポイント:</strong> Retrievalは、質問をEmbeddingしてからDB検索を行います。DB検索が先ではありません。また、最後に返るのは回答文ではなく、後でContextとして使えるRetrievedChunkの一覧です。</p>
+    </div>
+    <h3>4-1. Indexing側で既に保存されているもの</h3>
+    <pre>PDF
+  ↓ Day 1: ページごとのテキスト
+PageText(page_number=2, text="...")
+  ↓ Day 2: token単位の分割
+Chunk(page_number=2, chunk_index=0, text="扁平上皮癌では...", token_count=600)
+  ↓ Day 3: Embedding
+vector = [0.12, -0.04, 0.88, ...]  # 1536個の数値
+  ↓
+chunks.embedding = vector
+chunks.content = "扁平上皮癌では..."
+chunks.page_number = 2</pre>
+    <p>ここで重要なのは、DBにベクトルだけを保存しているのではないことです。距離計算にはベクトルを使いますが、ユーザーへ出典を表示したり、Day 5でContextを作ったりするには本文・ページ番号・ファイル名も必要です。</p>
+
+    <h3>4-2. Query側で今回追加する処理</h3>
+    <pre>question = "扁平上皮癌の組織学的特徴は？"
+  ↓
+query_vector = Embedding(question)
+  ↓
+DB内の各Chunk Vectorとcosine distanceを比較
+  ↓
+距離の小さい順に並べる
+  ↓
+Top-k件のRetrievedChunkを返す
+
+RetrievedChunk(
+    filename="medical_rag_test_3pages.pdf",
+    page_number=1,
+    chunk_index=0,
+    content="...",
+    distance=0.18,
+)</pre>
+
+    <div class="flow" aria-label="Query Retrievalの詳細なデータフロー">
+      <div class="node yellow">質問文字列<br>str</div><div class="arrow">→</div>
+      <div class="node green">embed_texts([question])<br>1536次元</div><div class="arrow">→</div>
+      <div class="node purple">Vector(query_vector)<br>DBへ渡す</div><div class="arrow">→</div>
+      <div class="node purple">各Chunkと距離計算<br><code>&lt;=&gt;</code></div><div class="arrow">→</div>
+      <div class="node">Top-k結果<br>本文 + page + distance</div>
+    </div>
+
+    <h3>4-3. 「質問も同じEmbeddingモデル」にする理由</h3>
+    <p>Day 3で保存したChunkのベクトルは、<code>text-embedding-3-small</code>を使って作りました。質問だけ別モデルで作ると、同じ1536個の数値でも、数値が表すベクトル空間の意味が一致する保証がありません。</p>
+    <div class="grid">
+      <article class="card success"><h3>正しい組み合わせ</h3><p>Chunk: <code>text-embedding-3-small</code> + 1536次元</p><p>質問: <code>text-embedding-3-small</code> + 1536次元</p><p>→ 同じ空間で距離を比較できる。</p></article>
+      <article class="card danger"><h3>避ける組み合わせ</h3><p>Chunk: モデルA + 1536次元</p><p>質問: モデルB + 1536次元</p><p>→ 次元数が同じでも、意味の比較方法が異なる可能性がある。</p></article>
+    </div>
+
+    <h3>4-4. Retrievalは回答を作らない</h3>
+    <div class="grid">
+      <article class="card purple"><h3>Retrievalの出力</h3><p>「質問に近いと判断した資料部分の候補」</p><ul><li>filename</li><li>page_number</li><li>chunk_index</li><li>content</li><li>distance</li></ul></article>
+      <article class="card"><h3>Generationの出力</h3><p>「候補の本文をContextとして使った自然言語の回答」</p><ul><li>answer text</li><li>使用したSource</li><li>十分な根拠がない場合の説明</li></ul></article>
+    </div>
+    <p class="callout warning">例えば、正解のp.2がTop-kに入っていなければRetrieval failureの可能性があります。p.2が入っているのに回答が誤っていれば、Generation側の問題かもしれません。Day 4ではまず前者を観測できる状態を作ります。</p>
+  </section>
+
+  <section id="sql">
+    <h2>5. pgvector検索SQLを読む</h2>
+    <p>Day 3で作成した<code>chunks.embedding</code>には、各Chunkの1536次元ベクトルが入っています。質問をEmbeddingした<code>query_vector</code>と比較するSQLは、概念的に次のようになります。</p>
+    <pre>SELECT
+    c.id,
+    c.document_id,
+    d.filename,
+    c.page_number,
+    c.chunk_index,
+    c.content,
+    c.token_count,
+    c.embedding &lt;=&gt; %s AS distance
+FROM chunks AS c
+JOIN documents AS d ON d.id = c.document_id
+ORDER BY distance ASC
+LIMIT %s;</pre>
+    <table>
+      <thead><tr><th>SQLの部分</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>FROM chunks AS c</code></td><td>検索対象となるChunkを読む。</td></tr>
+        <tr><td><code>JOIN documents</code></td><td>Chunkが属するPDFのfilenameを出典表示用に取得する。</td></tr>
+        <tr><td><code>c.embedding &lt;=&gt; %s</code></td><td>DB内のChunkベクトルと、SQLパラメータで渡した質問ベクトルのcosine distanceを計算する。</td></tr>
+        <tr><td><code>AS distance</code></td><td>計算結果に名前を付け、Python側で表示・確認できるようにする。</td></tr>
+        <tr><td><code>ORDER BY distance ASC</code></td><td>距離が小さい順に並べる。小さいほどベクトルが近い。</td></tr>
+        <tr><td><code>LIMIT %s</code></td><td>上位k件だけ返す。kはSQL文字列へ直接埋め込まず、パラメータとして渡す。</td></tr>
+      </tbody>
+    </table>
+    <p class="callout"><strong><code>&lt;=&gt;</code>について:</strong> pgvectorの演算子です。今回の設計ではcosine distanceを計算します。検索結果の値を「点数」と考えてしまうと混乱しやすいので、MVPでは名称も<code>distance</code>として、値が小さいほど上位だと扱います。</p>
+
+    <h3>なぜexact searchから始めるのか</h3>
+    <table>
+      <thead><tr><th>方法</th><th>検索の考え方</th><th>今回の扱い</th></tr></thead>
+      <tbody>
+        <tr><td>Exact search</td><td>全Chunkとの距離を計算して正確な順位を得る</td><td><strong>採用</strong>。小規模データで仕組みと評価を理解しやすい。</td></tr>
+        <tr><td>HNSW / IVFFlat</td><td>近似的に候補を絞り、高速に検索する</td><td>保留。速度とRecallのトレードオフが新たな論点になるため。</td></tr>
+      </tbody>
+    </table>
+    <p>データが少ないMVPでは、ANN indexを使わないこと自体が性能上の大きな問題になりにくいです。まず「なぜこのChunkが上位なのか」「正解ページがTop-kに入ったか」を確認できることを優先します。</p>
+  </section>
+
+  <section id="design">
+    <h2>6. 実装方針と設計判断</h2>
+    <h3>6-1. 既存コードとの責務分担</h3>
+    <table>
+      <thead><tr><th>ファイル</th><th>既存 / 追加する責務</th><th>Day 4での関係</th></tr></thead>
+      <tbody>
+        <tr><td><code>models.py</code></td><td>データ構造を定義する</td><td>検索結果を表す<code>RetrievedChunk</code>を追加する候補。</td></tr>
+        <tr><td><code>external/embeddings.py</code></td><td>本文をEmbeddingするOpenAI API境界</td><td><code>embed_texts([question])</code>として質問にも再利用する。</td></tr>
+        <tr><td><code>storage/vector_store.py</code></td><td>PostgreSQL + pgvectorとのDB処理</td><td>Query Vectorを受け取り、距離順にChunkを検索する関数を追加する候補。</td></tr>
+        <tr><td><code>application/retrieval.py</code></td><td>質問を受け取り、EmbeddingとDB検索を組み合わせる</td><td>Retrievalのapplication layerとして追加する。</td></tr>
+        <tr><td><code>generation.py</code></td><td>LLMで回答を生成する</td><td>Day 4では変更しない。</td></tr>
+      </tbody>
+    </table>
+    <p class="callout"><strong>過剰な抽象化を避ける:</strong> Day 3と同様に、今回もRepositoryの階層やFactoryを増やしません。Embedding API境界、DB処理、Retrievalを読みやすい関数と小さなdataclassで分け、どの関数が何を呼ぶか追える構成にします。</p>
+
+    <h3>6-2. 検索結果のデータ構造案</h3>
+    <pre>@dataclass(frozen=True)
+class RetrievedChunk:
+    """質問に対して取得された1件のChunkと検索情報。"""
+
+    document_id: int
+    filename: str
+    page_number: int
+    chunk_index: int
+    content: str
+    token_count: int
+    distance: float</pre>
+    <p>Embeddingベクトルそのものは、通常の検索結果として画面に表示しません。検索結果で必要なのは、どの資料のどのページの本文が、どの距離で取得されたかです。</p>
+
+    <h3>6-3. エラー処理の考え方</h3>
+    <table>
+      <thead><tr><th>状況</th><th>推奨する扱い</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>質問が空文字・空白</td><td>検索前に<code>ValueError</code>とする</td><td>意味のないQuery EmbeddingやAPI呼び出しを防ぐ。</td></tr>
+        <tr><td><code>top_k &lt;= 0</code></td><td>検索前に<code>ValueError</code>とする</td><td>上位0件以下という検索条件はMVPでは無効だから。</td></tr>
+        <tr><td>Embedding API失敗</td><td>既存の<code>EmbeddingError</code>を上位へ伝える</td><td>質問ベクトルが作れないため検索できない。API境界の原因を保持する。</td></tr>
+        <tr><td>DB接続・検索失敗</td><td><code>VectorStoreError</code>へ変換する</td><td>DBの詳細やSecretを画面へ露出せず、アプリ側で扱いやすくする。</td></tr>
+        <tr><td>DBにChunkが0件</td><td>空の検索結果を返す</td><td>「資料が未登録」と「検索処理が壊れた」を区別しやすくする。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="review">
+    <h2>7. 実装前の設計セルフレビュー</h2>
+    <p>設計判断を確認する前に、このHTML自体を「実装する人が、どこを作るか迷わないか」という観点で見直した。まだコードや検索SQLは変更していない。</p>
+    <table>
+      <thead><tr><th>確認観点</th><th>レビュー結果</th></tr></thead>
+      <tbody>
+        <tr><td>目的と範囲</td><td><span class="recommend">問題なし。</span> Query EmbeddingからTop-k Chunkの取得までに限定し、Prompt・Generation・UIをDay 4の対象外としている。</td></tr>
+        <tr><td>既存コードとの責務</td><td><span class="recommend">問題なし。</span> <code>external/embeddings.py</code>はAPI境界、<code>storage/vector_store.py</code>はDB処理、<code>application/retrieval.py</code>は両者をつなぐ責務として整理している。</td></tr>
+        <tr><td>入力・出力・metadata</td><td><span class="recommend">問題なし。</span> 質問を入力し、本文・filename・page_number・chunk_index・distanceを持つ検索結果を返す設計になっている。</td></tr>
+        <tr><td>距離の意味</td><td><span class="recommend">方針は明確。</span> pgvectorのcosine distanceをそのまま返し、値が小さい順に並べる。similarityへの変換は追加しない。</td></tr>
+        <tr><td>テスト可能性</td><td><span class="recommend">方針は明確。</span> Embedding APIは既存のfake境界を使い、DB検索は検索順・件数・metadataという観測可能な振る舞いをテストする。</td></tr>
+        <tr><td>未確定の重要事項</td><td><span class="recommend">1点発見。</span> 複数PDFがDBにある場合、全PDFを検索するか、特定PDFだけを検索するかが未確定。SQLと関数引数に影響するため、実装前に確認する。</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warning">
+      <strong>セルフレビューの結論:</strong> Day 4の中心である「質問 → Query Embedding → cosine distance検索 → Top-k」は十分に定義できている。ただし、複数Documentを横断するかどうかは後から変更すると検索SQLやUIの前提が変わるため、今回の確認質問へ追加した。距離をそのまま返す方針は、設計上の前提として採用候補を明記している。
+    </div>
+  </section>
+
+  <section id="questions">
+    <h2>8. 実装前に確認したい設計判断</h2>
+    <p>セルフレビューで見つけた論点を含め、実装の振る舞いや学習内容に影響する3点だけ確認します。細かな変数名やSQLの書き方は合理的なデフォルトで進めます。</p>
+    <div class="decision-grid">
+      <article class="decision question">
+        <h3>質問1: 検索対象のDocument範囲</h3>
+        <p>DBに複数PDFが登録されている場合、質問の検索対象をどうしますか？</p>
+        <p><span class="recommend">推奨: 全Documentを横断検索する</span></p>
+        <p>今回の検索SQLは、登録済み資料全体から関連Chunkを探す基本形にします。特定PDFだけに絞る機能は、後から<code>document_id</code>を任意条件として追加できます。まず全体検索にすると、複数文書RAGの基本動作と、同じ用語が別資料に出る場合の検索結果を観察できます。</p>
+        <p><span class="badge">A</span>全Document（推奨）　<span class="badge">B</span>指定したDocumentだけ</p>
+        <p class="callout success"><strong>回答: Aで確定。</strong> Day 4では登録済みの全Documentを検索対象にする。特定Documentへの絞り込みは、将来必要になった段階で<code>document_id</code>を条件として追加する。</p>
+      </article>
+      <article class="decision question">
+        <h3>質問2: Top-kの初期値</h3>
+        <p><code>top_k</code>の初期値をいくつにしますか？</p>
+        <p><span class="recommend">推奨: 5</span></p>
+        <p>プロジェクト方針の基本例がTop 5であり、少なすぎず多すぎない検索結果を確認しやすいためです。関数引数で変更可能にし、後でTop-k評価にも使えるようにします。</p>
+        <p><span class="badge">A</span>3件　<span class="badge">B</span>5件（推奨）　<span class="badge">C</span>10件</p>
+        <div class="callout">
+          <strong>Top-kとは:</strong> 検索結果を関連度の順に並べたときの「上位k件」です。例えば<code>top_k=5</code>なら、DB内のChunkのうち、質問とのcosine distanceが小さい5件を取得します。<code>k</code>は件数を表す変数で、Top 5の「5」にあたります。
+          <br><br>
+          <strong><code>chunk_size</code>との違い:</strong> <code>chunk_size=600</code>は「1つのChunkに何token入れるか」、<code>top_k=5</code>は「検索時にChunkを何件取得するか」です。前者はChunkの大きさ、後者は検索結果の件数です。
+          <br><br>
+          <strong>なぜ件数を制限するか:</strong> 全ChunkをLLMへ渡すと、関係の薄い文章が混ざり、Contextが長くなります。Top-kで候補を絞ることで、関連情報を中心に後続のGenerationへ渡せます。Day 4ではまず、k件が距離順に取得されることを確認します。
+        </div>
+        <p class="callout success"><strong>回答: Bで確定。</strong> Day 4の<code>top_k</code>初期値は5件とする。ただし、関数の引数として変更可能にし、後でTop-kごとの検索評価に利用できるようにする。</p>
+      </article>
+      <article class="decision question">
+        <h3>質問3: 検索結果が0件の場合</h3>
+        <p>DBにChunkがない、または条件上結果がない場合、どう扱いますか？</p>
+        <p><span class="recommend">推奨: 空のlistを返す</span></p>
+        <p>「関連Chunkが見つからなかった」という正常な結果として扱えます。例外にすると、未Indexing状態と検索処理の障害を同じ扱いにしやすくなります。Day 5では、この空結果を「資料に十分な情報がない」と回答する設計へつなげます。</p>
+        <p><span class="badge">A</span>空のlist（推奨）　<span class="badge">B</span>例外にする</p>
+        <p class="callout success"><strong>回答: Aで確定。</strong> 検索結果が0件の場合は空の<code>list</code>を返す。未登録・該当Chunkなしという正常状態と、Embedding APIやDBの障害を区別しやすくする。</p>
+      </article>
+    </div>
+    <div class="callout success"><strong>設計判断の確定結果:</strong> 全Documentを横断検索する、<code>top_k=5</code>を初期値にする、検索結果が0件なら空の<code>list</code>を返す、の3点で確定した。検索結果の距離は、設計本文に記載したとおりcosine distanceをそのまま返す。</div>
+    <div class="decision question" style="margin-top:18px;">
+      <h3>追加確認: 検索結果の値をdistanceのまま返すか</h3>
+      <p>pgvectorの<code>&lt;=&gt;</code>が返すcosine distanceを、Python側の検索結果にもそのまま<code>distance</code>として保持するか確認する。</p>
+      <p><span class="recommend">推奨: distanceをそのまま返す</span></p>
+      <p>今回のSQLが計算している値とPythonのデータ構造の名前が一致し、値が小さいほど近いという仕組みをそのまま確認できるためです。<code>similarity = 1 - distance</code>へ変換すると、画面上では「大きいほど良い」値にできますが、Day 4では変換処理を追加せず、cosine distanceの理解を優先します。</p>
+      <p><span class="badge">A</span>distanceをそのまま返す（推奨）　<span class="badge">B</span>similarityへ変換して返す</p>
+      <p class="callout success"><strong>回答: Aで確定。</strong> pgvectorのcosine distanceを変換せず、検索結果の<code>distance</code>として返す。値が小さいほど質問に近いという関係を、SQLとPythonで一貫して確認する。</p>
+    </div>
+  </section>
+
+  <section id="implementation">
+    <h2>9. 実装結果</h2>
+    <div class="callout success"><strong>実装した範囲:</strong> 質問をQuery Embeddingへ変換し、全DocumentのChunkとcosine distanceを比較して、距離の小さい順にTop-kのRetrievedChunkを返す処理を実装した。GenerationやStreamlitは実装していない。</div>
+
+    <h3>9-1. Before / After</h3>
+    <table>
+      <thead><tr><th>項目</th><th>Day 3まで</th><th>Day 4実装後</th></tr></thead>
+      <tbody>
+        <tr><td>質問処理</td><td>質問を検索する公開関数はまだなかった。</td><td><code>retrieve(question, ...)</code>が質問を受け取る。</td></tr>
+        <tr><td>Embedding</td><td>ChunkのEmbeddingと保存を確認していた。</td><td>質問を<code>embed_texts([question])</code>で同じEmbeddingモデル・次元へ変換する。</td></tr>
+        <tr><td>DB処理</td><td>DocumentとChunkの保存ができた。</td><td><code>search_similar_chunks()</code>が<code>&lt;=&gt;</code>で距離を計算し、Top-kを取得する。</td></tr>
+        <tr><td>返り値</td><td>保存関数は<code>document_id</code>を返す。</td><td>回答文ではなく、本文・filename・page_number・chunk_index・distanceを持つlistを返す。</td></tr>
+        <tr><td>LLM</td><td>まだ呼び出さない。</td><td>今回も呼び出さない。検索結果の確認をGenerationより先に行う。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9-2. ファイルごとの変更</h3>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th><th>変更内容</th><th>確認方法</th></tr></thead>
+      <tbody>
+        <tr><td><code>models.py</code></td><td>データ構造</td><td><code>RetrievedChunk</code>を追加。Embedding本体ではなく、検索結果として必要な本文・出典・距離を保持する。</td><td>Unit Testで期待するdataclassと比較</td></tr>
+        <tr><td><code>processing/pdf_loader.py</code></td><td>PDF処理</td><td>既存のPDF → PageText処理をprocessing層へ移動。ページ番号・空ページ・抽出失敗の挙動は変更しない。</td><td>既存のPDF Loader Unit Test</td></tr>
+        <tr><td><code>processing/chunking.py</code></td><td>データ加工</td><td>既存のPageText → Chunk処理をprocessing層へ移動。token、overlap、ページ分離の挙動は変更しない。</td><td>既存のChunking Unit Test</td></tr>
+        <tr><td><code>storage/vector_store.py</code></td><td>PostgreSQL + pgvector</td><td><code>search_similar_chunks()</code>、Query Vector検証、cosine distanceの昇順、<code>LIMIT</code>、filename JOINを追加。</td><td>Unit Testと実PostgreSQL + pgvector Integration Test</td></tr>
+        <tr><td><code>application/retrieval.py</code></td><td>Retrieval application layer</td><td><code>retrieve()</code>で質問検証、Query Embedding、DB検索を順番に組み合わせる。Generationは呼ばない。</td><td>質問のAPI入力と返り値をUnit Testで確認</td></tr>
+        <tr><td><code>__init__.py</code></td><td>公開API</td><td><code>retrieve</code>、<code>search_similar_chunks</code>、<code>RetrievedChunk</code>を公開。</td><td>全Unit Testのimportとcompileall</td></tr>
+        <tr><td><code>tests/test_retrieval.py</code></td><td>Unit Test</td><td>外部APIとDBをfakeに置き換え、入力検証、検索結果、例外変換を決定的に検証。</td><td>7 tests passed</td></tr>
+        <tr><td><code>tests/integration/test_vector_store.py</code></td><td>Integration Test</td><td>実pgvectorで距離0のQuery Vectorを検索し、Top-kとmetadataを検証するケースを追加。</td><td>Docker起動後に4 tests passed</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9-2-1. 実装後のディレクトリ整理</h3>
+    <p>Day 4の実装後、処理の責務がさらに見つけやすくなるように、動作を変えずに5つのモジュールを役割別のディレクトリへ移動した。クラス階層やFactoryを追加したのではなく、既存のファイルを整理し、import先を更新しただけである。</p>
+    <table>
+      <thead><tr><th>整理前</th><th>整理後</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>medical_rag/pdf_loader.py</code></td><td><code>medical_rag/processing/pdf_loader.py</code></td><td>PDFからPageTextへ変換する入力処理を置く。</td></tr>
+        <tr><td><code>medical_rag/chunking.py</code></td><td><code>medical_rag/processing/chunking.py</code></td><td>PageTextからChunkへ変換するデータ加工を置く。</td></tr>
+        <tr><td><code>medical_rag/embeddings.py</code></td><td><code>medical_rag/external/embeddings.py</code></td><td>OpenAIなど、アプリの外側にあるサービスとの境界を置く。</td></tr>
+        <tr><td><code>medical_rag/vector_store.py</code></td><td><code>medical_rag/storage/vector_store.py</code></td><td>PostgreSQL + pgvectorへの接続・保存・検索を置く。</td></tr>
+        <tr><td><code>medical_rag/retrieval.py</code></td><td><code>medical_rag/application/retrieval.py</code></td><td>EmbeddingとDB検索を順番に組み合わせるアプリケーション処理を置く。</td></tr>
+      </tbody>
+    </table>
+    <p class="callout"><strong>この整理で変わらないこと:</strong> 関数の入力・出力、SQL、cosine distance、Top-kの仕様、Generationを呼ばない方針は変わらない。変わるのはファイルの場所と、それに合わせたimportだけである。各ディレクトリの<code>__init__.py</code>は、役割を説明する目印として置いている。</p>
+    <p class="small"><strong>なぜ1ファイルしかない段階で分けるのか:</strong> 現在の規模だけを見ると平坦な構成でも動く。しかし、OpenAI API・DB・アプリケーション処理は今後それぞれ変更される方向が異なる。最初から役割を目で追える場所へ置くことで、Day 5のGenerationやStreamlit UIを追加したときにも、どこへ実装するか判断しやすくなる。ただし、分けること自体が目的にならないよう、抽象層は追加していない。</p>
+
+    <h3>9-3. 実際のデータフロー</h3>
+    <pre>question = "扁平上皮癌の組織学的特徴は？"
+  ↓ retrieval.retrieve()
+質問が空でないこと、top_k=5が正しいことを検証
+  ↓ external.embeddings.embed_texts([question])
+query_embedding = [0.1, 0.2, ...]  # 1536次元
+  ↓ storage.vector_store.search_similar_chunks()
+全DocumentのChunkについて c.embedding &lt;=&gt; query_embedding を計算
+  ↓
+distanceの小さい順に並べ、上位5件を取得
+  ↓
+[
+  RetrievedChunk(
+    filename="pathology.pdf",
+    page_number=42,
+    content="...",
+    distance=0.18,
+  ),
+  ...
+]
+  ↓ Day 5でContextとして利用予定
+LLM Generation（今回は未実装）</pre>
+  </section>
+
+  <section id="self-review">
+    <h2>10. 実装後の自己レビュー</h2>
+    <p>実装前の設計、実際のコード、テスト、失敗時の経路を照合した。レビューの結論は「Day 4のMVPとして実装方針に一致し、Unit Test・実DB Integration Test・サンプルPDFの実検索まで確認済み」である。</p>
+
+    <h3>10-1. 設計との一致</h3>
+    <table>
+      <thead><tr><th>観点</th><th>レビュー結果</th></tr></thead>
+      <tbody>
+        <tr><td>全Document横断検索</td><td><span class="recommend">一致。</span>検索SQLにDocument限定条件を入れず、<code>documents</code>と<code>chunks</code>をJOINして全体を検索する。</td></tr>
+        <tr><td><code>top_k=5</code></td><td><span class="recommend">一致。</span><code>DEFAULT_RETRIEVAL_TOP_K = 5</code>を定義し、引数で変更可能にした。</td></tr>
+        <tr><td>0件の扱い</td><td><span class="recommend">一致。</span>DBの<code>fetchall()</code>が空なら、空のRetrievedChunk listを返す。</td></tr>
+        <tr><td>distanceの扱い</td><td><span class="recommend">一致。</span>similarityへ変換せず、pgvectorのcosine distanceを<code>distance</code>として返す。</td></tr>
+        <tr><td>Retrieval / Generation分離</td><td><span class="recommend">一致。</span><code>retrieve()</code>はEmbeddingとDB検索だけを行い、LLM APIを呼ばない。</td></tr>
+        <tr><td>ANN index</td><td><span class="recommend">一致。</span>HNSW / IVFFlatを追加していない。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>10-2. 失敗経路のレビュー</h3>
+    <table>
+      <thead><tr><th>経路</th><th>実装の挙動</th><th>利用者・開発者から見える結果</th></tr></thead>
+      <tbody>
+        <tr><td>正常検索</td><td>質問をEmbeddingし、距離順のlistを返す。</td><td>本文・ページ・distanceを確認できる。</td></tr>
+        <tr><td>空質問</td><td>Embedding APIの前に<code>ValueError</code>。</td><td>意味のないAPI利用を防ぎ、入力不正として扱える。</td></tr>
+        <tr><td>不正な<code>top_k</code></td><td>DB検索の前に<code>ValueError</code>。</td><td>Top 0件などの無効条件を外部処理へ渡さない。</td></tr>
+        <tr><td>Embedding API失敗</td><td>既存の<code>EmbeddingError</code>を伝える。DB検索へ進まない。</td><td>Retrieval failureの原因をEmbedding側として切り分けられる。</td></tr>
+        <tr><td>DBにChunkがない</td><td>空のlistを返す。</td><td>未Indexing状態を、検索処理の例外と区別できる。</td></tr>
+        <tr><td>DB検索失敗</td><td><code>VectorStoreError</code>へ変換する。</td><td>DB内部の詳細やSecretをそのまま画面へ出さない。</td></tr>
+        <tr><td>同じ質問の再実行</td><td>毎回Query Embeddingと検索を行う。検索結果はDBを変更しない。</td><td>安全に再検索できる。Embedding API利用量は発生するため、将来キャッシュを検討できる。</td></tr>
+      </tbody>
+    </table>
+
+    <h3>10-3. 指摘と対応</h3>
+    <div class="grid">
+      <article class="card success"><h3>Must fixなし</h3><p>Day 4の主要機能を妨げる仕様違反、Generationとの責務混在、Secret出力は確認されなかった。</p></article>
+      <article class="card"><h3>対応済み</h3><p>Unit Testのfixtureが<code>top_k=2</code>に対して3行を返していたため、2行のfixtureへ修正した。また、RetrievalのDB接続引数へ型注釈を追加した。</p></article>
+      <article class="card success"><h3>環境復旧後に確認済み</h3><p>Docker Desktop/WSL接続復旧後、実際のpgvectorの<code>&lt;=&gt;</code>計算、距離順、Top-k、metadata取得をIntegration Testで確認した。</p></article>
+    </div>
+
+    <h3>10-4. ディレクトリ再編のセルフレビュー</h3>
+    <table>
+      <thead><tr><th>観点</th><th>レビュー結果</th></tr></thead>
+      <tbody>
+        <tr><td>責務の分離</td><td><span class="status verified">問題なし</span> <code>processing</code>はデータ変換、<code>external</code>はOpenAI境界、<code>storage</code>はDB処理、<code>application</code>は処理の組み合わせとして整理されている。</td></tr>
+        <tr><td>共有データ構造</td><td><span class="status verified">問題なし</span> <code>models.py</code>は複数層から参照されるため、特定の層へ押し込めずルートに残した。</td></tr>
+        <tr><td>設定の所有者</td><td><span class="status verified">問題なし</span> <code>config.py</code>はAPI・DB・Embedding次元など複数箇所から参照されるため、ルートに残した。</td></tr>
+        <tr><td>過剰設計</td><td><span class="status verified">追加なし</span> 新しいRepository、Factory、interface、DI機構は追加せず、パッケージ分割とimport更新に限定した。</td></tr>
+        <tr><td>回帰リスク</td><td><span class="status verified">確認済み</span> Unit Test 29件、実PostgreSQL + pgvector Integration Test 4件、compileall、pre-commitが通過した。</td></tr>
+      </tbody>
+    </table>
+    <p class="small"><strong>レビュー結論:</strong> 現在のファイル数に対して多少の階層は増えたが、PDF処理・外部API・DB・ユースケースという変更理由の異なる領域が目で追いやすくなった。今後、各ディレクトリにファイルが増えなかったとしても、処理の性質を説明する構造として維持できる。一方、ファイル数が増えないまま階層だけが増えて読みにくくなった場合は、将来の整理時に再評価する。</p>
+  </section>
+
+  <section id="verification">
+    <h2>11. 検証結果</h2>
+    <table>
+      <thead><tr><th>検証</th><th>コマンド / 条件</th><th>結果</th></tr></thead>
+      <tbody>
+        <tr><td>全Unit Test</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv run pytest</code></td><td><strong>29 passed, 4 skipped</strong>。4件はIntegration Test。</td></tr>
+        <tr><td>Retrieval Unit Test</td><td><code>tests/test_retrieval.py</code></td><td><strong>7 tests passed</strong>。</td></tr>
+        <tr><td>構文確認</td><td><code>python3 -m compileall -q src tests</code></td><td><strong>成功</strong>。</td></tr>
+        <tr><td>pre-commit</td><td>変更ファイルへpre-commitを実行</td><td><strong>成功</strong>。Gitleaks、private key、merge conflictを含む。</td></tr>
+        <tr><td>実DB Integration Test</td><td><code>RUN_DB_INTEGRATION=1 ... uv run pytest tests/integration/test_vector_store.py</code></td><td><strong>4 passed</strong>。保存、重複防止、transaction rollback、実pgvector検索を確認した。</td></tr>
+      </tbody>
+    </table>
+    <h3>11-1. サンプルPDFの実検索結果</h3>
+    <p>既存の<code>samples/medical_rag_test_3pages.pdf</code>を対象に、実際のOpenAI Embeddings APIで質問をEmbeddingし、DBへ保存済みの3 Chunkを検索した。出力にはAPIキーとベクトル全体を含めていない。</p>
+    <table>
+      <thead><tr><th>項目</th><th>確認結果</th></tr></thead>
+      <tbody>
+        <tr><td>質問</td><td>扁平上皮癌の組織学的特徴は何か？</td></tr>
+        <tr><td>取得件数</td><td>3件。<code>top_k=5</code>だが、DB上の対象Chunkが3件のため。</td></tr>
+        <tr><td>1位</td><td>p.2 / <code>distance=0.346534</code>。扁平上皮癌、角化、角化真珠、細胞間橋を含むChunk。</td></tr>
+        <tr><td>2位</td><td>p.3 / <code>distance=0.469965</code>。腺癌との違いを含むChunk。</td></tr>
+        <tr><td>3位</td><td>p.1 / <code>distance=0.697176</code>。急性炎症に関するChunk。</td></tr>
+      </tbody>
+    </table>
+    <p class="callout success"><strong>実データ確認の解釈:</strong> 正解として想定したp.2が1位になった。p.3も「悪性上皮性腫瘍」「組織学的特徴」という関連する表現を含むため2位になり、p.1はより距離が大きくなった。これは、単なる文字列一致ではなく、質問とChunkの意味的な近さを使って候補を並べている例である。</p>
+    <h3>11-2. 2つ目のテストPDFを追加した実測</h3>
+    <p>複数PDFを横断する検索を確認するため、<code>samples/medical_rag_test_respiratory.pdf</code>を追加登録した。PDF本体のSHA-256 hashを先に確認し、既存Documentがない場合だけEmbedding APIを呼び出した。</p>
+    <table>
+      <thead><tr><th>確認項目</th><th>結果</th></tr></thead>
+      <tbody>
+        <tr><td>PDF抽出・Chunking</td><td>6ページ、7 Chunk、合計3277 token。p.6だけは600 tokenを超えたため2 Chunkになった。</td></tr>
+        <tr><td>Embedding・保存</td><td>新PDFの7 Chunkを1回の通常Embeddingリクエストで処理し、<code>text-embedding-3-small</code>、1536次元、<code>document_id=21</code>として保存した。</td></tr>
+        <tr><td>質問1</td><td>「肺扁平上皮癌の組織学的特徴は何ですか？」に対し、新PDF p.5が1位（distance 0.340558）。既存病理PDF p.2は2位。</td></tr>
+        <tr><td>質問2</td><td>「気道の慢性炎症と変動性の気流制限を特徴とする疾患は何ですか？」に対し、新PDF p.3が1位（distance 0.451476）。</td></tr>
+      </tbody>
+    </table>
+    <p class="callout"><strong>複数PDF検索で確認できたこと:</strong> 検索SQLにDocument限定条件を入れていないため、既存PDFと新PDFのChunkが同じ検索対象になる。結果には<code>filename</code>と<code>page_number</code>が含まれるため、同じ「扁平上皮癌」に関するChunkが別PDFから取得されても、どの資料の何ページかを区別できる。なお、人工PDFの内容は技術検証用であり、医学的な正しさのGround Truthとして扱わない。</p>
+  </section>
+
+  <section id="quiz">
+    <h2>12. 理解確認</h2>
+    <p>コードを暗記するのではなく、入力・変換・出力・設計理由を自分の言葉で説明するための確認問題です。</p>
+    <ol>
+      <li><code>retrieve()</code>の入力は何で、返り値は何ですか？なぜ回答文ではなくRetrievedChunkのlistを返しますか？</li>
+      <li>なぜ質問をEmbeddingしてからDB検索を行いますか？質問文字列をそのままSQLへ渡すだけでは、今回の検索にならない理由は何ですか？</li>
+      <li><code>c.embedding &lt;=&gt; query_embedding</code>の結果であるdistanceは、値が大きい方と小さい方のどちらが質問に近いですか？そのため、なぜ<code>ORDER BY distance ASC</code>にしていますか？</li>
+      <li>正解ページのChunkがTop-kに入らなかった場合と、入ったのにDay 5の回答が誤った場合は、それぞれどの段階の問題と考えますか？</li>
+    </ol>
+    <h3>12-1. 回答</h3>
+    <div class="answer-list">
+      <article class="answer-card">
+        <h4>Q1. <code>retrieve()</code>の入力と返り値</h4>
+        <p><strong>回答:</strong> 入力はユーザーの質問文字列です。例えば「扁平上皮癌の組織学的特徴は何か？」を受け取ります。</p>
+        <p>内部では、まず<code>external/embeddings.py</code>の<code>embed_texts()</code>へ質問を渡し、Query Vectorを作ります。その後、<code>storage/vector_store.py</code>の<code>search_similar_chunks()</code>へQuery Vectorと<code>top_k</code>を渡します。</p>
+        <p>返り値は、検索で取得した<code>RetrievedChunk</code>のlistです。各要素には、本文、PDFファイル名、ページ番号、Chunk番号、distanceが含まれます。</p>
+        <p><strong>回答文を返さない理由:</strong> Day 4ではRetrievalだけを確認する段階だからです。先に「正しいChunkが検索できたか」を確認し、その後Day 5でRetrievedChunkをContextとしてLLMに渡します。これにより、検索失敗とLLMの生成失敗を分けて調査できます。</p>
+      </article>
+      <article class="answer-card">
+        <h4>Q2. なぜ質問をEmbeddingしてから検索するのか</h4>
+        <p><strong>回答:</strong> DBに保存されているのは、各Chunk本文そのものだけでなく、Chunk本文をEmbeddingしたベクトルです。そのため、質問も同じEmbeddingモデルでベクトルに変換し、同じベクトル空間上で比較する必要があります。</p>
+        <p>質問文字列をそのままSQLへ渡すだけでは、通常の文字列検索になります。例えば「肺の悪性腫瘍で角化がみられるものは？」という質問と、「扁平上皮癌では角化真珠が認められる」というChunkは、表現が完全には一致しなくても意味は近い可能性があります。</p>
+        <p>Embeddingを使うと、質問とChunkを数値ベクトルとして表し、意味的な近さをdistanceで比較できます。これが今回のSemantic Searchです。</p>
+      </article>
+      <article class="answer-card">
+        <h4>Q3. distanceの大小と<code>ORDER BY distance ASC</code></h4>
+        <p><strong>回答:</strong> cosine distanceは、値が<strong>小さいほど質問に近い</strong>ことを表します。逆に、値が大きいほど意味的に離れていると考えます。</p>
+        <p>SQLの<code>c.embedding &lt;=&gt; query_embedding</code>で、DB内のChunkベクトルと質問ベクトルのcosine distanceを計算しています。</p>
+        <p>そのため、<code>ORDER BY distance ASC</code>でdistanceを昇順、つまり小さい順に並べます。最後に<code>LIMIT 5</code>を適用することで、質問に近いChunkを最大5件取得します。<code>ASC</code>はascending（昇順）の意味です。</p>
+      </article>
+      <article class="answer-card">
+        <h4>Q4. Retrieval failureとGeneration failure</h4>
+        <p><strong>回答:</strong> 正解ページのChunkがTop-kに入らなかった場合は、まず<strong>Retrieval failure</strong>を疑います。質問Embedding、Chunking、Embeddingモデル、chunk size、overlap、distance検索、top_kなどの検索側に問題がある可能性があります。</p>
+        <p>一方、正解ページのChunkがTop-kに入っており、必要な情報も本文に含まれているのに、Day 5のLLM回答が誤っていた場合は<strong>Generation failure</strong>を疑います。Contextの渡し方、Prompt、LLMの解釈や回答生成を確認します。</p>
+        <p>この切り分けのために、Day 4の<code>retrieve()</code>はLLMを呼ばず、RetrievedChunkの本文・出典・distanceをそのまま確認できる設計にしています。</p>
+      </article>
+    </div>
+    <p class="callout success"><strong>Day 4の理解まとめ:</strong> ユーザーの質問は<code>application/retrieval.py</code>で受け取り、<code>external/embeddings.py</code>でQuery Vectorへ変換し、<code>storage/vector_store.py</code>がpgvectorのcosine distanceで近いChunkを取得します。Day 4の返り値はLLMの回答ではなく、回答の根拠候補となるRetrievedChunkです。</p>
+    <div class="callout purple"><strong>Day 4の完了条件:</strong> LLM回答を見なくても、質問がどのEmbeddingになり、どのSQLで、なぜそのChunkがTop-kに入ったのかを説明できること。検索結果の本文・ページ・距離を自分で確認できること。</div>
+  </section>
+
+  <section id="after">
+    <h2>13. 次のステップ</h2>
+    <div class="grid">
+      <article class="card success"><h3>確認済み</h3><p>Docker DesktopとWSL連携の復旧後、実PostgreSQL + pgvectorでIntegration Testを再実行した。サンプルPDFへ実際の質問を投げ、取得ページ・本文・distanceも確認した。</p></article>
+      <article class="card"><h3>Day 5</h3><p>RetrievedChunkからContextとSource identifierを構築し、LLMへ渡すGenerationを実装する。Retrieval結果を個別に確認できる構成は維持する。</p></article>
+      <article class="card"><h3>まだ行わないこと</h3><p>HNSW、Reranking、BM25、Query rewriting、Conversation memory、Streamlit UIは、Day 4の検証と理解が終わるまで追加しない。</p></article>
+    </div>
+  </section>
+
+  <footer>
+    作成日: 2026-09-12 ／ 状態: 実装・Unit Test・Integration Test・実データ確認済み ／ 参照: <a href="../../PROJECT_GUIDELINES.md">PROJECT_GUIDELINES.md</a>、<a href="../../AGENTS.md">AGENTS.md</a> ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。
+  </footer>
+</main>
+<script type="module">
+  // Mermaid記法を、ブラウザ上でSVGのフローチャートへ変換する。
+  // CDNへ接続できない場合は、Mermaidのソースと下の静的な代替図を確認できる。
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs";
+
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "strict",
+    theme: "base",
+    flowchart: { useMaxWidth: true },
+  });
+</script>
+</body>
+</html>

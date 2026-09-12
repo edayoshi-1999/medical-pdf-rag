@@ -53,7 +53,7 @@ LLMによる回答生成（Generation）
 | Day 1 | 完了 | PDFからページ番号付きの`PageText`を作成し、抽出失敗・空ページをテストできる。 |
 | Day 2 | 完了 | `PageText`をページ単位・token単位の`Chunk`へ分割し、chunk size・overlap・metadataを確認できる。 |
 | Day 3 | 完了 | ChunkをEmbeddingし、`vector(1536)`としてPostgreSQL + pgvectorへ保存できる。同一`file_hash`の重複Embeddingも防止できる。 |
-| Day 4 | 次に実施 | 質問Embedding、exact cosine distance検索、Top-kのRetrievalを実装する。 |
+| Day 4 | 実装・検証完了（理解確認待ち） | 質問Embedding、exact cosine distance検索、Top-kのRetrievalを実装・検証済み。責務ごとのディレクトリ整理も完了。 |
 
 > Day 3完了時点では、ベクトルの作成・保存までが対象です。質問に対するVector Search、Retrieval結果の表示、LLMによるGenerationはまだDay 4以降の対象です。
 
@@ -130,17 +130,22 @@ LLMによる回答生成（Generation）
 
 学習すること: Query Embedding、Vector Search、Top-k、cosine distance
 
-- [ ] 質問をEmbeddingする
-- [ ] `embedding <=> query_embedding`の意味を確認する
-- [ ] exact vector searchを実装する
-- [ ] Top-k件数を設定可能にする
-- [ ] Chunkの本文、ページ、距離を検索結果に含める
-- [ ] RetrievalとGenerationを別モジュールに保つ
-- [ ] LLMを使わず検索結果を表示・確認する
-- [ ] RetrievalのTop-k件数とmetadataをテストする
-- [ ] 検索結果の実データを確認する
-- [ ] 設計・実装結果を同じHTMLに記録する
+- [x] 質問をEmbeddingする
+- [x] `embedding <=> query_embedding`の意味を確認する
+- [x] exact vector searchを実装する
+- [x] Top-k件数を設定可能にする
+- [x] Chunkの本文、ページ、距離を検索結果に含める
+- [x] RetrievalとGenerationを別モジュールに保つ
+- [x] LLMを使わず検索結果を表示・確認する
+- [x] RetrievalのTop-k件数とmetadataをテストする
+- [x] PDF処理・外部API・DB・application層のディレクトリ構成を整理する
+- [x] 整理後のimportと全テストを確認する
+- [x] 検索結果の実データを確認する
+- [x] 2つのテストPDFをDBへ登録し、複数PDF横断検索とfilename/page metadataを確認する
+- [x] 設計・実装結果を同じHTMLに記録する
 - [ ] 理解確認クイズに回答する
+
+> Day 4の実装、Unit Test、実PostgreSQL + pgvectorによるIntegration Test、サンプルPDFの実検索結果確認、実装レビューは完了。残るのは理解確認クイズへの回答。
 
 ## Phase 3: GenerationとUI
 

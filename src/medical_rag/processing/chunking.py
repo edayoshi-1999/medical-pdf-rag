@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 import tiktoken
 
-from .models import Chunk, PageText
+from ..models import Chunk, PageText
 
 
 DEFAULT_ENCODING_NAME = "cl100k_base"

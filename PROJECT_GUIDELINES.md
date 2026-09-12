@@ -228,11 +228,11 @@ chunks:
 ## モジュールの責務
 
 ```text
-pdf_loader.py   PDF → pageごとのtext
-chunking.py     page text → chunks
-embeddings.py   text → embedding
-vector_store.py PostgreSQLへの保存・検索
-retrieval.py    question → Top-k chunks
+pdf_loader.py                 PDF → pageごとのtext
+chunking.py                   page text → chunks
+external/embeddings.py        text → embedding（外部API境界）
+storage/vector_store.py       PostgreSQLへの保存・検索
+application/retrieval.py      question → Top-k chunks
 prompting.py    question + context → LLM prompt
 generation.py   LLM API呼び出し
 rag.py          RetrievalとGenerationを組み合わせるapplication layer
