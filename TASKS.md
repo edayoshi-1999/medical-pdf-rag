@@ -54,6 +54,7 @@ LLMによる回答生成（Generation）
 | Day 2 | 完了 | `PageText`をページ単位・token単位の`Chunk`へ分割し、chunk size・overlap・metadataを確認できる。 |
 | Day 3 | 完了 | ChunkをEmbeddingし、`vector(1536)`としてPostgreSQL + pgvectorへ保存できる。同一`file_hash`の重複Embeddingも防止できる。 |
 | Day 4 | 実装・検証完了（理解確認待ち） | 質問Embedding、exact cosine distance検索、Top-kのRetrievalを実装・検証済み。責務ごとのディレクトリ整理も完了。 |
+| Day 5 | 実装・Unit Test・自己レビュー完了（理解確認待ち） | RetrievedChunkからContextとPromptを構築し、OpenAI Responses API境界とGenerationを実装。空結果時はAPIを呼ばず固定文を返す。 |
 
 > Day 3完了時点では、ベクトルの作成・保存までが対象です。質問に対するVector Search、Retrieval結果の表示、LLMによるGenerationはまだDay 4以降の対象です。
 
@@ -153,16 +154,17 @@ LLMによる回答生成（Generation）
 
 学習すること: Context、Prompt、RetrievalとGenerationの分離
 
-- [ ] Retrieved ChunksからContextを構築する
-- [ ] Source identifierをContextに付ける
-- [ ] Context外の情報を補完しないPromptを作る
-- [ ] Contextに情報がない場合の回答方針を決める
-- [ ] OpenAI Responses API等の現行公式仕様を確認する
-- [ ] LLM API呼び出しを実装する
-- [ ] API失敗時のエラー処理を実装する
-- [ ] Generation部分を外部APIなしでテストする
-- [ ] Retrieved Chunksがある場合とない場合を確認する
-- [ ] 設計・実装結果を同じHTMLに記録する
+- [x] Retrieved ChunksからContextを構築する
+- [x] Source identifierをContextに付ける
+- [x] Context外の情報を補完しないPromptを作る
+- [x] Contextに情報がない場合の回答方針を決める
+- [x] OpenAI Responses API等の現行公式仕様を確認する
+- [x] LLM API呼び出しを実装する
+- [x] API失敗時のエラー処理を実装する
+- [x] Generation部分を外部APIなしでテストする
+- [x] Retrieved Chunksがある場合とない場合を確認する
+- [x] サンプルPDFで実際のQuery Embedding・Retrieval・gpt-5-nano Generationを確認する
+- [x] 設計・実装結果を同じHTMLに記録する
 - [ ] 理解確認クイズに回答する
 
 ### Day 6: Streamlit UI
@@ -174,6 +176,12 @@ LLMによる回答生成（Generation）
 - [ ] 質問入力とAskボタンを実装する
 - [ ] 回答を表示する
 - [ ] filename、page number、Chunk抜粋をSourceとして表示する
+- [ ] 現在の会話を`st.session_state`で管理する
+- [ ] 会話ログ用の`conversations`、`messages`、`message_sources`テーブルを設計する
+- [ ] User質問とAssistant回答をPostgreSQLへ永続保存する
+- [ ] Assistant回答にRetrievedChunk由来のSourceを`message_sources`で紐付けて保存する
+- [ ] PostgreSQLから過去の会話一覧とメッセージを取得し、アプリ再起動後も再表示できるようにする
+- [ ] 会話ログの永続化は画面再表示を目的とし、過去ログをPromptへ渡すConversation memoryとは分ける
 - [ ] Indexing中・質問中・エラー時の表示を作る
 - [ ] 例外のcauseはログへ記録し、画面には安全な概要だけを表示する
 - [ ] StreamlitコードにRAGの中核ロジックを混在させない
@@ -184,6 +192,7 @@ LLMによる回答生成（Generation）
 ### Day 7: 統合確認
 
 - [ ] PDF UploadからSource表示までを通して確認する
+- [ ] アプリを再起動しても過去の会話とSourceが残ることを確認する
 - [ ] Retrieval結果とGeneration結果を個別に確認する
 - [ ] 空PDF、空ページ、重複Uploadを確認する
 - [ ] OpenAI API失敗時を確認する

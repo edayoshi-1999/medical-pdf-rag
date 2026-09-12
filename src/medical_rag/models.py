@@ -2,7 +2,8 @@
 
 Day 1ではPDFページの抽出結果であるPageTextを定義し、Day 2では
 検索・Embeddingの単位となるChunkを追加した。Day 4では、質問に対する
-検索結果を表すRetrievedChunkを追加する。
+検索結果を表すRetrievedChunkを追加し、Day 5ではPromptとGenerationの結果を
+表すデータ構造を追加する。
 """
 
 from dataclasses import dataclass
@@ -59,3 +60,43 @@ class RetrievedChunk:
     content: str
     token_count: int
     distance: float
+
+
+@dataclass(frozen=True)
+class GenerationPrompt:
+    """Responses APIへ渡す、指示と入力を分けたPrompt。
+
+    ``instructions``には回答方針や禁止事項を入れ、``input``には今回の質問と
+    Retrievalで得たContextを入れる。役割を分けることで、Prompt構築処理を
+    OpenAI API呼び出しから独立してテスト・確認できる。
+    """
+
+    instructions: str
+    input: str
+
+
+@dataclass(frozen=True)
+class GenerationResult:
+    """LLMの外部API呼び出しから得た回答テキスト。
+
+    Source情報はこの型に含めない。正式なSourceはLLMが生成した文字列ではなく、
+    呼び出し前から保持しているRetrievedChunkを使うためである。
+    """
+
+    answer: str
+    model: str
+    response_id: str | None
+
+
+@dataclass(frozen=True)
+class AnswerResult:
+    """Application層が返す回答と、検索結果由来のSource。
+
+    ``answer``はGenerationの出力、``sources``はRetrievedChunkの一覧であり、
+    2つを同じ文字列へ埋め込まずに保持する。将来のUIはこの2つを別々に表示できる。
+    """
+
+    answer: str
+    sources: list[RetrievedChunk]
+    model: str | None
+    response_id: str | None

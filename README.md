@@ -4,7 +4,7 @@
 
 ## Project Overview
 
-PDFからテキストを抽出し、文章を検索しやすいChunkへ分割します。将来的には各ChunkをEmbeddingしてPostgreSQL + pgvectorへ保存し、質問に関連するChunkをRetrievalします。そのContextをLLMへ渡して回答をGenerationし、PDF名やページ番号を出典として表示します。
+PDFからテキストを抽出し、文章を検索しやすいChunkへ分割します。各ChunkをEmbeddingしてPostgreSQL + pgvectorへ保存し、質問に関連するChunkをRetrievalします。そのContextをLLMへ渡して回答をGenerationし、PDF名やページ番号を検索結果由来のSourceとして保持します。
 
 ```text
 PDF → PageText → Chunk → Embedding → pgvector
@@ -12,7 +12,7 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はPhase 0のプロジェクト準備段階です。RAGの各処理は、理解しながら小さく実装します。
+現在はDay 5までのRAG Core（PDF処理、Embedding、Vector Search、Prompt、Generation）が実装済みです。Streamlit UIはまだ実装していません。RAGの各処理は、理解しながら小さく実装しています。
 
 ## Motivation
 
@@ -42,7 +42,7 @@ uvx --from pre-commit pre-commit run --all-files
 
 ## Usage
 
-アプリ本体はまだ実装していません。実装状況は [TASKS.md](TASKS.md) を確認してください。
+Streamlitのアプリ本体はまだ実装していません。RAG Coreの実装状況は [TASKS.md](TASKS.md) と [Day 5学習記録](docs/learning/generation.html) を確認してください。
 
 手動でPDF Loaderを確認する場合は、サンプルPDFを使います。
 

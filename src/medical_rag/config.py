@@ -1,7 +1,7 @@
-"""Day 3で使う環境設定を読み込むモジュール。
+"""Embedding・Generation・DB処理で使う環境設定を読み込むモジュール。
 
-このモジュールの責務は、環境変数や`.env`からEmbeddingとDB接続に必要な
-設定を読み込み、アプリケーションが利用しやすい型へ変換することである。
+このモジュールの責務は、環境変数や`.env`からEmbedding、Generation、DB接続に
+必要な設定を読み込み、アプリケーションが利用しやすい型へ変換することである。
 APIキーそのものはSettingsへ保存しない。OpenAI SDKが環境変数から読むため、
 アプリケーション内でSecretを持ち回ったり、設定を表示したりする必要がない。
 """
@@ -22,10 +22,11 @@ class ConfigurationError(ValueError):
 
 @dataclass(frozen=True)
 class Settings:
-    """Day 3のEmbedding・PostgreSQL処理で共有する非Secret設定。
+    """Embedding・Generation・PostgreSQL処理で共有する非Secret設定。
 
     Attributes:
         openai_embedding_model: Chunkをベクトル化するEmbeddingモデル名。
+        openai_chat_model: 回答を生成するChatモデル名。
         embedding_dimensions: APIへ要求し、レスポンスで検証する次元数。
         database_url: PostgreSQLへ接続するための接続URL。
 
@@ -35,19 +36,20 @@ class Settings:
     """
 
     openai_embedding_model: str
+    openai_chat_model: str
     embedding_dimensions: int
     database_url: str
 
 
 def load_settings(dotenv_path: str | Path | None = None) -> Settings:
-    """環境変数からDay 3の設定を読み込み、検証済みSettingsを返す。
+    """環境変数からEmbedding・Generation・DB設定を読み込み、検証済みSettingsを返す。
 
     Args:
         dotenv_path: 読み込む`.env`のパス。省略時はpython-dotenvの標準動作で
             プロジェクト周辺の`.env`を探す。テストでは一時ファイルを指定できる。
 
     Returns:
-        Secret値を保持しない、Embeddingモデル・次元・DB URLの設定。
+        Secret値を保持しない、Embeddingモデル・Chatモデル・次元・DB URLの設定。
 
     Raises:
         ConfigurationError: 必須環境変数がない、または次元が整数でない場合。
@@ -59,6 +61,7 @@ def load_settings(dotenv_path: str | Path | None = None) -> Settings:
     # 実APIを呼ぶ処理へ進む前に未設定を分かりやすく検出する。
     _require_environment_value("OPENAI_API_KEY")
     embedding_model = _require_environment_value("OPENAI_EMBEDDING_MODEL")
+    chat_model = _require_environment_value("OPENAI_CHAT_MODEL")
     database_url = _require_environment_value("DATABASE_URL")
 
     raw_dimensions = os.getenv(
@@ -73,6 +76,7 @@ def load_settings(dotenv_path: str | Path | None = None) -> Settings:
 
     return Settings(
         openai_embedding_model=embedding_model,
+        openai_chat_model=chat_model,
         embedding_dimensions=dimensions,
         database_url=database_url,
     )

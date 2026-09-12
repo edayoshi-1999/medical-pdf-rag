@@ -11,6 +11,7 @@ def test_load_settings_returns_typed_day3_configuration(
     # 準備: 外部の実Credentialを使わず、テスト専用のダミー設定を環境変数へ入れる。
     monkeypatch.setenv("OPENAI_API_KEY", "test-only-placeholder")
     monkeypatch.setenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+    monkeypatch.setenv("OPENAI_CHAT_MODEL", "gpt-5-nano")
     monkeypatch.setenv("EMBEDDING_DIMENSIONS", "1536")
     monkeypatch.setenv("DATABASE_URL", "postgresql://test-only@localhost/test")
 
@@ -19,6 +20,7 @@ def test_load_settings_returns_typed_day3_configuration(
 
     # 検証: Embeddingモデル、次元、DB URLが期待する型・値になることを確認する。
     assert settings.openai_embedding_model == "text-embedding-3-small"
+    assert settings.openai_chat_model == "gpt-5-nano"
     assert settings.embedding_dimensions == 1536
     assert settings.database_url == "postgresql://test-only@localhost/test"
     # APIキーをSettingsへ保持しないこともSecret漏洩防止の契約として確認する。
@@ -48,6 +50,7 @@ def test_load_settings_rejects_non_positive_dimensions(
     # 準備: その他の必須設定を満たし、次元だけを不正値にする。
     monkeypatch.setenv("OPENAI_API_KEY", "test-only-placeholder")
     monkeypatch.setenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+    monkeypatch.setenv("OPENAI_CHAT_MODEL", "gpt-5-nano")
     monkeypatch.setenv("EMBEDDING_DIMENSIONS", "0")
     monkeypatch.setenv("DATABASE_URL", "postgresql://test-only@localhost/test")
 

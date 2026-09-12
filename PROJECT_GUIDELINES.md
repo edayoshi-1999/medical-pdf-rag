@@ -233,8 +233,9 @@ chunking.py                   page text → chunks
 external/embeddings.py        text → embedding（外部API境界）
 storage/vector_store.py       PostgreSQLへの保存・検索
 application/retrieval.py      question → Top-k chunks
-prompting.py    question + context → LLM prompt
-generation.py   LLM API呼び出し
+application/prompting.py    question + context → LLM prompt
+external/openai_generation.py   LLM API呼び出し
+application/generation.py   PromptとAPIを組み合わせるapplication layer
 rag.py          RetrievalとGenerationを組み合わせるapplication layer
 app.py          Streamlit UI
 ```
