@@ -506,7 +506,7 @@ class RetrievedChunk:
         <tr><td><code>application/retrieval.py</code></td><td>Retrieval application layer</td><td><code>retrieve()</code>で質問検証、Query Embedding、DB検索を順番に組み合わせる。Generationは呼ばない。</td><td>質問のAPI入力と返り値をUnit Testで確認</td></tr>
         <tr><td><code>__init__.py</code></td><td>公開API</td><td><code>retrieve</code>、<code>search_similar_chunks</code>、<code>RetrievedChunk</code>を公開。</td><td>全Unit Testのimportとcompileall</td></tr>
         <tr><td><code>tests/test_retrieval.py</code></td><td>Unit Test</td><td>外部APIとDBをfakeに置き換え、入力検証、検索結果、例外変換を決定的に検証。</td><td>7 tests passed</td></tr>
-        <tr><td><code>tests/integration/test_vector_store.py</code></td><td>Integration Test</td><td>実pgvectorで距離0のQuery Vectorを検索し、Top-kとmetadataを検証するケースを追加。</td><td>Docker起動後に4 tests passed</td></tr>
+        <tr><td><code>tests/integration/test_vector_store.py</code></td><td>Integration Test</td><td>実pgvectorで距離0のQuery Vectorを検索し、Top-kとmetadataを検証するケースに加え、距離が0・0.2・1.0になる3ベクトルの順位を検証。</td><td>Docker起動後に5 tests passed</td></tr>
       </tbody>
     </table>
 
@@ -595,7 +595,7 @@ LLM Generation（今回は未実装）</pre>
         <tr><td>共有データ構造</td><td><span class="status verified">問題なし</span> <code>models.py</code>は複数層から参照されるため、特定の層へ押し込めずルートに残した。</td></tr>
         <tr><td>設定の所有者</td><td><span class="status verified">問題なし</span> <code>config.py</code>はAPI・DB・Embedding次元など複数箇所から参照されるため、ルートに残した。</td></tr>
         <tr><td>過剰設計</td><td><span class="status verified">追加なし</span> 新しいRepository、Factory、interface、DI機構は追加せず、パッケージ分割とimport更新に限定した。</td></tr>
-        <tr><td>回帰リスク</td><td><span class="status verified">確認済み</span> Unit Test 29件、実PostgreSQL + pgvector Integration Test 4件、compileall、pre-commitが通過した。</td></tr>
+        <tr><td>回帰リスク</td><td><span class="status verified">確認済み</span> Unit Test 29件、実PostgreSQL + pgvector Integration Test 5件、compileall、pre-commitが通過した。</td></tr>
       </tbody>
     </table>
     <p class="small"><strong>レビュー結論:</strong> 現在のファイル数に対して多少の階層は増えたが、PDF処理・外部API・DB・ユースケースという変更理由の異なる領域が目で追いやすくなった。今後、各ディレクトリにファイルが増えなかったとしても、処理の性質を説明する構造として維持できる。一方、ファイル数が増えないまま階層だけが増えて読みにくくなった場合は、将来の整理時に再評価する。</p>
@@ -606,11 +606,11 @@ LLM Generation（今回は未実装）</pre>
     <table>
       <thead><tr><th>検証</th><th>コマンド / 条件</th><th>結果</th></tr></thead>
       <tbody>
-        <tr><td>全Unit Test</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv run pytest</code></td><td><strong>29 passed, 4 skipped</strong>。4件はIntegration Test。</td></tr>
+        <tr><td>全Unit Test</td><td><code>UV_CACHE_DIR=/tmp/medical-pdf-rag-uv-cache uv run pytest</code></td><td><strong>29 passed, 5 skipped</strong>。5件はIntegration Test。</td></tr>
         <tr><td>Retrieval Unit Test</td><td><code>tests/test_retrieval.py</code></td><td><strong>7 tests passed</strong>。</td></tr>
         <tr><td>構文確認</td><td><code>python3 -m compileall -q src tests</code></td><td><strong>成功</strong>。</td></tr>
         <tr><td>pre-commit</td><td>変更ファイルへpre-commitを実行</td><td><strong>成功</strong>。Gitleaks、private key、merge conflictを含む。</td></tr>
-        <tr><td>実DB Integration Test</td><td><code>RUN_DB_INTEGRATION=1 ... uv run pytest tests/integration/test_vector_store.py</code></td><td><strong>4 passed</strong>。保存、重複防止、transaction rollback、実pgvector検索を確認した。</td></tr>
+        <tr><td>実DB Integration Test</td><td><code>RUN_DB_INTEGRATION=1 ... uv run pytest tests/integration/test_vector_store.py</code></td><td><strong>5 passed</strong>。保存、重複防止、transaction rollback、実pgvector検索、異なるdistanceの順位を確認した。</td></tr>
       </tbody>
     </table>
     <h3>11-1. サンプルPDFの実検索結果</h3>

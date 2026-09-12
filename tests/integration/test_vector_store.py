@@ -73,6 +73,31 @@ def _search_embedding_result() -> EmbeddingResult:
     )
 
 
+def _ranked_embedding_result() -> EmbeddingResult:
+    """cosine distanceが0、0.2、1.0になる固定ベクトルを作る。
+
+    Query Vectorを[1, 0, 0, ...]とした場合、以下の3ベクトルはすべて
+    長さ1になるように作っている。そのため、内積がcosine similarityになり、
+    pgvectorが計算するcosine distanceの期待値を手計算できる。
+    """
+
+    vector_closest = [0.0] * 1536
+    vector_closest[0] = 1.0
+
+    vector_second = [0.0] * 1536
+    vector_second[0] = 0.8
+    vector_second[1] = 0.6
+
+    vector_third = [0.0] * 1536
+    vector_third[1] = 1.0
+
+    return EmbeddingResult(
+        vectors=[vector_closest, vector_second, vector_third],
+        model="test-only-ranked-search-model",
+        total_tokens=0,
+    )
+
+
 def _delete_test_document(connection, file_hash: str) -> None:
     """同じテストを再実行できるよう、対象hashだけを削除する。"""
 
@@ -228,3 +253,49 @@ def test_search_similar_chunks_returns_nearest_chunks_with_metadata(db_connectio
         "nearest page one",
     ]
     assert all(result.distance == pytest.approx(0.0) for result in results)
+
+
+def test_search_similar_chunks_orders_different_distances_with_pgvector(
+    db_connection,
+) -> None:
+    """実pgvectorが計算したdistanceの小さい順にChunkを返すことを確認する。"""
+
+    # 準備: Query Vectorとのdistanceが既知になる3つのChunkを同じDocumentへ保存する。
+    # ほかのテストデータがDBにあっても対象3件を比較できるよう、top_kは十分大きくし、
+    # 検証時に今回のdocument_idの結果だけを取り出す。
+    file_hash = "integration-test-distance-order"
+    _delete_test_document(db_connection, file_hash)
+    chunks = [
+        Chunk(page_number=1, chunk_index=0, text="closest", token_count=1),
+        Chunk(page_number=1, chunk_index=1, text="second", token_count=1),
+        Chunk(page_number=1, chunk_index=2, text="third", token_count=1),
+    ]
+    document_id = save_document_and_chunks(
+        db_connection,
+        filename="distance-order.pdf",
+        file_hash=file_hash,
+        chunks=chunks,
+        embedding_result=_ranked_embedding_result(),
+    )
+    query_vector = [0.0] * 1536
+    query_vector[0] = 1.0
+
+    # 実行: 実際のpgvectorの<=>演算子で全体を検索する。
+    results = search_similar_chunks(
+        db_connection,
+        query_embedding=query_vector,
+        top_k=100,
+    )
+
+    # 検証: DBが計算したdistanceと、距離の小さい順の相対的な並びを確認する。
+    target_results = [
+        result for result in results if result.document_id == document_id
+    ]
+    assert [result.content for result in target_results] == [
+        "closest",
+        "second",
+        "third",
+    ]
+    assert [result.distance for result in target_results] == pytest.approx(
+        [0.0, 0.2, 1.0], abs=1e-6
+    )
