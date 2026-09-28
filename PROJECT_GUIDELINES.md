@@ -394,6 +394,13 @@ Chunk size、overlap、Top-kを比較し、結果を次のように記録する�
 - answer
 - source
 
+### Day 6A後: アプリケーションログの最小基盤
+
+- Python `logging`の出力方針を決める
+- Streamlit起動時にロガーを設定する
+- `INFO`、`WARNING`、`ERROR`が表示されることを確認する
+- Secret、PDF本文、個人情報をログへ出さないことを確認する
+
 ### Day 7: テスト・リファクタリング・バグ修正
 
 ### Day 7.5: アプリのDocker化とRailwayデプロイ

@@ -12,7 +12,7 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はDay 5までのRAG Core（PDF処理、Embedding、Vector Search、Prompt、Generation）が実装済みです。Streamlit UIはまだ実装していません。RAGの各処理は、理解しながら小さく実装しています。
+現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。会話DB永続化とDocument単位の検索絞り込みは後続課題です。RAGの各処理は、理解しながら小さく実装しています。
 
 ## Motivation
 
@@ -20,7 +20,7 @@ AI API、RAG、PythonによるAIプロトタイプ、Retrieval評価を実際に
 
 ## Tech Stack
 
-MVPではPython、Streamlit、pypdf、tiktoken、OpenAI API、PostgreSQL、pgvector、psycopg、pytest、Docker Composeを使用する予定です。依存関係は、各開発ステップで必要になった時点で追加します。
+MVPではPython、Streamlit、pypdf、tiktoken、OpenAI API、PostgreSQL、pgvector、psycopg、pytest、Docker Composeを使用します。依存関係は、各開発ステップで必要になった時点で追加します。
 
 ## Setup
 
@@ -42,7 +42,16 @@ uvx --from pre-commit pre-commit run --all-files
 
 ## Usage
 
-Streamlitのアプリ本体はまだ実装していません。RAG Coreの実装状況は [TASKS.md](TASKS.md) と [Day 5学習記録](docs/learning/generation.html) を確認してください。
+Streamlitアプリは次のコマンドで起動します。PostgreSQLをDocker Composeで起動し、`.env`を用意した状態で実行してください。
+
+```bash
+docker compose up -d
+uv run streamlit run app.py
+```
+
+画面では、サイドバーからPDFを選択してIndexingし、「登録済みPDF一覧を更新」でDBに登録されたPDFを確認できます。質問時は登録済みの全Documentを検索し、回答とRetrievedChunk由来のSourceを別々に表示します。
+
+Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html) を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
 
 手動でPDF Loaderを確認する場合は、サンプルPDFを使います。
 

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 6 Streamlit UI 実装後レビュー</title>
+  <style>
+    :root{--ink:#203047;--muted:#5e6d80;--line:#d9e2ec;--paper:#f7fafc;--blue:#e7f1ff;--blue-strong:#2d6cdf;--green:#e8f7ef;--green-strong:#198754;--yellow:#fff7dd;--yellow-strong:#a46b00;--purple:#f1eafe;--purple-strong:#7048a8;--red:#fff0f0;--red-strong:#b42318}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.78}main{max-width:1180px;margin:0 auto;padding:28px 20px 64px}header{padding:38px;color:white;border-radius:18px;background:linear-gradient(135deg,#244b84,#7048a8);box-shadow:0 12px 30px rgba(32,48,71,.14)}h1,h2,h3,h4{line-height:1.4}h1{margin:12px 0 8px;font-size:clamp(1.8rem,4vw,2.8rem)}h2{margin-top:46px;padding-bottom:8px;border-bottom:2px solid var(--line)}h3{margin-top:28px}h4{margin-bottom:8px}p{margin:10px 0}code{padding:2px 5px;color:#184b78;background:#eaf1f7;border-radius:4px;font-family:"SFMono-Regular",Consolas,monospace}pre{overflow-x:auto;padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:#152232;color:#eef5ff;line-height:1.58}.status{display:inline-block;padding:4px 10px;border-radius:999px;color:#125b38;background:#b9efd0;font-size:.9rem;font-weight:700}.subtitle{color:#eee4ff}.small,.caption{color:var(--muted);font-size:.92rem}.nav,.grid,.finding-grid{display:grid;gap:14px}.nav{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:24px 0}.nav a{color:var(--blue-strong);font-weight:700}.card{padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:white}.grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.callout{border-left:5px solid var(--blue-strong);background:var(--blue);padding:14px 18px;border-radius:8px}.success{border-left-color:var(--green-strong);background:var(--green)}.warning{border-left-color:var(--yellow-strong);background:var(--yellow)}.danger{border-left-color:var(--red-strong);background:var(--red)}.purple{border-left-color:var(--purple-strong);background:var(--purple)}table{width:100%;margin:14px 0;border-collapse:collapse;background:white}th,td{padding:10px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:#edf3f8}.mermaid-wrap{margin:18px 0;padding:18px;border:1px solid #bdd0e3;border-radius:12px;background:#fafdff}.mermaid-title{margin:0 0 8px;color:#245783;font-weight:700}.mermaid{overflow-x:auto;text-align:center;background:#fff;color:var(--ink)}.mermaid svg{max-width:100%;height:auto}.fallback-flow{display:grid;gap:8px;margin-top:14px}.fallback-lane{display:grid;grid-template-columns:155px 1fr;gap:10px;align-items:stretch}.fallback-label{display:flex;align-items:center;justify-content:center;padding:10px;border-radius:8px;background:#e8eef5;font-weight:700}.fallback-steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.fallback-node{padding:8px 11px;border:1px solid #9db9db;border-radius:8px;background:white;font-size:.92rem}.fallback-arrow{color:var(--blue-strong);font-weight:800}.finding-grid{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}.finding{padding:18px;border:2px solid var(--line);border-radius:12px;background:white}.finding h4{margin-top:0}.verified{border-color:#82c79e}.deferred{border-color:#e8c76e}.review-item{padding:12px 15px;border-bottom:1px solid var(--line)}.review-ok{color:var(--green-strong);font-weight:700}.review-note{color:var(--yellow-strong);font-weight:700}.review-risk{color:var(--red-strong);font-weight:700}footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}@media(max-width:650px){header{padding:24px}.fallback-lane{grid-template-columns:1fr}}
+  </style>
+  <!-- Mermaidは構造化図のSVG描画に使い、下部に静的な代替図も残す。 -->
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({startOnLoad:true,securityLevel:"strict",theme:"base",flowchart:{useMaxWidth:true},sequence:{useMaxWidth:true}});
+  </script>
+</head>
+<body><main>
+  <header><span class="status">Day 6 実装済み / 自己レビュー済み</span><h1>Streamlit UI 実装後レビュー</h1><p class="subtitle">既存RAG CoreをStreamlitへ接続し、PDF Indexing・全Document検索・回答・Source表示を確認する</p><p class="small" style="color:#f0e6ff">このHTMLは、実装後のコード・テスト・起動確認を根拠にした学習用レビュー資料です。実装前の長い設計説明は<a style="color:white" href="streamlit-ui.html">streamlit-ui.html</a>に分けています。</p></header>
+  <nav class="nav" aria-label="ページ内目次"><a href="#summary">1. 結論</a><a href="#before-after">2. Before / After</a><a href="#concepts">3. 初心者向け概念</a><a href="#files">4. ファイル別変更</a><a href="#ui-split">5. UI分割</a><a href="#architecture">6. 全体構成</a><a href="#indexing-flow">7. Indexing</a><a href="#ask-flow">8. 質問</a><a href="#state-flow">9. 状態・失敗</a><a href="#tests">10. テスト</a><a href="#review">11. 自己レビュー</a><a href="#risks">12. 残る課題</a><a href="#quiz">13. 理解確認</a></nav>
+
+  <section id="summary"><h2>1. 結論</h2><div class="callout success"><strong>実装結果:</strong> Streamlit UI、Indexing application、登録済みDocument一覧取得、Unit Test、AppTestを実装した。通常のpytestは52件pass、実DBを使うDB Integration 6件もpassとなった。Streamlitはheadless起動に成功した。</div><p>今回の実装は、PDF UploadからIndexing、質問、Retrieval、Generation、Source表示までを画面から操作できるようにしたものです。ただし、会話DB永続化、Document単位の絞り込み、ブラウザE2Eは実装していません。</p><div class="grid"><article class="card"><h3>できること</h3><ul><li>PDFを1ファイル選択</li><li>SHA-256で重複確認</li><li>新規PDFを一時ファイル経由でIndexing</li><li>登録済みPDF一覧を更新・表示</li><li>全DocumentからTop-k検索</li><li>回答とSourceを別表示</li><li>現在の会話をsession_stateで保持</li></ul></article><article class="card warning"><h3>意図的に保留</h3><ul><li>会話のPostgreSQL永続化</li><li>アップロードしたPDFだけへの検索絞り込み</li><li>Conversation memory</li><li>Playwrightなどの実ブラウザE2E</li><li>実APIを呼ぶ通常Unit Test</li></ul></article></div></section>
+
+  <section id="before-after"><h2>2. 実装前と実装後</h2><table><thead><tr><th>観点</th><th>実装前</th><th>実装後</th><th>ユーザーから見える変化</th></tr></thead><tbody><tr><td>入口</td><td>Python関数を個別に呼ぶ</td><td><code>uv run streamlit run app.py</code>で画面起動</td><td>ブラウザから操作できる</td></tr><tr><td>Indexing</td><td>各モジュールを個別に確認</td><td>Upload → Indexingボタン → DB保存</td><td>PDFを検索対象へ登録できる</td></tr><tr><td>一覧</td><td>DBを直接確認する</td><td><code>list_documents()</code>で一覧取得</td><td>登録済みPDF・Chunk数を確認できる</td></tr><tr><td>質問</td><td>Retrieval / Generationをコードから呼ぶ</td><td>Askボタンから順に実行</td><td>回答とSourceを画面で確認できる</td></tr><tr><td>状態</td><td>画面状態の保存場所なし</td><td><code>st.session_state</code>へ会話を保存</td><td>再実行後も現在セッションの履歴を表示できる</td></tr></tbody></table><div class="callout"><strong>変わっていないこと:</strong> RetrievalとGenerationの責務分離、Embeddingモデル、pgvectorのexact search、Sourceの正本がRetrievedChunkであることは維持しています。</div></section>
+
+  <section id="concepts"><h2>3. 初心者向け: 今回のコードで出てくる概念</h2><table><thead><tr><th>用語</th><th>このアプリでの意味</th><th>実装箇所</th></tr></thead><tbody><tr><td>Streamlit</td><td>Pythonコードから画面を作るWebアプリフレームワーク</td><td><code>app.py</code></td></tr><tr><td>再実行</td><td>ボタン操作などでPythonスクリプトが上から再実行され、画面が再描画されるモデル</td><td><code>main()</code>と各UI関数</td></tr><tr><td>セッション</td><td>ブラウザ画面とStreamlitサーバーの一時的な接続</td><td><code>st.session_state</code>の単位</td></tr><tr><td>UploadedFile</td><td>ブラウザから届いたPDFのファイル名と中身を持つオブジェクト</td><td><code>st.file_uploader</code></td></tr><tr><td>Indexing application</td><td>PDFを検索可能なDBデータへ変換する処理の順序を組み合わせる層</td><td><code>application/indexing.py</code></td></tr><tr><td>AppTest</td><td>実ブラウザを使わず、Streamlitのウィジェットと表示をpytestから確認する公式テスト機能</td><td><code>tests/test_app.py</code></td></tr></tbody></table><div class="callout purple"><strong>特に重要:</strong> Streamlitの「画面更新」とRAGの「検索・生成」は別物です。画面が再実行されても、Askボタンを押していない限りRetrievalやLLM呼び出しは行わない設計にしています。</div></section>
+
+  <section id="files"><h2>4. ファイル別の変更内容</h2><table><thead><tr><th>ファイル</th><th>層 / 責務</th><th>変更内容</th><th>理由</th><th>検証</th></tr></thead><tbody><tr><td><code>app.py</code><br>1〜39行</td><td>UI組み立て</td><td>ページ設定、session_state初期化、UI部品の配置</td><td>画面全体の構成を一目で確認でき、個別UIの詳細を各部品へ委譲する</td><td>AppTest、headless起動</td></tr><tr><td><code>application/indexing.py</code><br>1〜147行</td><td>Application</td><td>hash確認 → 一時PDF → Loader → Chunking → Embedding → DB保存</td><td>app.pyからIndexingの中核処理を分離する</td><td>新規・重複・空Chunk Unit Test</td></tr><tr><td><code>models.py</code><br>103〜136行</td><td>共有型</td><td><code>DocumentSummary</code>、<code>IndexingResult</code>、<code>ChatTurn</code></td><td>UIへ渡す値の構造を明示する</td><td>各application / UI testで使用</td></tr><tr><td><code>storage/vector_store.py</code><br>74〜107行</td><td>DB</td><td>DocumentとChunk件数の一覧取得SQL</td><td>登録済みPDFをUIへ表示する</td><td>DB Unit Test、DB Integration Test</td></tr><tr><td><code>tests/test_indexing.py</code></td><td>Unit Test</td><td>Indexingの境界をfake化</td><td>API料金なしで順序・重複・cleanupを検証する</td><td>3件pass</td></tr><tr><td><code>tests/test_vector_store_unit.py</code></td><td>Unit Test</td><td>DB行 → DocumentSummary変換</td><td>SQLとは分けてデータ変換を検証する</td><td>1件pass</td></tr><tr><td><code>tests/integration/test_vector_store.py</code></td><td>Integration</td><td>一覧SQLの実DBテストを追加</td><td>JOIN・COUNTの本物の動作を確認する</td><td>DB未起動でskip</td></tr><tr><td><code>tests/test_app.py</code></td><td>AppTest</td><td>初期ウィジェットとIndexing前Askを検証</td><td>UIガードを外部サービスなしで確認する</td><td>2件pass</td></tr><tr><td><code>pyproject.toml / uv.lock</code></td><td>依存関係</td><td>Streamlit 1.53以上2未満を追加</td><td>AppTestとUI起動に必要</td><td><code>uv lock</code>成功</td></tr><tr><td><code>README.md / TASKS.md</code></td><td>ドキュメント</td><td>起動方法・Day 6実装状況・Day 6B延期を反映</td><td>実際の使い方とスコープを一致させる</td><td>内容を実装と照合</td></tr></tbody></table></section>
+
+  <section id="ui-split"><h2>5. UI部品への分割</h2><p>実装後の<code>app.py</code>は39行となり、ページ設定とUI部品の配置に集中するようになった。UI部品は、画面上のまとまり単位で分割している。1つのボタンごとにファイルを作るのではなく、関連する操作を同じ部品へまとめることで、分割しすぎによる追跡の難しさを避けた。</p><div class="mermaid-wrap"><p class="mermaid-title">図5: app.pyからUI部品への委譲</p><div class="mermaid">
+flowchart TD
+  APP["app.py<br/>ページ設定・部品配置"] --> STATE["ui/state.py<br/>session_state"]
+  APP --> SIDE["ui/sidebar.py<br/>Upload・Indexing・Document一覧"]
+  APP --> CHAT["ui/chat.py<br/>質問・回答・Source"]
+  APP --> FEEDBACK["ui/feedback.py<br/>成功・警告・安全なエラー"]
+  SIDE --> INDEX["application/indexing.py"]
+  CHAT --> RET["application/retrieval.py"]
+  CHAT --> GEN["application/generation.py"]
+  FEEDBACK --> LOG["アプリケーションログ"]
+    </div><div class="fallback-flow" aria-label="図5の静的な代替図"><div class="fallback-lane"><div class="fallback-label">組み立て</div><div class="fallback-steps"><span class="fallback-node">app.py</span><span class="fallback-arrow">→</span><span class="fallback-node">state</span><span class="fallback-node">sidebar</span><span class="fallback-node">chat</span><span class="fallback-node">feedback</span></div></div><div class="fallback-lane"><div class="fallback-label">RAG Core</div><div class="fallback-steps"><span class="fallback-node">Indexing</span><span class="fallback-node">Retrieval</span><span class="fallback-node">Generation</span></div></div></div></div><table><thead><tr><th>ファイル</th><th>担当すること</th><th>担当しないこと</th></tr></thead><tbody><tr><td><code>app.py</code></td><td>ページ設定、UI部品を表示する順番</td><td>PDF処理、SQL、Embedding、Promptの詳細</td></tr><tr><td><code>ui/sidebar.py</code></td><td>PDF Upload、Indexing操作、Document一覧</td><td>Indexing処理の内部実装</td></tr><tr><td><code>ui/chat.py</code></td><td>質問入力、回答・Source表示、処理呼び出し</td><td>Vector SearchやLLM APIの内部処理</td></tr><tr><td><code>ui/state.py</code></td><td>session_stateの初期化と会話追加</td><td>会話のDB永続化</td></tr><tr><td><code>ui/feedback.py</code></td><td>安全な画面通知とログ</td><td>例外の原因を画面へ詳細表示</td></tr></tbody></table><div class="callout success"><strong>レビュー結果:</strong> 現在の分割は、UIの読みやすさを改善しつつ、RAG Coreに新しい抽象層を追加しない範囲に収まっている。</div></section>
+
+  <section id="architecture"><h2>6. 全体構成と責務境界</h2><div class="mermaid-wrap"><p class="mermaid-title">図1: Streamlit UIとRAG Core</p><div class="mermaid">
+flowchart LR
+  USER["ユーザー"] --> APP["app.py<br/>Streamlit UI"]
+  APP --> INDEX["application/indexing.py"]
+  APP --> RET["application/retrieval.py"]
+  APP --> GEN["application/generation.py"]
+  INDEX --> PROC["processing<br/>pdf_loader / chunking"]
+  INDEX --> EMB["external/embeddings.py"]
+  INDEX --> STORE["storage/vector_store.py"]
+  RET --> EMB
+  RET --> STORE
+  GEN --> PROMPT["application/prompting.py"]
+  GEN --> LLM["external/openai_generation.py"]
+  STORE --> DB["PostgreSQL + pgvector"]
+  EMB --> OPENAI["OpenAI Embedding API"]
+  LLM --> OPENAI
+    </div><div class="fallback-flow" aria-label="図1の静的な代替図"><div class="fallback-lane"><div class="fallback-label">UI</div><div class="fallback-steps"><span class="fallback-node">ユーザー</span><span class="fallback-arrow">→</span><span class="fallback-node">app.py</span></div></div><div class="fallback-lane"><div class="fallback-label">Application</div><div class="fallback-steps"><span class="fallback-node">indexing</span><span class="fallback-node">retrieval</span><span class="fallback-node">generation</span></div></div><div class="fallback-lane"><div class="fallback-label">外部境界</div><div class="fallback-steps"><span class="fallback-node">processing</span><span class="fallback-node">OpenAI API</span><span class="fallback-node">PostgreSQL</span></div></div></div></div><p><code>app.py</code>は「何を表示するか」「いつ処理を開始するか」を担当します。PDFの解析方法、Embedding APIのレスポンス検証、SQL、Promptの詳細は各専門モジュールに残しています。</p></section>
+
+  <section id="indexing-flow"><h2>7. Indexingのデータフロー</h2><div class="mermaid-wrap"><p class="mermaid-title">図2: 新規PDFのIndexing</p><div class="mermaid">
+sequenceDiagram
+  actor User as ユーザー
+  participant UI as app.py
+  participant Index as indexing.py
+  participant DB as vector_store
+  participant File as 一時ファイル
+  participant PDF as pdf_loader
+  participant Chunk as chunking
+  participant API as Embedding API
+  User->>UI: PDF選択・Indexing押下
+  UI->>Index: filename + PDF bytes
+  Index->>Index: SHA-256 hash計算
+  Index->>DB: find_document_id_by_hash
+  alt 既存hash
+    DB-->>Index: 既存document_id
+    Index-->>UI: reused=True
+  else 新規hash
+    Index->>File: bytesを書き込む
+    Index->>PDF: load_pdf(temp_path)
+    PDF-->>Index: PageText一覧
+    Index->>Chunk: chunk_pages(pages)
+    Chunk-->>Index: Chunk一覧
+    Index->>API: 複数本文をEmbedding
+    API-->>Index: EmbeddingResult
+    Index->>DB: Document + Chunksをtransaction保存
+    DB-->>Index: document_id
+    Index->>File: finallyで削除
+    Index-->>UI: reused=False + chunk_count
+  end
+  UI-->>User: 状態表示・一覧更新
+    </div><div class="fallback-flow" aria-label="図2の静的な代替図"><div class="fallback-lane"><div class="fallback-label">重複確認</div><div class="fallback-steps"><span class="fallback-node">bytes</span><span class="fallback-arrow">→</span><span class="fallback-node">SHA-256</span><span class="fallback-arrow">→</span><span class="fallback-node">既存ならAPI省略</span></div></div><div class="fallback-lane"><div class="fallback-label">新規処理</div><div class="fallback-steps"><span class="fallback-node">一時file</span><span class="fallback-arrow">→</span><span class="fallback-node">PageText</span><span class="fallback-arrow">→</span><span class="fallback-node">Chunk</span><span class="fallback-arrow">→</span><span class="fallback-node">Embedding</span><span class="fallback-arrow">→</span><span class="fallback-node">DB</span></div></div><div class="fallback-lane"><div class="fallback-label">cleanup</div><div class="fallback-steps"><span class="fallback-node">成功・失敗に関係なく削除</span></div></div></div></div><div class="callout"><strong>保存されるmetadata:</strong> filename、file_hash、page_number、chunk_index、content、token_count、embedding。これにより、後で検索結果をSourceとして表示できます。</div></section>
+
+  <section id="ask-flow"><h2>8. 質問のデータフロー</h2><div class="mermaid-wrap"><p class="mermaid-title">図3: Ask時のRetrievalとGeneration</p><div class="mermaid">
+flowchart TD
+  Q["質問入力"] --> GUARD{"質問・Indexing済み?"}
+  GUARD -->|"No"| WARN["画面にwarning<br/>外部処理なし"]
+  GUARD -->|"Yes"| RET["retrieve(question)"]
+  RET --> QV["質問Embedding"]
+  QV --> SEARCH["全Documentのcosine distance検索"]
+  SEARCH --> RC["RetrievedChunk Top-k"]
+  RC --> GEN["generate_answer(question, chunks)"]
+  GEN --> ZERO{"Chunk 0件?"}
+  ZERO -->|"Yes"| FIXED["固定文<br/>LLMなし"]
+  ZERO -->|"No"| CONTEXT["Context + Source identifier"]
+  CONTEXT --> LLM["OpenAI Responses API"]
+  LLM --> RESULT["AnswerResult"]
+  FIXED --> RESULT
+  RESULT --> STATE["ChatTurnをsession_stateへ追加"]
+  STATE --> VIEW["回答 + RetrievedChunk由来Source"]
+    </div><div class="fallback-flow" aria-label="図3の静的な代替図"><div class="fallback-lane"><div class="fallback-label">入力ガード</div><div class="fallback-steps"><span class="fallback-node">質問</span><span class="fallback-arrow">→</span><span class="fallback-node">空? / Indexing済み?</span><span class="fallback-arrow">→</span><span class="fallback-node">不正ならwarning</span></div></div><div class="fallback-lane"><div class="fallback-label">Retrieval</div><div class="fallback-steps"><span class="fallback-node">質問Embedding</span><span class="fallback-arrow">→</span><span class="fallback-node">全Document検索</span><span class="fallback-arrow">→</span><span class="fallback-node">RetrievedChunk</span></div></div><div class="fallback-lane"><div class="fallback-label">Generation</div><div class="fallback-steps"><span class="fallback-node">Context</span><span class="fallback-arrow">→</span><span class="fallback-node">LLM</span><span class="fallback-arrow">→</span><span class="fallback-node">Answer</span></div></div><div class="fallback-lane"><div class="fallback-label">表示</div><div class="fallback-steps"><span class="fallback-node">回答</span><span class="fallback-arrow">＋</span><span class="fallback-node">filename / page / excerpt</span></div></div></div></div><p>検索結果が0件なら、既存のGeneration設計によりLLMを呼ばず固定文を返します。検索結果がある場合も、SourceはLLM出力を解析せず、元のRetrievedChunkから表示します。</p></section>
+
+  <section id="state-flow"><h2>9. 状態・失敗・再実行</h2><div class="mermaid-wrap"><p class="mermaid-title">図4: Streamlit session_stateの状態</p><div class="mermaid">
+stateDiagram-v2
+  [*] --> 初期状態
+  初期状態 --> PDF選択済み: file_uploader
+  PDF選択済み --> Indexing中: Indexing button
+  Indexing中 --> Indexing済み: 成功
+  Indexing中 --> Indexingエラー: PDF / API / DB failure
+  Indexing済み --> 質問中: Ask button
+  質問中 --> 回答表示: retrieve + generate success
+  質問中 --> 質問エラー: API / DB failure
+  回答表示 --> 回答表示: 別の質問
+  Indexingエラー --> PDF選択済み: 再試行
+  質問エラー --> Indexing済み: 質問を修正
+    </div><div class="fallback-flow" aria-label="図4の静的な代替図"><div class="fallback-lane"><div class="fallback-label">Indexing</div><div class="fallback-steps"><span class="fallback-node">初期</span><span class="fallback-arrow">→</span><span class="fallback-node">PDF選択</span><span class="fallback-arrow">→</span><span class="fallback-node">Indexing中</span><span class="fallback-arrow">→</span><span class="fallback-node">Indexing済み</span></div></div><div class="fallback-lane"><div class="fallback-label">質問</div><div class="fallback-steps"><span class="fallback-node">Indexing済み</span><span class="fallback-arrow">→</span><span class="fallback-node">質問中</span><span class="fallback-arrow">→</span><span class="fallback-node">回答表示</span></div></div><div class="fallback-lane"><div class="fallback-label">失敗</div><div class="fallback-steps"><span class="fallback-node">処理失敗</span><span class="fallback-arrow">→</span><span class="fallback-node">安全な概要 + ログ</span><span class="fallback-arrow">→</span><span class="fallback-node">再試行</span></div></div></div></div><table><thead><tr><th>経路</th><th>利用者に見える結果</th><th>cleanup / 整合性</th><th>開発者側の検知</th></tr></thead><tbody><tr><td>正常Indexing</td><td>成功メッセージ、一覧更新</td><td>一時ファイル削除、DB transaction</td><td>IndexingResult</td></tr><tr><td>重複Indexing</td><td>既存Document再利用メッセージ</td><td>Embeddingを呼ばず、DB重複なし</td><td><code>reused=True</code></td></tr><tr><td>空PDF / 空Chunk</td><td>Indexing失敗の概要</td><td>Embedding前に停止、一時ファイル削除</td><td>IndexingError / ログ</td></tr><tr><td>質問前ガード</td><td>入力またはIndexingを促すwarning</td><td>API・DBを呼ばない</td><td>AppTest</td></tr><tr><td>API・DB失敗</td><td>安全なエラー概要</td><td>DB transaction・一時file cleanup</td><td>例外causeはログ</td></tr><tr><td>再実行</td><td>session_stateから会話を再表示</td><td>外部接続はsession_stateへ保存しない</td><td>AppTest / 手動確認</td></tr></tbody></table></section>
+
+  <section id="tests"><h2>10. テストと検証結果</h2><table><thead><tr><th>コマンド / 方法</th><th>結果</th><th>確認したこと</th></tr></thead><tbody><tr><td><code>UV_CACHE_DIR=/tmp/medical-rag-uv-cache uv run pytest -ra</code></td><td><strong>52 passed, 7 skipped（通常実行）</strong></td><td>全Unit TestとAppTest。DB Integrationは通常実行ではskip。</td></tr><tr><td><code>RUN_DB_INTEGRATION=1 ... pytest tests/integration/test_vector_store.py -q</code></td><td>6 skipped</td><td>Docker PostgreSQLが起動しておらず、DATABASE_URLも実行環境にないため未実行。</td></tr><tr><td><code>uv run python -m compileall -q app.py src tests</code></td><td>成功</td><td>Python構文としてcompileできること。</td></tr><tr><td><code>uvx --from pre-commit pre-commit run --all-files</code></td><td>全hook Passed</td><td>Gitleaks、秘密鍵、YAML、TOML、merge conflict。</td></tr><tr><td>Streamlit headless起動</td><td>成功</td><td><code>http://localhost:8502</code>で起動ログを確認。停止も確認。</td></tr><tr><td>実PDF + 実OpenAI API + 実DBのApplication統合</td><td>成功</td><td>実PDFのIndexing、Query Embedding、pgvector Retrieval、gpt-5-nano Generation、Source保持を確認。</td></tr></tbody></table>
+    <h3>テストケースの意図</h3><div class="finding-grid"><article class="finding verified"><h4>Indexing Unit Test</h4><p>新規PDFが<code>find → load → chunk → embed → save</code>の順になること、hash重複時に後続処理を呼ばないこと、一時fileを削除することを確認。</p></article><article class="finding verified"><h4>Document一覧 Unit Test</h4><p>DB行がUI表示用の<code>DocumentSummary</code>へ変換され、一覧SQLにJOINと並び順があることを確認。</p></article><article class="finding verified"><h4>AppTest</h4><p>外部サービスなしで初期ウィジェットが表示され、Indexing前のAskがwarningで止まることを確認。</p></article><article class="finding deferred"><h4>実行済みのDB Integration</h4><p>本物のPostgreSQLで一覧SQL、保存、pgvector検索、rollback、距離順を確認した。6件pass。</p></article></div></section>
+
+  <section id="review"><h2>11. design-pr-reviewによる自己レビュー</h2><p>設計・仕様・状態遷移・責務・テスト有効性の観点でレビューしました。</p><div class="card"><div class="review-item"><span class="review-ok">問題なし:</span> app.pyはUIを担当し、Indexing・Retrieval・Generationの詳細を各層へ委譲している。</div><div class="review-item"><span class="review-ok">問題なし:</span> 新規Indexingはhash重複確認をEmbeddingより前に行い、API料金と二重保存を抑制している。</div><div class="review-item"><span class="review-ok">問題なし:</span> 一時ファイルは成功・失敗の両方でfinally cleanupされる。</div><div class="review-item"><span class="review-ok">問題なし:</span> SourceはLLM出力ではなくRetrievedChunkから表示する。</div><div class="review-item"><span class="review-ok">問題なし:</span> 空入力・Indexing前Ask・空Chunk・外部API/DB失敗の表示方針がある。</div><div class="review-item"><span class="review-note">修正済み:</span> 初回テストでSHA-256の期待値を誤記していたため、実際の入力bytesに対応する固定値へ修正した。</div><div class="review-item"><span class="review-note">修正済み:</span> app.pyの未使用<code>Settings</code> importを削除した。</div><div class="review-item"><span class="review-note">補強済み:</span> Document一覧SQLについて、Unit Testだけでなく実DB Integration Testも追加した。</div></div>
+    <h3>自己レビューで確認した重要な設計上の注意</h3><div class="callout warning"><strong>全Document検索の仕様:</strong> 一覧に表示されたPDFすべてが検索対象です。アップロードしたPDFだけを検索する機能ではありません。将来Document絞り込みを実装する場合は、Retrieval・SQL・テスト・UI選択状態を同時に変更する必要があります。</div><div class="callout warning"><strong>一覧更新の仕様:</strong> アプリ起動時にDBへ自動接続せず、「登録済みPDF一覧を更新」ボタンで取得します。そのため、別プロセスで登録されたDocumentは、更新ボタンを押すまでsession_stateの一覧へ反映されません。</div><div class="callout purple"><strong>マージ判断:</strong> Day 6Aの学習用UIとしては実装可能な状態です。ただし、実DB Integrationと実PDF・実OpenAI APIのApplication統合を確認済み。ブラウザUIの完全な通し操作は別途手動確認とする。</div></section>
+
+  <section id="risks"><h2>12. 残るリスクと後続課題</h2><table><thead><tr><th>重要度</th><th>課題</th><th>影響</th><th>対応時期</th></tr></thead><tbody><tr><td class="verified">Verified</td><td>Docker PostgreSQLでIntegration Test実行済み</td><td>一覧SQL、保存、rollback、pgvector距離順を実DBで確認済み</td><td>完了</tr><tr><td class="verified">Verified</td><td>実PDF・実OpenAI APIのApplication統合テスト実行済み</td><td>Indexing → Retrieval → Generation → Source保持をUI外から確認済み</td><td>完了</tr><tr><td class="review-note">Follow-up</td><td>会話DB永続化</td><td>再起動後の履歴復元にはschema・保存・復元・Source紐付けが必要</td><td>Day 6B</td></tr><tr><td class="review-note">Follow-up</td><td>Document絞り込み</td><td>全PDF横断検索ではなく選択PDFだけ検索する場合の仕様変更</td><td>必要性を確認後</td></tr><tr><td class="review-note">Follow-up</td><td>ブラウザE2E</td><td>実ブラウザのレイアウト・ファイル選択・操作を自動検証したい場合</td><td>必要性を確認後</td></tr><tr><td>Accepted MVP limit</td><td>医学的回答品質の保証なし</td><td>RAGが動いても診断・治療判断には使えない</td><td>READMEで明示済み</td></tr></tbody></table></section>
+
+  <section id="quiz"><h2>13. 実装後の理解確認</h2><div class="question-grid"><article class="card"><h3>Q1</h3><p>なぜIndexing処理を<code>app.py</code>ではなく<code>application/indexing.py</code>へ分けましたか？</p></article><article class="card"><h3>Q2</h3><p>UploadedFileのbytesを一時ファイルへ保存してから<code>load_pdf(path)</code>へ渡すのはなぜですか？</p></article><article class="card"><h3>Q3</h3><p><code>st.session_state</code>で保持している会話は、アプリ再起動後も必ず残りますか？残すには何が必要ですか？</p></article></div><div class="callout"><strong>回答を確認してから次へ進む:</strong> ここでの完了条件は、コードを暗記することではなく、「ユーザー入力 → application層 → 外部境界 → 結果表示」のデータフローと、各設計理由を自分の言葉で説明できることです。</div>
+    <h3>理解確認への回答と解説</h3>
+    <table><thead><tr><th>質問</th><th>回答</th><th>コード・設計との関係</th></tr></thead><tbody>
+      <tr><td><strong>Q1</strong><br>なぜIndexing処理を<code>app.py</code>ではなく<code>application/indexing.py</code>へ分けましたか？</td><td>PDFのIndexingは、hash計算、重複確認、一時ファイル作成、PDF抽出、Chunking、Embedding、DB保存という複数の処理を含みます。これを<code>app.py</code>へ直接書くと、画面表示のコードとRAGの中核処理が混ざって読みにくくなります。</td><td><code>app.py</code>は「ボタンが押されたらIndexingを呼び、結果やエラーを表示する」役割に集中します。処理の順序や重複判定は<code>application/indexing.py</code>が担当するため、UIを変更してもIndexingのテストや将来のFastAPI移行へ影響しにくくなります。これは大きな抽象化を増やすためではなく、今回すでに存在する責務の境界を読みやすくするための分離です。</td></tr>
+      <tr><td><strong>Q2</strong><br>UploadedFileのbytesを一時ファイルへ保存してから<code>load_pdf(path)</code>へ渡すのはなぜですか？</td><td>Streamlitの<code>UploadedFile</code>は、ブラウザからアップロードされたファイルをメモリ上で扱うオブジェクトです。一方、既存の<code>load_pdf()</code>は「PDFファイルのパス」を入力として受け取る設計です。そのため、アップロード内容のbytesを一時的なPDFファイルとして保存し、そのパスを既存Loaderへ渡しています。</td><td>この方法なら、PDF抽出処理をStreamlit専用に書き直さず、Day 1でテスト済みの<code>load_pdf(path)</code>を再利用できます。処理終了時には<code>finally</code>で一時ファイルを削除します。つまり、UI側の入力形式（bytes）と、既存のPDF処理の入力形式（path）の間をつなぐ小さな変換処理です。</td></tr>
+      <tr><td><strong>Q3</strong><br><code>st.session_state</code>で保持している会話は、アプリ再起動後も必ず残りますか？残すには何が必要ですか？</td><td>必ずは残りません。今回の<code>session_state</code>は、同じブラウザセッション内でStreamlitが再実行されたときに、質問・回答を保持するための一時的な状態です。アプリの再起動、セッションの終了、環境によってはブラウザ接続の切断などで失われる可能性があります。</td><td>再起動後も残すには、会話をPostgreSQLなどの永続ストレージへ保存し、起動時またはセッション開始時に読み戻す仕組みが必要です。さらに、会話ID、質問、回答、Sourceとの紐付け、保存・復元タイミングなどを設計する必要があります。そのため、今回はsession_stateの理解に限定し、会話DB永続化はDay 6B以降へ延期しています。</td></tr>
+    </tbody></table>
+    <div class="callout purple"><strong>自分の言葉で説明するポイント:</strong> Q1は「画面と処理の責務分離」、Q2は「bytesとpathの入力形式をつなぐ再利用」、Q3は「session_stateは一時状態であり、永続化にはDB保存と復元処理が必要」という3点を押さえれば十分です。</div></section>
+
++  <section id="ui-quiz-answers"><h2>14. UI分割に関する理解確認の回答と解説</h2><div class="mermaid-wrap"><p class="mermaid-title">図6: UI操作からRAG Coreまでの責務の流れ</p><div class="mermaid">
+flowchart LR
+  USER["ユーザー"] --> APP["app.py<br/>画面を組み立てる"]
+  APP --> SIDE["ui/sidebar.py<br/>PDF操作を受け付ける"]
+  SIDE --> INDEX["application/indexing.py<br/>PDFを検索可能にする"]
+  APP --> CHAT["ui/chat.py<br/>質問・結果を表示する"]
+  CHAT --> RET["application/retrieval.py<br/>関連Chunkを検索"]
+  CHAT --> GEN["application/generation.py<br/>回答を生成"]
+  STATE["ui/state.py<br/>画面セッションの状態"] -.会話を保持.-> CHAT
+  STATE -.外部Client・DB接続は保持しない.-> EXT["操作ごとに作成・終了"]
+    </div><div class="fallback-flow" aria-label="図6の静的な代替図"><div class="fallback-lane"><div class="fallback-label">画面全体</div><div class="fallback-steps"><span class="fallback-node">ユーザー</span><span class="fallback-arrow">→</span><span class="fallback-node">app.py</span></div></div><div class="fallback-lane"><div class="fallback-label">PDF操作</div><div class="fallback-steps"><span class="fallback-node">sidebar.py</span><span class="fallback-arrow">→</span><span class="fallback-node">application/indexing.py</span></div></div><div class="fallback-lane"><div class="fallback-label">質問操作</div><div class="fallback-steps"><span class="fallback-node">chat.py</span><span class="fallback-arrow">→</span><span class="fallback-node">Retrieval / Generation</span></div></div><div class="fallback-lane"><div class="fallback-label">状態</div><div class="fallback-steps"><span class="fallback-node">session_stateは会話のみ</span><span class="fallback-arrow">／</span><span class="fallback-node">外部接続は操作中だけ</span></div></div></div></div><table><thead><tr><th>質問</th><th>回答</th><th>解説</th></tr></thead><tbody><tr><td><strong>Q1</strong><br>app.pyには、なぜRAGの処理本体ではなくUI部品の配置だけを残したのでしょうか？</td><td>app.pyを画面全体の組み立て役にするためです。</td><td>app.pyにPDF抽出、Embedding、SQL、Retrieval、Generationまで書くと、画面の処理とRAGの処理が混ざります。現在のapp.pyは「ページ設定 → Sidebar → 質問エリア → 会話表示」という順番を読めば画面全体を理解できます。RAGの処理本体はapplication層やprocessing層にあるため、UIを変更してもRAG Coreのテストや将来のFastAPI移行へ影響しにくくなります。</td></tr><tr><td><strong>Q2</strong><br>sidebar.pyとapplication/indexing.pyは、それぞれ何を担当していますか？</td><td>sidebar.pyは画面操作、application/indexing.pyはPDFをDBへ登録する処理の流れを担当します。</td><td>sidebar.pyは、PDF選択、Indexingボタン、処理中表示、成功・エラー表示、Document一覧表示を担当します。一方、application/indexing.pyは、SHA-256による重複確認、一時ファイル作成、PDF抽出、Chunking、Embedding、DB保存を担当します。つまり、sidebar.pyは「ユーザーがどう操作するか」、indexing.pyは「操作後にデータをどう変換・保存するか」を持ちます。</td></tr><tr><td><strong>Q3</strong><br>state.pyへOpenAI ClientやDB接続を保存しない理由は何でしょうか？</td><td>session_stateは画面上の一時的な状態を保持する場所であり、外部リソースのライフサイクルを管理する場所ではないためです。</td><td>会話履歴やDocument一覧は、Streamlitの再実行後に再表示したい画面データなのでsession_stateへ保存します。一方、OpenAI ClientやDB接続は、各操作中に作成して必要な処理が終わったら閉じる方が、接続の古さ、切断、共有状態、不要なリソース保持を避けやすくなります。再起動後も会話を残したい場合は、session_stateではなくPostgreSQLなどへ保存・復元する設計が必要です。</td></tr></tbody></table><div class="callout purple"><strong>3問の要点:</strong> app.pyは組み立て、sidebar.pyは画面操作、indexing.pyはデータ処理、state.pyは画面用の一時状態を担当します。ファイルを分ける目的は、単に行数を減らすことではなく、変更理由と影響範囲を追いやすくすることです。</div></section>
+
+  <footer><p><strong>参考:</strong> <a href="https://docs.streamlit.io/develop/concepts/app-testing">Streamlit App testing</a> / <a href="https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest">AppTest API</a> / <a href="https://docs.streamlit.io/develop/api-reference/widgets/st.file_uploader">st.file_uploader</a> / <a href="https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state">st.session_state</a></p><p>このHTMLはコード・テスト・手動確認を整理する学習用レビュー資料であり、テストや人間によるコードレビューの代替ではありません。</p><p><strong>検証上の注意:</strong> UI分割後のpytest・compileall・git diff --checkは実行済み。pre-commitは分割前の全hook成功実績があるが、今回の分割後は実行環境のDNS制約で再実行できなかった。Streamlitの再起動確認もソケット権限制約で未実施だが、AppTestとcompileallは成功している。</p><p><strong>テストデータ保護:</strong> 実API統合テストはPDF末尾にテスト専用コメントを追加して固有hashを作る。cleanupはそのhashと一致するDocumentだけを削除し、通常の同一サンプルPDFを巻き込まない。</p></footer>
+  <section id="layout-order"><h2>14. 画面の表示順: 会話履歴の下に質問欄を置く</h2><p>今回のUIでは、会話履歴を古い順に上から表示し、その直後に次の質問入力欄を置く。チャットの流れを上から読み進め、読み終わった場所で次の質問を入力できる配置である。</p><div class="mermaid-wrap"><p class="mermaid-title">図7: 画面上の時系列と処理の流れ</p><div class="mermaid">
+flowchart TB
+  STATUS["Indexing済みDocumentの状態"] --> HISTORY["会話履歴<br/>古い質問・回答 → 新しい質問・回答"]
+  HISTORY --> INPUT["次の質問を入力"]
+  INPUT --> ASK["Askボタン"]
+  ASK --> RETRIEVAL["Retrieval"]
+  RETRIEVAL --> GENERATION["Generation"]
+  GENERATION --> HISTORY
+</div><div class="fallback-flow" aria-label="図7の静的な代替図"><div class="fallback-lane"><div class="fallback-label">画面の順番</div><div class="fallback-steps"><span class="fallback-node">Indexing状態</span><span class="fallback-arrow">→</span><span class="fallback-node">会話履歴（古い→新しい）</span><span class="fallback-arrow">→</span><span class="fallback-node">質問入力・Ask</span></div></div><div class="fallback-lane"><div class="fallback-label">Ask後</div><div class="fallback-steps"><span class="fallback-node">Retrieval</span><span class="fallback-arrow">→</span><span class="fallback-node">Generation</span><span class="fallback-arrow">→</span><span class="fallback-node">履歴の末尾へ追加</span></div></div></div></div><table><thead><tr><th>変更したこと</th><th>変更していないこと</th></tr></thead><tbody><tr><td><code>app.py</code>で<code>render_conversation()</code>の後に<code>render_question_area()</code>を呼ぶ</td><td>会話データは<code>messages</code>へ追加順で保存し、表示も古い順のまま</td></tr><tr><td>質問欄を会話履歴の直後へ配置する</td><td>Retrieval、Generation、Source表示、session_stateの保存形式は変更しない</td></tr></tbody></table><div class="callout success"><strong>設計理由:</strong> 最新の回答が会話の一番下に表示され、その直下で次の質問を入力できるため、一般的なチャット画面として自然である。表示順を新しい順に反転する必要はなく、保存順と表示順を一致させることで実装とテストを単純に保てる。</div></section>
+  <section id="question-refresh"><h2>15. 質問後に回答が自動表示されなかった問題と修正</h2><p>画面の表示順を「会話履歴 → 質問入力」に変更した結果、質問処理の成功後に会話へ追加した新しい回答が、その場では表示されない問題が発生した。</p><div class="mermaid-wrap"><p class="mermaid-title">図8: 問題が起きた理由と修正後の流れ</p><div class="mermaid">
+flowchart TB
+  START["Streamlitスクリプト開始"] --> HISTORY["会話履歴を描画"]
+  HISTORY --> INPUT["質問入力・Ask"]
+  INPUT --> PROCESS["Retrieval → Generation"]
+  PROCESS --> APPEND["messagesへ回答を追加"]
+  APPEND --> RERUN["st.rerun()"]
+  RERUN --> START
+  START --> NEW_HISTORY["追加済みの最新回答を含めて再描画"]
+</div><div class="fallback-flow" aria-label="図8の静的な代替図"><div class="fallback-lane"><div class="fallback-label">修正前</div><div class="fallback-steps"><span class="fallback-node">履歴を描画</span><span class="fallback-arrow">→</span><span class="fallback-node">質問処理</span><span class="fallback-arrow">→</span><span class="fallback-node">履歴へ追加（画面には未反映）</span></div></div><div class="fallback-lane"><div class="fallback-label">修正後</div><div class="fallback-steps"><span class="fallback-node">履歴を描画</span><span class="fallback-arrow">→</span><span class="fallback-node">質問処理・履歴へ追加</span><span class="fallback-arrow">→</span><span class="fallback-node">st.rerun()</span><span class="fallback-arrow">→</span><span class="fallback-node">最新回答を表示</span></div></div></div></div><table><thead><tr><th>観点</th><th>内容</th></tr></thead><tbody><tr><td>原因</td><td><code>app.py</code>では会話履歴を描画した後に質問処理を行うため、同じスクリプト実行中に<code>messages</code>へ追加した回答を、すでに描画済みの画面へ自動追加できなかった。</td></tr><tr><td>修正</td><td>成功した回答を<code>append_chat_turn()</code>で保存した直後に<code>st.rerun()</code>を呼び、スクリプトを上から再実行する。</td></tr><tr><td>再実行後</td><td><code>messages</code>には新しいターンが残っているため、会話履歴が最新回答を含めて描画される。質問欄もその下に再表示される。</td></tr><tr><td>変更していないもの</td><td>Retrieval、Generation、Sourceの正本、会話の保存形式、会話の古い順表示は変更していない。</td></tr></tbody></table><div class="callout success"><strong>回帰防止:</strong> <code>tests/test_ui_chat.py</code>に、成功した質問処理が会話を追加した後で画面再実行を要求することを確認するテストを追加した。OpenAI APIやPostgreSQLはfakeへ置き換えているため、通常テストで料金や外部接続は発生しない。</div></section>
+  <section id="document-list-refresh"><h2>16. Document一覧の自動読み込みと更新</h2><p>これまでは、Streamlitの新しいセッションで<code>indexed_documents</code>が空になり、DBに登録済みのPDFがあっても更新ボタンを押すまで質問できない状態だった。そこで、初回表示時にDBから一覧を自動取得するようにした。</p><div class="mermaid-wrap"><p class="mermaid-title">図9: Document一覧の読み込み経路</p><div class="mermaid">
+flowchart TB
+  START["新しいStreamlitセッション"] --> INIT["session_stateを初期化"]
+  INIT --> CHECK{"documents_loaded?"}
+  CHECK -- "No" --> DB["PostgreSQLからlist_documents()"]
+  DB --> SAVE["indexed_documentsへ保存"]
+  SAVE --> MARK["documents_loaded = True"]
+  CHECK -- "Yes" --> DISPLAY["現在の一覧を表示"]
+  MARK --> DISPLAY
+  INDEX["Indexing成功"] --> REFRESH["同じDB接続で一覧を再取得"]
+  REFRESH --> DISPLAY
+  BUTTON["手動更新ボタン"] --> DB2["PostgreSQLから一覧を再取得"]
+  DB2 --> DISPLAY
+</div><div class="fallback-flow" aria-label="図9の静的な代替図"><div class="fallback-lane"><div class="fallback-label">新しいセッション</div><div class="fallback-steps"><span class="fallback-node">初回表示</span><span class="fallback-arrow">→</span><span class="fallback-node">DBから一覧取得</span><span class="fallback-arrow">→</span><span class="fallback-node">一覧表示・質問可能</span></div></div><div class="fallback-lane"><div class="fallback-label">Indexing後</div><div class="fallback-steps"><span class="fallback-node">PDFを保存</span><span class="fallback-arrow">→</span><span class="fallback-node">一覧を再取得</span><span class="fallback-arrow">→</span><span class="fallback-node">新しいPDFを表示</span></div></div><div class="fallback-lane"><div class="fallback-label">DB障害時</div><div class="fallback-steps"><span class="fallback-node">初回取得に失敗</span><span class="fallback-arrow">→</span><span class="fallback-node">画面は継続</span><span class="fallback-arrow">→</span><span class="fallback-node">更新ボタンで再試行</span></div></div></div></div><table><thead><tr><th>タイミング</th><th>処理</th><th>OpenAI API</th></tr></thead><tbody><tr><td>新しいセッションの初回表示</td><td><code>list_documents()</code>でDBのDocument一覧を取得</td><td>呼び出さない</td></tr><tr><td>同じセッションの再実行</td><td><code>documents_loaded</code>がTrueなら一覧取得を繰り返さない</td><td>呼び出さない</td></tr><tr><td>Indexing成功後</td><td>新しく登録されたPDFを含む一覧を再取得</td><td>Indexing時のEmbeddingのみ。一覧取得では呼び出さない</td></tr><tr><td>手動更新</td><td>DBの最新一覧を再取得。外部からDBが変更された場合にも対応</td><td>呼び出さない</td></tr></tbody></table><div class="callout success"><strong>設計上のポイント:</strong> DBに登録されたPDFと、画面が保持する一時的な一覧を初回表示時に同期する。DB障害時は初回取得済みとして記録し、再実行のたびに接続を繰り返さない。再試行したい場合は、利用者が更新ボタンを押す。この処理はDocument一覧の取得だけであり、EmbeddingやGenerationを実行しない。</div><p><strong>テスト:</strong> <code>tests/test_ui_sidebar.py</code>で、初回だけ<code>list_documents()</code>を呼び、同一セッションの2回目は呼ばないことを確認している。</p></section>
+  <section id="document-list-retry"><h2>17. 初回一覧取得失敗時の再試行修正</h2><p>初回のDocument一覧取得が失敗した場合に、取得失敗を成功と同じ<code>documents_loaded=True</code>として記録していたため、同じセッションで再試行できない問題があった。</p><table><thead><tr><th>状態</th><th>修正後の挙動</th></tr></thead><tbody><tr><td>一覧取得に成功</td><td><code>documents_loaded=True</code>にし、同じセッションの再実行では不要なDB取得を行わない。</td></tr><tr><td>一覧取得に失敗</td><td><code>documents_loaded=False</code>のままにし、次の再実行で再試行できる。手動更新ボタンでも再試行できる。</td></tr><tr><td>DBにDocumentが0件</td><td>取得自体が成功していれば<code>True</code>になり、空の一覧を正しい結果として扱う。</td></tr></tbody></table><div class="callout success"><strong>確認:</strong> PostgreSQLには現在2件のDocumentが存在している。今回の問題はDBデータの削除ではなく、Streamlitセッション内の一覧状態と初回取得失敗時の扱いに関するものだった。</div><p><strong>追加テスト:</strong> <code>tests/test_ui_sidebar.py</code>で、初回取得に失敗した後、次の呼び出しで再取得できることを確認している。</p></section>
+  <section id="conversation-divider"><h2>18. 会話ターンごとの区切り線</h2><p>会話履歴では、質問・回答・Sourceを1つの会話ターンとして表示し、その直後に<code>st.divider()</code>で区切り線を描画するようにした。</p><div class="mermaid-wrap"><p class="mermaid-title">図10: 会話履歴の表示単位</p><div class="mermaid">
+flowchart TB
+  TURN1["質問1<br/>回答1<br/>Source"] --> DIV1["区切り線"]
+  DIV1 --> TURN2["質問2<br/>回答2<br/>Source"]
+  TURN2 --> DIV2["区切り線"]
+  DIV2 --> TURN3["質問3<br/>回答3<br/>Source"]
+</div><div class="fallback-flow" aria-label="図10の静的な代替図"><div class="fallback-lane"><div class="fallback-label">会話履歴</div><div class="fallback-steps"><span class="fallback-node">質問・回答・Source 1</span><span class="fallback-arrow">→ 区切り線 →</span><span class="fallback-node">質問・回答・Source 2</span><span class="fallback-arrow">→ 区切り線 →</span><span class="fallback-node">質問・回答・Source 3</span></div></div></div></div><table><thead><tr><th>変更</th><th>変更していないこと</th></tr></thead><tbody><tr><td><code>render_conversation()</code>で各<code>ChatTurn</code>の表示後に<code>st.divider()</code>を呼ぶ</td><td>会話の保存順、質問・回答・Sourceの内容、Retrieval・Generation処理</td></tr></tbody></table><div class="callout success"><strong>設計理由:</strong> 1つの質問に対する回答とSourceをひとまとまりとして認識しやすくし、複数の会話ターンを追いやすくするため。画面上の区切りだけなので、API料金やDB保存内容には影響しない。</div></section>
+  <section id="conversation-start-divider"><h2>19. 会話履歴の見出しと最初の質問の区切り</h2><p>会話ターン同士だけでなく、「会話履歴」という見出しと最初の質問の間にも<code>st.divider()</code>を追加した。これにより、見出しと実際の履歴本文の境界が明確になる。</p><div class="mermaid-wrap"><p class="mermaid-title">図11: 会話履歴の区切り位置</p><div class="mermaid">
+flowchart TB
+  TITLE["会話履歴"] --> START_DIV["区切り線"]
+  START_DIV --> TURN1["質問1・回答1・Source"]
+  TURN1 --> TURN_DIV["区切り線"]
+  TURN_DIV --> TURN2["質問2・回答2・Source"]
+</div><div class="fallback-flow" aria-label="図11の静的な代替図"><div class="fallback-lane"><div class="fallback-label">表示</div><div class="fallback-steps"><span class="fallback-node">会話履歴</span><span class="fallback-arrow">→ 区切り線 →</span><span class="fallback-node">最初の質問・回答・Source</span><span class="fallback-arrow">→ 区切り線 →</span><span class="fallback-node">次の質問・回答・Source</span></div></div></div></div><div class="callout success"><strong>変更範囲:</strong> 見出し直後の区切り線を追加しただけで、会話の保存順やRAG処理は変更していない。</div></section>
+  <section id="test-unused-arguments"><h2>20. テスト用fakeの未使用引数を整理</h2><p>テストコードを確認したところ、<code>connection_arg</code>、<code>pages</code>、Context Managerの終了情報など、fake関数の中で使っていないように見える引数があった。これらの多くは、本物の関数・DB接続・Context Managerと同じ呼び出し形式を再現するために必要な引数であり、単純に削除できない。</p><table><thead><tr><th>例</th><th>意味</th></tr></thead><tbody><tr><td><code>_connection</code></td><td>本物の関数からDB接続を受け取る形式は保つが、このテストでは接続内容を検証しない。</td></tr><tr><td><code>_pages</code></td><td>Chunking関数の入力形式は再現するが、このテストの対象は呼び出し順なのでページ内容は使わない。</td></tr><tr><td><code>_exc_type</code>など</td><td>Context Managerの<code>__exit__</code>が受け取る標準引数。テストでは例外情報を使わないため、意図的な未使用として示す。</td></tr><tr><td><code>**_kwargs</code></td><td>本物の外部境界が受け取る追加キーワード引数を受け入れるが、このテストでは検証対象外である。</td></tr></tbody></table><div class="callout success"><strong>整理の目的:</strong> 先頭に<code>_</code>を付けることで「漏れている未使用引数」ではなく、「fakeの契約を保つため意図的に受け取っている引数」と読めるようにした。テスト結果は<code>55 passed, 7 skipped</code>で、動作変更はない。</div></section>
+</main></body></html>

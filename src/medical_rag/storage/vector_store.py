@@ -15,7 +15,7 @@ from pgvector.psycopg import register_vector
 
 from ..config import DEFAULT_EMBEDDING_DIMENSIONS
 from ..external.embeddings import EmbeddingResult
-from ..models import Chunk, RetrievedChunk
+from ..models import Chunk, DocumentSummary, RetrievedChunk
 
 
 class VectorStoreError(RuntimeError):
@@ -69,6 +69,42 @@ def find_document_id_by_hash(
         return int(row[0]) if row is not None else None
     except Exception as error:
         raise VectorStoreError("Document hash lookup failed") from error
+
+
+def list_documents(connection: psycopg.Connection) -> list[DocumentSummary]:
+    """DBに登録されたDocumentを新しい順に取得する。
+
+    UIが「どのPDFをIndexing済みか」を表示するための読み取り処理である。
+    Chunk本文やEmbeddingは返さず、一覧に必要なDocument情報とChunk件数だけを返す。
+    検索対象を全Documentとする現在のMVPで、登録済み資料の範囲を見える化する。
+
+    Raises:
+        VectorStoreError: 一覧取得に失敗した場合。
+    """
+
+    try:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+                rows = cursor.execute(
+                    """
+                    SELECT d.id, d.filename, d.created_at, COUNT(c.id) AS chunk_count
+                    FROM documents AS d
+                    LEFT JOIN chunks AS c ON c.document_id = d.id
+                    GROUP BY d.id, d.filename, d.created_at
+                    ORDER BY d.created_at DESC, d.id DESC
+                    """
+                ).fetchall()
+        return [
+            DocumentSummary(
+                document_id=int(row[0]),
+                filename=str(row[1]),
+                created_at=str(row[2]),
+                chunk_count=int(row[3]),
+            )
+            for row in rows
+        ]
+    except Exception as error:
+        raise VectorStoreError("Document list retrieval failed") from error
 
 
 def save_document_and_chunks(

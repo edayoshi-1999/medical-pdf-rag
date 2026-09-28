@@ -171,27 +171,40 @@ LLMによる回答生成（Generation）
 
 学習すること: UIとRAG Coreの責務分離、Indexingと質問処理
 
-- [ ] PDF Uploadを実装する
-- [ ] PDF Indexing操作を実装する
-- [ ] 質問入力とAskボタンを実装する
-- [ ] 回答を表示する
-- [ ] filename、page number、Chunk抜粋をSourceとして表示する
-- [ ] 現在の会話を`st.session_state`で管理する
-- [ ] 会話ログ用の`conversations`、`messages`、`message_sources`テーブルを設計する
-- [ ] User質問とAssistant回答をPostgreSQLへ永続保存する
-- [ ] Assistant回答にRetrievedChunk由来のSourceを`message_sources`で紐付けて保存する
-- [ ] PostgreSQLから過去の会話一覧とメッセージを取得し、アプリ再起動後も再表示できるようにする
-- [ ] 会話ログの永続化は画面再表示を目的とし、過去ログをPromptへ渡すConversation memoryとは分ける
-- [ ] Indexing中・質問中・エラー時の表示を作る
-- [ ] 例外のcauseはログへ記録し、画面には安全な概要だけを表示する
-- [ ] StreamlitコードにRAGの中核ロジックを混在させない
+- [x] PDF Uploadを実装する
+- [x] PDF Indexing操作を実装する
+- [x] 質問入力とAskボタンを実装する
+- [x] 回答を表示する
+- [x] filename、page number、Chunk抜粋をSourceとして表示する
+- [x] 現在の会話を`st.session_state`で管理する
+- [ ] 会話ログ用の`conversations`、`messages`、`message_sources`テーブルを設計する（Day 6Bへ延期）
+- [ ] User質問とAssistant回答をPostgreSQLへ永続保存する（Day 6Bへ延期）
+- [ ] Assistant回答にRetrievedChunk由来のSourceを`message_sources`で紐付けて保存する（Day 6Bへ延期）
+- [ ] PostgreSQLから過去の会話一覧とメッセージを取得し、アプリ再起動後も再表示できるようにする（Day 6Bへ延期）
+- [ ] 会話ログの永続化は画面再表示を目的とし、過去ログをPromptへ渡すConversation memoryとは分ける（Day 6Bで確認）
+- [x] Indexing中・質問中・エラー時の表示を作る
+- [ ] 例外のcauseは、整備したログ基盤へ記録し、画面には安全な概要だけを表示する
+- [x] StreamlitコードにRAGの中核ロジックを混在させない
 - [ ] UIの主要操作を手動確認する
-- [ ] 設計・実装結果を同じHTMLに記録する
+- [x] 設計HTMLと実装後レビューHTMLへ結果を記録する
+- [ ] 理解確認クイズに回答する
+
+### Day 6A後: アプリケーションログの最小基盤
+
+学習すること: Python logging、ログレベル、画面表示と開発者向けログの責務分離
+
+- [ ] アプリケーションログの出力方針を決める（MVPでは標準出力・標準エラー）
+- [ ] Streamlit起動時にロガーを一度だけ設定する
+- [ ] `INFO` / `WARNING` / `ERROR`が実際に表示されることを確認する
+- [ ] Secret、PDF本文、個人情報をログへ出さないルールを確認する
+- [ ] ログ設定のUnit Testまたは手動確認方法を決める
+- [ ] 設計・実装結果を学習記録HTMLへ記録する
 - [ ] 理解確認クイズに回答する
 
 ### Day 7: 統合確認
 
 - [ ] PDF UploadからSource表示までを通して確認する
+- [x] 実PDF + 実OpenAI Embedding / Responses API + 実PostgreSQLをApplication層で通して確認する
 - [ ] アプリを再起動しても過去の会話とSourceが残ることを確認する
 - [ ] Retrieval結果とGeneration結果を個別に確認する
 - [ ] 空PDF、空ページ、重複Uploadを確認する

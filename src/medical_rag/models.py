@@ -100,3 +100,37 @@ class AnswerResult:
     sources: list[RetrievedChunk]
     model: str | None
     response_id: str | None
+
+
+@dataclass(frozen=True)
+class DocumentSummary:
+    """DBに登録されているPDFを画面へ表示するための概要。"""
+
+    document_id: int
+    filename: str
+    created_at: str
+    chunk_count: int
+
+
+@dataclass(frozen=True)
+class IndexingResult:
+    """PDF Indexingの結果をUIへ返す値。
+
+    ``reused``がTrueの場合、同じfile_hashのDocumentを再利用したため、
+    今回の処理ではEmbedding APIとChunk保存を行っていない。
+    """
+
+    document_id: int
+    filename: str
+    file_hash: str
+    chunk_count: int
+    reused: bool
+
+
+@dataclass(frozen=True)
+class ChatTurn:
+    """現在のStreamlitセッションに表示する質問・回答・Sourceの1組。"""
+
+    question: str
+    answer: str
+    sources: list[RetrievedChunk]

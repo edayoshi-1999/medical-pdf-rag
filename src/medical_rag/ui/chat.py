@@ -1,0 +1,134 @@
+"""質問入力、会話履歴、回答とSourceのUI部品。
+
+質問ボタンが押されたときだけRetrievalとGenerationを実行し、取得した
+RetrievedChunkを回答とは別にSourceとして表示する。検索・回答生成の中身は
+Application層へ委譲する。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import streamlit as st
+from openai import OpenAI
+
+from medical_rag.application.generation import generate_answer
+from medical_rag.application.retrieval import retrieve
+from medical_rag.config import ConfigurationError, load_settings
+from medical_rag.external.embeddings import EmbeddingError
+from medical_rag.external.openai_generation import GenerationError
+from medical_rag.models import RetrievedChunk
+from medical_rag.storage.vector_store import VectorStoreError, connect_database
+from medical_rag.ui.feedback import show_safe_error
+from medical_rag.ui.state import append_chat_turn
+
+
+def render_indexing_status() -> None:
+    """検索対象Document数と、全Document検索であることを表示する。"""
+
+    count = len(st.session_state.indexed_documents)
+    if count == 0:
+        st.info("まずサイドバーからPDFをIndexingしてください。")
+    else:
+        st.info(f"現在、{count}件のDocumentを検索対象にしています（全Document検索）。")
+
+
+def render_question_area() -> None:
+    """質問入力とAskボタンを描画し、押下時だけ質問処理を開始する。"""
+
+    question = st.text_input("質問", key="question_input")
+    if st.button("Ask", key="ask_button", type="primary"):
+        handle_question(question)
+
+
+def handle_question(question: str) -> None:
+    """質問をRetrieval・Generationへ渡し、成功した会話ターンを保存する。"""
+
+    if not question.strip():
+        st.warning("質問を入力してください。")
+        return
+    if not st.session_state.indexed_documents:
+        st.warning("先に少なくとも1つのPDFをIndexingするか、一覧を更新してください。")
+        return
+
+    try:
+        settings = load_settings()
+        client = OpenAI()
+        with st.spinner("関連Chunkを検索し、回答を生成しています..."):
+            with connect_database(settings.database_url) as connection:
+                retrieved_chunks = retrieve(
+                    question,
+                    connection=connection,
+                    client=client,
+                    model=settings.openai_embedding_model,
+                    top_k=5,
+                    expected_dimensions=settings.embedding_dimensions,
+                )
+                # Retrieval結果はUI側で加工せず、そのままGenerationへ渡す。
+                answer_result = generate_answer(
+                    question,
+                    retrieved_chunks,
+                    client=client,
+                    model=settings.openai_chat_model,
+                )
+        append_chat_turn(question, answer_result)
+        # 会話履歴はこの関数より前に描画済みであるため、追加したターンを
+        # 画面へ反映するためにスクリプト全体を再実行する。
+        st.rerun()
+    except ConfigurationError:
+        show_safe_error("設定が不足しているため、質問できません。")
+    except EmbeddingError:
+        show_safe_error("質問のEmbedding処理に失敗しました。")
+    except VectorStoreError:
+        show_safe_error("関連Chunkの検索に失敗しました。")
+    except GenerationError:
+        show_safe_error("回答生成に失敗しました。")
+    except Exception:
+        show_safe_error("質問処理中にエラーが発生しました。")
+
+
+def render_conversation() -> None:
+    """session_stateに保存した会話を質問・回答・Sourceに分けて描画する。"""
+
+    if not st.session_state.messages:
+        st.caption("まだ質問されていません。")
+        return
+
+    st.header("会話履歴")
+    # 見出しと最初の質問を視覚的に分け、履歴の開始位置を明確にする。
+    st.divider()
+    for turn in st.session_state.messages:
+        st.markdown("### 質問")
+        st.write(turn.question)
+        st.markdown("### 回答")
+        st.write(turn.answer)
+        render_sources(turn.sources)
+        # 質問・回答・Sourceの1セットごとの境界を、次の会話と視覚的に分ける。
+        st.divider()
+
+
+def render_sources(sources: Sequence[RetrievedChunk]) -> None:
+    """RetrievedChunkをSourceの正本としてfilename・page・抜粋を表示する。"""
+
+    st.markdown("**Sources**")
+    if not sources:
+        st.caption("参照Sourceはありません。")
+        return
+
+    for source_number, source in enumerate(sources, start=1):
+        label = (
+            f"[S{source_number}] {source.filename} / p.{source.page_number} "
+            f"/ distance={source.distance:.4f}"
+        )
+        with st.expander(label):
+            st.caption(f"chunk_index={source.chunk_index} / token_count={source.token_count}")
+            st.write(source_excerpt(source.content))
+
+
+def source_excerpt(content: str, max_characters: int = 500) -> str:
+    """Source表示用に本文を最大文字数で切り詰める。"""
+
+    normalized = content.strip()
+    if len(normalized) <= max_characters:
+        return normalized
+    return f"{normalized[:max_characters]}..."

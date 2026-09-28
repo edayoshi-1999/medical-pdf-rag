@@ -15,6 +15,7 @@ from medical_rag.storage.vector_store import (
     VectorStoreError,
     connect_database,
     find_document_id_by_hash,
+    list_documents,
     search_similar_chunks,
     save_document_and_chunks,
 )
@@ -184,6 +185,32 @@ def test_duplicate_hash_reuses_existing_document_without_new_chunks(db_connectio
             ).fetchone()[0]
     assert document_count == 1
     assert chunk_count == 1
+
+
+def test_list_documents_returns_registered_pdf_and_chunk_count(db_connection) -> None:
+    """実PostgreSQLから、UIに表示するPDF一覧とChunk件数を取得できることを確認する。"""
+
+    # 準備: 1つのDocumentへ2件のChunkを保存する。
+    file_hash = "integration-test-list"
+    _delete_test_document(db_connection, file_hash)
+    document_id = save_document_and_chunks(
+        db_connection,
+        filename="listed.pdf",
+        file_hash=file_hash,
+        chunks=[
+            Chunk(page_number=1, chunk_index=0, text="first", token_count=1),
+            Chunk(page_number=2, chunk_index=0, text="second", token_count=1),
+        ],
+        embedding_result=_test_embedding_result(2),
+    )
+
+    # 実行: 実DBのJOINとCOUNTを通して登録済みPDF一覧を取得する。
+    documents = list_documents(db_connection)
+
+    # 検証: 対象Documentのfilename・ID・Chunk件数が一覧へ反映される。
+    target = next(document for document in documents if document.document_id == document_id)
+    assert target.filename == "listed.pdf"
+    assert target.chunk_count == 2
 
 
 def test_save_rolls_back_document_when_chunk_insert_fails(db_connection) -> None:
