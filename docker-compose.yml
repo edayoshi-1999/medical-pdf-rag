@@ -36,14 +36,36 @@ services:
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-5-nano}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      # 面接デモ用ゲート。未設定の場合、アプリはRAG画面を表示せずfail closedとなる。
+      APP_ACCESS_PASSWORD: ${APP_ACCESS_PASSWORD:-}
       # Compose network内のDBホスト名はlocalhostではなくサービス名のdb。
       # PasswordにURL記号を使う場合は、接続URL用のpercent-encodingが必要。
       DATABASE_URL: postgresql://${POSTGRES_USER:-medical_rag}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-medical_rag}
       # コンテナ内でStreamlitが待ち受けるローカル用ポート。
       PORT: 8501
+    # ローカルだけ保存時の自動再実行をCLIで有効化する。
+    # 本番のDockerfileコマンドやPORT設定には影響させない。
+    command:
+      - streamlit
+      - run
+      - app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.runOnSave=true
     # ホストからブラウザで開けるよう、host:containerの順でポートを公開する。
     ports:
       - "8501:8501"
+    # 開発中はホストのソースを読み取り専用で共有し、コード変更のたびの再ビルドを不要にする。
+    # リポジトリ全体ではなく、実行コードだけをマウントして.envや.venvをコンテナへ見せない。
+    volumes:
+      - type: bind
+        source: ./app.py
+        target: /app/app.py
+        read_only: true
+      - type: bind
+        source: ./src
+        target: /app/src
+        read_only: true
     # DBのhealthcheckが成功してからアプリを起動する。
     depends_on:
       db:

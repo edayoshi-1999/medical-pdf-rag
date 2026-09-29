@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>面接デモ用パスワードゲートを理解する</title>
+  <style>
+    :root { --ink:#192437; --muted:#526176; --line:#d8e1ed; --paper:#fff; --bg:#f3f6fb; --blue:#1c5fb8; --green:#18734f; --amber:#8b5900; --red:#a93333; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:1080px; margin:auto; padding:24px 16px 60px; }
+    header { padding:30px; color:#fff; border-radius:18px; background:linear-gradient(130deg,#153968,#2868bd); }
+    h1 { line-height:1.25; margin:8px 0; } h2 { margin:38px 0 12px; padding-bottom:7px; border-bottom:2px solid var(--line); } h3 { margin:22px 0 8px; }
+    p { margin:10px 0; } a { color:#1458aa; } header a { color:white; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:999px; background:#ffffff25; font-size:.86rem; }
+    .lead { font-size:1.1rem; } .card,.callout,.diagram-box,table,.codebox { background:var(--paper); border:1px solid var(--line); border-radius:12px; }
+    .card { padding:16px 18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .callout { margin:14px 0; padding:13px 16px; border-left:5px solid var(--blue); }
+    .good { border-left-color:var(--green); background:#f3fbf6; } .warn { border-left-color:var(--amber); background:#fffaf0; } .risk { border-left-color:var(--red); background:#fff6f6; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; } th,td { padding:10px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); } th { background:#edf3fb; }
+    code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; } code { overflow-wrap:anywhere; } pre { margin:0; white-space:pre; }
+    .codebox { padding:14px; overflow:auto; color:#edf3ff; background:#101827; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 26px; } nav a { padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:white; text-decoration:none; font-size:.9rem; }
+    .diagram-box { padding:16px; overflow:auto; } .mermaid { display:none; min-width:650px; text-align:center; }
+    .mermaid-ready .mermaid { display:block; } .mermaid-ready .diagram-fallback { display:none; }
+    .diagram-fallback { display:grid; gap:12px; min-width:650px; padding:12px; }
+    .lane { display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; }
+    .lane-title { font-weight:700; color:var(--blue); }
+    .steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .node { padding:9px 12px; border:2px solid #9cb9e4; border-radius:10px; text-align:center; background:#fff; }
+    .node.app { border-color:#7fb79b; background:#f2fbf5; } .node.google { border-color:#d7b96e; background:#fffaf0; } .node.deny { border-color:#d58c8c; background:#fff6f6; }
+    .arrow { color:var(--blue); font-size:1.15rem; font-weight:800; }
+    .step-list { counter-reset:step; display:grid; gap:10px; padding:0; list-style:none; }
+    .step-list li { counter-increment:step; display:grid; grid-template-columns:38px 1fr; gap:12px; padding:14px; border:1px solid var(--line); border-radius:12px; background:white; }
+    .step-list li::before { content:counter(step); display:grid; place-items:center; width:32px; height:32px; border-radius:50%; color:white; background:var(--blue); font-weight:700; }
+    .state { font-weight:700; } .ok { color:var(--green); } .pending { color:var(--amber); }
+    footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
+    @media(max-width:650px) { main { padding:12px 10px 40px; } header { padding:21px; } th,td { padding:8px; } .lane { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="badge">面接デモ用ゲートを実装・ローカルテスト済み</span>
+    <h1>共通パスワードでデモ利用を制限する</h1>
+    <p class="lead">面接の間だけアプリを見せる想定で、アプリ内のパスワードゲートを追加する案を整理します。Googleログインより設定を小さくできますが、本格的なユーザー認証ではありません。</p>
+  </header>
+
+  <nav aria-label="目次">
+    <a href="#goal">目的</a><a href="#alternatives">方式比較</a><a href="#terms">用語</a><a href="#flow">仕組み</a><a href="#tasks">作業</a><a href="#implementation">実装結果</a><a href="#secrets">設定の保管</a><a href="#tests">テスト</a><a href="#review">自己レビュー</a><a href="#sources">参考資料</a>
+  </nav>
+
+  <section id="goal">
+    <h2>1. 今回のゴールと対象範囲</h2>
+    <div class="callout good"><strong>実装した方針:</strong> 面接時の短期デモ向けに共通パスワードゲートを追加した。正解が設定されていない場合もRAG画面を表示せず、Google OAuth ClientやRedirect URIの設定は行っていない。</div>
+    <table>
+      <thead><tr><th>今回やること</th><th>今回はやらないこと</th></tr></thead>
+      <tbody>
+        <tr><td>パスワード画面、環境変数との照合、同じブラウザーセッション中の認証状態、ログアウト</td><td>Google OAuth、ユーザー個人の識別、複数アカウント管理、ユーザーごとのPDF・会話の分離</td></tr>
+        <tr><td>未認証の利用者にRAG画面・DB・OpenAI処理へ進ませない</td><td>長期間の一般公開に耐える認証基盤、強固なレート制限、医療用途の安全性保証</td></tr>
+      </tbody>
+    </table>
+    <p>認証チェックは、PDF一覧をDBから読む処理やIndexing・質問処理より前に行う。正しいパスワードを確認するまでは、RAG UIの描画や外部API呼び出しへ進ませない。</p>
+    <div class="callout warn"><strong>未実施:</strong> コードとローカルテストは完了したが、実際のパスワードを`.env`やRailway Variablesへ登録する作業、Railwayでの公開・停止はまだ行っていない。</div>
+  </section>
+
+  <section id="alternatives">
+    <h2>2. なぜ共通パスワードを選ぶのか</h2>
+    <p>「Basic認証」という言葉が、ブラウザー標準のHTTP Basic認証を指すのか、アプリ画面に共通パスワード欄を置くことを指すのかで作業が異なる。今回選ぶのは後者の<strong>アプリ内共通パスワードゲート</strong>で、HTTP Basic認証そのものではない。</p>
+    <table>
+      <thead><tr><th>方式</th><th>何をするか</th><th>手軽さ・注意点</th><th>このアプリとの相性</th></tr></thead>
+      <tbody>
+        <tr><td>HTTP Basic認証</td><td>WebサーバーやReverse Proxyが、HTTPリクエストごとにユーザー名・パスワードを検証する</td><td>アプリの手前に置く仕組みが必要。Railway + Streamlitの構成へ別の部品を増やす</td><td>今回の最短ルートではない</td></tr>
+        <tr><td>アプリ内共通パスワード（採用）</td><td>Streamlit画面でパスワードを受け取り、サーバー側の環境変数に設定した値と照合する</td><td>Google側の登録が不要。入力画面は小さく作れるが、短期デモ用の簡易ゲートとして扱う</td><td><strong>面接中だけ見せる今回に合う</strong>。デモ終了後は公開を止める</td></tr>
+        <tr><td>Google OIDC + 1メール許可（将来候補）</td><td>Googleが本人確認し、アプリがemailを許可値と照合する</td><td>初回設定が増えるが、ログイン処理と本人識別を標準的な仕組みに任せられる</td><td>長期公開や複数利用者を考える段階で再検討する</td></tr>
+      </tbody>
+    </table>
+    <div class="callout good"><strong>今回の判断:</strong> 面接デモの準備時間を優先し、まず共通パスワードで入口を制限する。公開期間を短くし、強いランダムなパスワードを面接相手へ個別に共有する。長期運用へ移るときはGoogle OIDCなどへ置き換える。</div>
+    <div class="callout warn"><strong>これは本格的な認証と同等ではない。</strong>共通パスワードを知る人は同じ権限で利用でき、誰が使ったのか個人単位では分からない。パスワードの共有範囲と公開時間を絞る。</div>
+  </section>
+
+  <section id="terms">
+    <h2>3. 初めて出てくる言葉</h2>
+    <table>
+      <thead><tr><th>言葉</th><th>今回の意味</th><th>たとえると</th></tr></thead>
+      <tbody>
+        <tr><td>共通パスワード</td><td>アプリ利用者が共有する1つの合言葉。個人のアカウントではない</td><td>面接会場へ入るため、招待者に別途伝える合言葉</td></tr>
+        <tr><td>環境変数</td><td>実行環境からアプリへ渡す設定値。正解のパスワードはここに置き、コードへ書かない</td><td>アプリのソースとは別に保管する設定箱</td></tr>
+        <tr><td>Session State</td><td>Streamlitの同じ利用セッション中に、認証済みかどうかを一時保持する状態</td><td>同じ来場者がページ操作のたびに合言葉を入れ直さないための受付記録</td></tr>
+        <tr><td>HTTP Basic認証</td><td>HTTPレイヤーやProxyがリクエストを認証する仕組み。画面のパスワード欄とは異なる</td><td>建物の入口の外側で行う入館確認</td></tr>
+        <tr><td>レート制限</td><td>短時間のパスワード試行回数を制限すること</td><td>受付で合言葉を何度も推測する行為を抑える仕組み</td></tr>
+      </tbody>
+    </table>
+    <div class="callout"><strong>大事な区別:</strong> パスワードゲートは利用者本人を識別しない。「パスワードを知っているセッションか」だけを判断する。誰がアクセスしたかを個人単位で確認するにはGoogle OIDCなどのユーザー認証が必要。</div>
+  </section>
+
+  <section id="flow">
+    <h2>4. パスワード入力時に何が起きるか</h2>
+    <p>アプリは、入力されたパスワードと環境変数（Railway本番ではRailway Variables）にある正解をサーバー側で照合します。フォーム送信後、入力値は一時的にStreamlitのWidget状態に渡りますが、コールバックで直ちに照合して入力欄を空にします。その後の画面操作では「認証済み」という真偽値だけを同じSession Stateに保持します。</p>
+    <div class="diagram-box">
+      <pre class="mermaid">
+sequenceDiagram
+  actor U as 利用者のブラウザ
+  participant A as Streamlitアプリ
+  participant E as 実行環境のSecret設定
+  U->>A: 公開URLを開く
+  A->>A: Session Stateを確認
+  alt 未認証
+    A-->>U: パスワード入力画面
+    U->>A: 入力したパスワードを送信（HTTPS）
+    A->>E: 設定済みの正解を取得
+    A->>A: 入力値と正解を照合
+    Note over A: コールバック内で成否にかかわらず入力Widgetを空にする
+    alt 一致
+      A->>A: Session Stateへ認証済みを記録
+      A-->>U: RAG画面を表示
+    else 不一致
+      A-->>U: エラーを表示、RAG処理は実行しない
+    end
+  else 同じセッションですでに認証済み
+    A-->>U: RAG画面を表示
+  end
+      </pre>
+      <div class="diagram-fallback" aria-label="パスワードゲートの静的な図">
+        <div class="lane"><div class="lane-title">認証前</div><div class="steps"><div class="node">ブラウザでアプリを開く</div><span class="arrow">→</span><div class="node app">RAG処理より前にSession State確認</div><span class="arrow">→</span><div class="node">パスワード入力画面</div></div></div>
+        <div class="lane"><div class="lane-title">照合</div><div class="steps"><div class="node">入力値（HTTPS）</div><span class="arrow">→</span><div class="node app">サーバーでSecret Variableと照合</div><span class="arrow">→</span><div class="node app">正解の文字列でなく認証済み状態だけ保持</div></div></div>
+        <div class="lane"><div class="lane-title">分岐</div><div class="steps"><div class="node app">一致 → RAG画面・機能へ進む</div><span class="arrow">／</span><div class="node deny">不一致 → エラー表示、DB/APIへ進まない</div></div></div>
+      </div>
+    </div>
+    <h3>画面状態のイメージ</h3>
+    <table>
+      <thead><tr><th>状態</th><th>画面</th><th>次の処理</th></tr></thead>
+      <tbody>
+        <tr><td>未認証</td><td>パスワード入力欄と説明</td><td>正解と一致するまでRAG画面を描画しない</td></tr>
+        <tr><td>誤入力</td><td>一般的なエラーメッセージ</td><td>入力値や正解をログに出さず、DB/OpenAI処理を呼ばない</td></tr>
+        <tr><td>認証済み</td><td>通常のRAGアプリ</td><td>同じブラウザーセッションの操作・再実行中は認証状態を維持</td></tr>
+        <tr><td>ログアウト</td><td>パスワード入力画面へ戻る</td><td>認証済み状態を消す。再度使うには共通パスワードが必要</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="tasks">
+    <h2>5. 実装した作業と、未実施の設定</h2>
+    <ol class="step-list">
+      <li><div><strong>設定名と未設定時の挙動 — 実装済み</strong><br><code>APP_ACCESS_PASSWORD</code>が空・未設定ならエラーを表示し、パスワード入力やRAG画面へ進ませない。</div></li>
+      <li><div><strong>画面ゲートとapp.pyの順序 — 実装済み</strong><br><code>medical_rag/ui/authentication.py</code>が入力・照合・ログアウトを担当する。<code>app.py</code>はページ設定の後、Session State初期化やDocument一覧UIより前にゲートを通す。</div></li>
+      <li><div><strong>入力値と認証状態 — 実装済み</strong><br>フォーム送信コールバックで入力値を照合し、Widget状態を空にする。後続の再実行では認証済みの真偽値だけを参照する。</div></li>
+      <li><div><strong>ローカル・Compose設定 — 設定欄を追加済み</strong><br><code>.env.example</code>とComposeから<code>APP_ACCESS_PASSWORD</code>を渡せるようにした。実際に使う値は利用者がGit管理外の<code>.env</code>へ設定する。Dockerfile・Git・HTMLには秘密を入れない。</div></li>
+      <li><div><strong>Railway Secret Variable — 未設定</strong><br>Railwayでの公開時に強いランダム値を登録する。面接相手へは別経路で共有し、デモ終了後は公開DomainまたはServiceを停止する。</div></li>
+    </ol>
+    <div id="implementation">
+      <h3>実装結果とファイルの責務</h3>
+      <table>
+        <thead><tr><th>ファイル</th><th>役割・変更</th><th>確認方法</th></tr></thead>
+        <tbody>
+          <tr><td><code>src/medical_rag/ui/authentication.py</code></td><td>Secret取得、パスワードフォーム、一定時間で比較する文字列照合、Session Stateの認証済みフラグ、ログアウトを担当。RAG/DB処理は呼ばない</td><td>AppTestで設定なし・誤り・正解・ログアウトを確認</td></tr>
+          <tr><td><code>app.py</code></td><td>ページ設定後すぐ認証ゲートを呼び、Falseならreturnして既存UIへ進まない</td><td>未認証でRAG UI部品が呼ばれないことを確認</td></tr>
+          <tr><td><code>tests/test_ui_authentication.py</code></td><td>パスワードゲートの状態遷移と副作用遮断のテスト</td><td><code>.venv/bin/pytest -q tests/test_ui_authentication.py</code></td></tr>
+          <tr><td><code>tests/test_app.py</code></td><td>認証成功後に既存RAG UIが表示され、Indexing前の質問が拒否されることを確認</td><td><code>.venv/bin/pytest -q tests/test_app.py</code></td></tr>
+          <tr><td><code>.env.example</code> / <code>docker-compose.yml</code></td><td>ローカルとComposeで設定をコンテナへ渡す欄を追加。初期値は空で、未設定時は通さない</td><td>Compose設定の構文確認</td></tr>
+          <tr><td><code>README.md</code> / Railway手順書</td><td>ローカル設定・公開時Variable・短期デモ後の停止を説明</td><td>HTML/Markdownの内容を実装と照合</td></tr>
+        </tbody>
+      </table>
+      <h3>実際のデータフロー</h3>
+      <p><code>.env / Railway Variable → APP_ACCESS_PASSWORD → 入力フォーム送信 → コールバックで照合 → 入力Widgetを空にする → Session Stateの認証済みフラグ → app.pyがRAG UIを描画</code>。誤入力・未設定ではゲート画面で止まり、DB一覧・Indexing・Retrieval・Generationへ進まない。</p>
+    </div>
+    <div class="callout risk"><strong>簡易ゲートの限界:</strong> アプリ内だけでは強固な試行回数制限や個人別アクセス記録は提供しない。強いランダムパスワードを使い、漏えいした前提で公開期間を短くし、デモ後に公開を止める。</div>
+  </section>
+
+  <section id="secrets">
+    <h2>6. パスワードと設定値をどこへ置くか</h2>
+    <table>
+      <thead><tr><th>値</th><th>扱い</th><th>ローカル</th><th>Railway本番</th></tr></thead>
+      <tbody>
+        <tr><td><code>APP_ACCESS_PASSWORD</code></td><td><strong>Secret</strong>。画面に入力する共通パスワードの正解</td><td><code>.env</code>（Git管理外）</td><td>Railway Service Variables</td></tr>
+        <tr><td>入力されたパスワード</td><td>Secret。送信後、照合コールバックでWidget状態から消去</td><td>ユーザー入力</td><td>ブラウザーから公開HTTPS URLへ入力</td></tr>
+        <tr><td>認証済み状態</td><td>パスワードそのものではない一時状態</td><td>StreamlitのSession State</td><td>そのStreamlitセッション内のSession State</td></tr>
+        <tr><td>OpenAI API Key / DATABASE_URL</td><td><strong>Secret</strong>。既存のRAG用設定</td><td>既存の<code>.env</code></td><td>既存どおりRailway Variables</td></tr>
+      </tbody>
+    </table>
+    <div class="callout"><strong>セッションとは:</strong> Streamlitでブラウザーの接続ごとに保たれる実行状態。ボタン操作でスクリプトが再実行されても認証済み状態を保持できる。一方、ブラウザー再読込・切断などで新しいセッションになると、再入力が必要になる場合がある。DBへ保存するものではなく、サーバー再起動後までログインを保証するものでもない。</div>
+    <div class="callout risk"><strong>してはいけないこと:</strong> パスワードをPythonコード、Dockerfile、HTML、Git管理するファイルへ書く。入力値をログへ出す。未設定時に認証を素通りさせる。</div>
+  </section>
+
+  <section id="design">
+    <h2>7. コードではどこに置いたか</h2>
+    <table>
+      <thead><tr><th>責務</th><th>配置案</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>パスワード入力、照合結果表示、ログアウト</td><td><code>medical_rag/ui/authentication.py</code>などUI層</td><td>Streamlitのフォーム・セッション状態に近い責務だから</td></tr>
+        <tr><td>RAG機能より前にゲートを呼ぶ</td><td><code>app.py</code>の画面構築前</td><td>DB一覧取得など副作用のあるUI処理より先に通過させるため</td></tr>
+        <tr><td>正解の共通パスワード</td><td><code>APP_ACCESS_PASSWORD</code>環境変数</td><td>ローカルとRailwayの両方で同じ設定名を使い、コードへ秘密を埋め込まない</td></tr>
+        <tr><td>認証済みかどうか</td><td>Streamlit Session Stateの真偽値</td><td>操作ごとの再実行後も同じセッションでは入力を繰り返さないため</td></tr>
+      </tbody>
+    </table>
+    <p>RAG CoreやDB schemaを変更する必要はありません。正しい合言葉を知る利用者は、同じDocument一覧と同じデータを使います。個人別データ分離や誰が利用したかの記録は今回の範囲外です。</p>
+  </section>
+
+  <section id="tests">
+    <h2>8. どのようにテストするか</h2>
+    <table>
+      <thead><tr><th>テスト</th><th>入力・状況</th><th>期待する見え方</th><th>外部通信</th></tr></thead>
+      <tbody>
+        <tr><td>認証判定のUnit Test</td><td>正解、誤り、空入力、設定値未設定</td><td>正解だけ通し、それ以外は拒否。設定不足もfail closed</td><td>なし</td></tr>
+        <tr><td>画面のAppTest / UIテスト</td><td>未認証、認証済み、ログアウト後</td><td>未認証時はゲートだけ表示。認証済みでRAG画面へ進み、ログアウトで戻る</td><td>なし</td></tr>
+        <tr><td>副作用が起きないことのテスト</td><td>未認証状態でアプリ起動</td><td>Document一覧・Embedding・Generation等のDB/API関数が呼ばれない</td><td>DB/OpenAIはmock</td></tr>
+        <tr><td>Railway公開後の手動確認</td><td>正しい・誤ったパスワード、デモ後の公開停止</td><td>正解だけ利用可能で、未認証のAPI料金が発生せず、公開終了後にURLへアクセスできない</td><td>Railwayを使用</td></tr>
+      </tbody>
+    </table>
+    <p>認証ゲートのAppTestは実際のOpenAI APIやPostgreSQLへ接続しません。未認証時にDB一覧などのUI処理へ進まないことを確認します。テスト用の値は合成文字列で、実際のSecretはfixtureや画面出力に含めません。</p>
+    <h3>今回の実行結果</h3>
+    <table>
+      <thead><tr><th>実行</th><th>結果</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td><code>.venv/bin/pytest -q tests/test_ui_authentication.py tests/test_app.py</code></td><td class="state ok">6 passed</td><td>認証ゲートと既存アプリ画面の接続を確認</td></tr>
+        <tr><td><code>.venv/bin/pytest -v --tb=short</code></td><td class="state ok">59 passed, 7 skipped</td><td>全66件を収集。6件は<code>RUN_DB_INTEGRATION=1</code>、1件は<code>RUN_REAL_API_INTEGRATION=1</code>が必要なため、通常実行では意図的にskip</td></tr>
+      </tbody>
+    </table>
+    <p>この結果はローカルのコード・テストに対するものです。Railwayへ公開した状態のHTTPS、環境変数設定、デモ終了後の停止はまだ実地確認していません。</p>
+  </section>
+
+  <section id="review">
+    <h2>9. 自己レビュー</h2>
+    <table>
+      <thead><tr><th>確認した観点</th><th>レビュー結果</th><th>残ること</th></tr></thead>
+      <tbody>
+        <tr><td>短期デモという目的</td><td class="state ok">初回設定を軽くするため共通パスワードを選択。Google OIDCは将来候補へ</td><td>面接終了後に公開を止める</td></tr>
+        <tr><td>未認証時の副作用</td><td class="state ok">未設定・誤入力時にRAG UIへ進まないAppTestを実行</td><td>Railway上での実地確認は未実施</td></tr>
+        <tr><td>Secret管理</td><td class="state ok">環境変数から読み、入力値を送信後に消去。実Secretをコード・HTML・テストに置かない</td><td>実際の.env値とRailway Variableは未設定</td></tr>
+        <tr><td>認証状態</td><td class="state ok">送信時の入力は一時的にWidget状態へ入り、コールバックが照合後に空にする。以後は認証済みの真偽値を保持</td><td>AppTestで送信後の入力消去・ログアウトを確認。ブラウザー再読込の実機確認は未実施</td></tr>
+        <tr><td>共有パスワードの限界</td><td class="state ok">個人識別・強いレート制限がないことを明示</td><td>強いランダム値・短期公開・デモ後停止を守る</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><strong>自己レビューの結論:</strong> ゲートをRAG画面初期化より前に置き、未設定時はfail closed、誤入力ではRAG UIへ進まず、成功後は入力Widgetを消去します。全体テストは59 passed / 7 skippedです。レビューで見つけた「非ASCII文字を含むパスワードをhmac.compare_digestへ文字列で渡すと例外になる」問題は、UTF-8 bytes同士の比較と追加テストで修正しました。また、HTMLに残っていた「未実装」と「入力値を一度もSession Stateへ入れない」という不正確な記述も実装後の事実へ直しました。残るのは実際のSecret設定、Railway公開後の手動確認、公開終了時の停止です。</div>
+    <h3>設計確認クイズ</h3>
+    <ol>
+      <li>正しいパスワードそのものではなく、Session Stateに認証済みの真偽値だけを保持する理由は何ですか？</li>
+      <li>認証ゲートをDocument一覧取得やOpenAI API呼び出しより先に置く理由は何ですか？</li>
+      <li>なぜ共通パスワード方式は、Googleログインなどの個人認証と同じ強さではないのですか？</li>
+    </ol>
+    <h3>回答と解説</h3>
+    <article class="card">
+      <h4>1. パスワード自体ではなく、認証済みの真偽値を保持する理由</h4>
+      <p><strong>回答:</strong> パスワードは照合に使う秘密情報なので、認証後にSession Stateへ残す必要がありません。「このセッションは認証済み」という状態だけあれば、Streamlitが操作のたびにスクリプトを再実行しても、同じセッションで入力を繰り返さずに済みます。</p>
+      <p><strong>実装上の正確な流れ:</strong> フォーム送信時には入力値が一時的にWidgetのSession Stateにあります。<code>_check_submitted_password()</code>が正解と照合し、認証結果を記録した直後に入力Widgetを空文字へ戻します。したがって「一度もSession Stateに入らない」のではなく、「認証後に残し続けない」設計です。</p>
+      <p><strong>具体例:</strong> 照合が成功したら<code>authenticated = True</code>だけを後続の画面状態として使います。入力欄を空にすることで、正解のパスワードがその後の画面処理やデバッグ出力へ紛れ込む可能性を減らします。</p>
+      <p class="small">Session StateはアプリのDBに保存する永続ログイン情報ではありません。セッションが切れたりアプリが再起動したりすれば、再入力が必要になることがあります。</p>
+    </article>
+    <article class="card">
+      <h4>2. 認証をDB一覧やOpenAI APIより先に行う理由</h4>
+      <p><strong>回答:</strong> 認証前に後続処理を動かすと、画面では拒否しているつもりでも、Document一覧やPDFの内容が読まれたり、OpenAI APIが呼ばれて料金が発生したりするおそれがあるからです。</p>
+      <p><strong>データの順序:</strong> <code>ページ設定 → パスワード確認 → 未認証なら停止 → Session State初期化・DB一覧・Indexing・質問処理</code>の順にします。認証失敗時のテストでは、画面表示だけでなく、DBやOpenAIを呼ぶ関数が<strong>一度も呼ばれない</strong>ことも確認します。</p>
+      <p>ここでいう「先に」は、HTTPサーバーへのアクセス自体を遮断するという意味ではなく、Streamlitアプリ内のデータ処理・外部API利用を認証成功まで始めない、という意味です。</p>
+    </article>
+    <article class="card">
+      <h4>3. 共通パスワードが個人認証と同じ強さではない理由</h4>
+      <p><strong>回答:</strong> 共通パスワード方式で分かるのは「その人が合言葉を知っていること」だけで、Googleログインのように「どのアカウントの人か」は分かりません。</p>
+      <p><strong>その結果:</strong> パスワードを共有した人は全員同じ利用者として扱われ、誰が質問したかを識別できず、利用者ごとにPDFや会話を分けられません。パスワードが漏れたときも、同じパスワードを知る人全員が引き続き利用できるため、変更して共有し直す必要があります。</p>
+      <p>今回は「面接の短いデモ」という用途に限って、強いランダムパスワードを個別に伝え、デモ後に公開を停止する前提で簡便さを選びました。長く公開する・利用者ごとに権限を変える段階では、Google OIDCなど個人を識別できる方式へ移行します。</p>
+    </article>
+    <div class="callout good"><strong>理解の要点:</strong> 共有パスワードで「入口」を短期間ふさぎ、認証前のDB/API処理を止める。ただし個人を識別できないため、公開期間とパスワード共有範囲を小さく保つ。</div>
+    <p>実装とローカルテストは完了しました。次は実際のSecretをGit管理外の環境へ設定し、公開する場合はアクセス制御・HTTPS・デモ終了後の停止を手動確認します。</p>
+  </section>
+
+  <section id="understanding-check">
+    <h2>10. 実装後の理解確認</h2>
+    <p>まず自分の言葉で考え、その後に下の回答・解説と照らし合わせてください。</p>
+    <ol>
+      <li><code>app.py</code>で認証ゲートをDocument一覧の初期読み込みより前に置いたのはなぜですか？未認証時にどの処理まで進みますか？</li>
+      <li>フォーム送信後、パスワード入力値と認証済み状態は、それぞれどこでどのように扱われますか？</li>
+      <li>この共通パスワードゲートで守れることと、Googleログインなどの個人認証でないと実現できないことは何ですか？</li>
+    </ol>
+    <h3>回答と解説</h3>
+    <article class="card">
+      <h4>1. 認証ゲートをDB一覧取得より前に置く理由</h4>
+      <p><strong>回答:</strong> 認証前にDocument一覧取得などを実行すると、未認証の利用者にデータを見せたり、DB・OpenAI APIを意図せず利用したりする可能性があるためです。</p>
+      <p><strong>この実装の順序:</strong> <code>app.py</code>はページ設定の後に<code>render_access_gate()</code>を呼びます。Falseならすぐ<code>return</code>するので、Session State初期化、Sidebar（初回のDocument一覧読み込みを含む）、質問画面などは実行されません。正しいパスワードを確認した後にだけ、通常のRAG UIへ進みます。</p>
+      <p><strong>たとえ:</strong> 資料室の入口で利用資格を確認してから、資料棚の一覧を見せる順序です。画面上で後から隠すのではなく、未認証なら後続の処理そのものを始めないことがポイントです。</p>
+    </article>
+    <article class="card">
+      <h4>2. 入力値と認証済み状態の扱い</h4>
+      <p><strong>回答:</strong> 送信されたパスワードは照合のため一時的にWidgetのSession Stateに入り、コールバックが環境変数の正解と比較した直後に空文字へ戻します。その後の画面再実行で使うのは、認証済みかどうかの真偽値です。</p>
+      <p><strong>コードの流れ:</strong> <code>_check_submitted_password()</code>が入力値と<code>APP_ACCESS_PASSWORD</code>をUTF-8 bytesにして<code>hmac.compare_digest()</code>で比較します。一致すれば<code>access_authenticated = True</code>を記録し、最後に入力Widgetの値を消去します。誤入力の場合も入力値は消去され、パスワードそのものは認証後の状態として保持しません。</p>
+      <p><strong>注意:</strong> Session Stateは同じStreamlitセッション中の一時状態で、DBへ保存する永続ログイン情報ではありません。この仕組みだけでセッションの期限や強固なログイン管理を提供するわけではありません。</p>
+    </article>
+    <article class="card">
+      <h4>3. 共通パスワードゲートで守れる範囲と、個人認証との違い</h4>
+      <p><strong>守れる範囲:</strong> パスワードを知らない人を通常のRAG画面へ進ませず、認証前のアプリ処理を止めます。今回の目的である「短期間の面接デモを、URLを知っている人全員にそのまま使わせない」ための簡易な入口です。</p>
+      <p><strong>個人認証が必要な範囲:</strong> 誰がログインしたかの識別、利用者ごとの権限・PDF・会話の分離、特定の人だけのアクセス取消しなどです。共通パスワードを知る人は全員同じ利用者として扱われます。</p>
+      <p><strong>この実装の限界:</strong> 試行回数制限や個人別アクセス記録はありません。したがって強いランダムパスワードを別経路で共有し、短期間だけ公開して、デモ後は公開を停止する前提です。長期公開にはGoogle OIDCなど個人を識別できる認証を検討します。</p>
+    </article>
+  </section>
+
+  <section id="sources">
+    <h2>11. 参考にした公式資料</h2>
+    <ul>
+      <li><a href="https://docs.streamlit.io/develop/api-reference/widgets/text_input">Streamlit: st.text_input</a> — パスワード入力Widget</li>
+      <li><a href="https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state">Streamlit: Session State</a> — 再実行をまたいだセッション状態</li>
+      <li><a href="https://docs.streamlit.io/develop/concepts/connections/authentication">Streamlit: Authentication</a> — 組み込み認証はOIDC。長期公開へ移る場合の将来候補</li>
+      <li><a href="https://docs.railway.com/variables">Railway: Variables</a> — 実行環境へ環境変数を渡す仕組み</li>
+      <li><a href="https://docs.railway.com/networking/public-networking">Railway: Public Networking</a> — Serviceを公開URLからインターネットへ公開する仕組み</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>調査日: 2026-09-29。Streamlitは本リポジトリのuv.lockで1.63.0。Google・Streamlit・Railwayの画面や仕様は変わるため、設定を実行する直前に公式資料を再確認する。</p>
+    <p>共通パスワードゲートのコードとローカルテストは完了しています。実際の.env値、Railway Variablesへの登録、公開・停止操作はまだ行っていません。Google OAuthはこの短期デモでは採用せず、長期運用時の候補です。Mermaidが描画できる場合は図をSVG化し、読み込めない場合は同じ内容の静的な図を表示します。</p>
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
+    mermaid.run({ querySelector: ".mermaid" })
+      .then(() => document.body.classList.add("mermaid-ready"))
+      .catch(() => {});
+  }
+</script>
+</body>
+</html>

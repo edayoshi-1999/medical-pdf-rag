@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from medical_rag.ui.authentication import render_access_gate
 from medical_rag.ui.chat import (
     render_conversation,
     render_indexing_status,
@@ -23,6 +24,11 @@ def main() -> None:
     """画面を描画し、Indexingと質問の操作を受け付ける。"""
 
     st.set_page_config(page_title="Medical PDF RAG", page_icon="📚", layout="wide")
+
+    # Document一覧をDBから取得するUIより前にゲートを通し、未認証の処理を止める。
+    if not render_access_gate():
+        return
+
     initialize_session_state()
 
     st.title("医学PDF RAG")

@@ -34,7 +34,8 @@
 </head>
 <body>
 <main>
-  <header><span class="status">設計反映済み・Docker化前</span><h1>開発環境とデプロイ方針</h1><p>医学PDF RAGを、Python・DB・Docker・クラウドの責務を分けながら段階的に公開する。</p></header>
+  <header><span class="status">初期検討の記録</span><h1>開発環境とデプロイ方針</h1><p>医学PDF RAGを、Python・DB・Docker・クラウドの責務を分けながら段階的に公開する。</p></header>
+  <p class="warning"><strong>方針更新:</strong> 以前はRailway上にアプリとpgvector DBを置く案を記録していたが、費用を抑えるため、現在は「RailwayにStreamlitアプリ」「Supabase Freeにpgvector対応PostgreSQL」の構成を検討している。最新の具体的な手順・料金・接続方法は<a href="railway-supabase-deployment.html">Railway + Supabase デプロイ学習ガイド</a>を参照する。このページ内のRailway DB構成図は初期案の記録であり、現在の採用方針ではない。</p>
 
   <section>
     <h2>1. 今回のゴールと範囲</h2>

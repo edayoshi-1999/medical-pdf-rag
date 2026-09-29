@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docker ComposeでPython変更をすばやく反映する</title>
+  <style>
+    :root { color-scheme: light; --ink:#203047; --muted:#53647a; --line:#d7e0ea; --blue:#eaf3ff; --green:#eaf7ef; --amber:#fff4dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f4f7fb; color:var(--ink); font:16px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(980px,calc(100% - 32px)); margin:32px auto 64px; }
+    header, section { background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px; margin:18px 0; }
+    h1,h2,h3 { line-height:1.35; }
+    h1 { font-size:clamp(1.7rem,4vw,2.5rem); margin:.25rem 0 1rem; }
+    h2 { font-size:1.4rem; border-bottom:1px solid var(--line); padding-bottom:.5rem; }
+    p,li { color:var(--muted); }
+    code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    code { background:#eef2f7; padding:.1rem .35rem; border-radius:4px; color:#173b67; }
+    pre { padding:16px; border-radius:10px; overflow:auto; background:#172337; color:#edf4ff; line-height:1.55; }
+    pre code { padding:0; background:none; color:inherit; }
+    table { width:100%; border-collapse:collapse; margin:1rem 0; }
+    th,td { text-align:left; vertical-align:top; padding:11px; border:1px solid var(--line); }
+    th { background:#edf3f9; }
+    .lead { font-size:1.1rem; }
+    .callout { border-left:5px solid #3f79c5; background:var(--blue); border-radius:8px; padding:14px 16px; margin:16px 0; }
+    .good { border-color:#25844b; background:var(--green); }
+    .warn { border-color:#ba7a00; background:var(--amber); }
+    .card { border:1px solid var(--line); border-radius:10px; padding:16px; margin:14px 0; background:#fcfdff; }
+    .diagram { border:1px solid var(--line); border-radius:10px; padding:16px; background:#fbfdff; }
+    .fallback { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
+    .box { border:1px solid #8aa8ca; background:var(--blue); border-radius:8px; padding:12px; text-align:center; }
+    .box small { display:block; color:var(--muted); }
+    .arrow { text-align:center; color:#53749b; font-size:1.4rem; }
+    .mermaid { display:none; }
+    .mermaid-ready .mermaid { display:block; }
+    .mermaid-ready .fallback { display:none; }
+    /* Mermaidが生成するSVGにも、ページと同じ明るい配色を明示する。 */
+    .mermaid svg { max-width:100%; background:#fbfdff; }
+    .mermaid svg text,
+    .mermaid svg tspan { fill:#203047 !important; }
+    a { color:#145ca8; }
+    @media(max-width:600px) { header,section { padding:17px; } th,td { padding:8px; font-size:.92rem; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p>ローカル開発の設計説明・実装レビュー</p>
+    <h1>Docker ComposeでPython変更をすばやく反映する</h1>
+    <p class="lead">Pythonコードを編集するたびにDockerイメージを作り直すのではなく、ローカル開発時だけホスト上のコードをコンテナへ読み取り専用で共有し、Streamlitに変更を再実行させます。</p>
+    <div class="callout good"><strong>この資料の対象:</strong> ローカル開発用Docker Compose。Railwayなど本番環境のDockerイメージ構成は変更しません。</div>
+  </header>
+
+  <section>
+    <h2>1. 今回解決すること</h2>
+    <p>いまのDockerfileは<code>app.py</code>と<code>src/</code>をイメージ作成時にコピーします。Composeにはそれらのソースを共有する設定がないため、ホストでコードを変更しても起動中コンテナのファイルは古いままです。</p>
+    <table>
+      <thead><tr><th>変更するもの</th><th>反映方法</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td><code>app.py</code> / <code>src/</code>のPythonコード</td><td>読み取り専用のbind mountで共有</td><td>ホストで保存したコードをコンテナがそのまま読める</td></tr>
+        <tr><td>Streamlitの画面・処理</td><td>ファイル保存時に自動再実行</td><td>手動のブラウザー更新やイメージ再ビルドを減らす</td></tr>
+        <tr><td>依存ライブラリ / Dockerfile</td><td>従来どおりイメージを再ビルド</td><td>Python環境そのものを更新する必要がある</td></tr>
+        <tr><td>`.env`などの秘密情報</td><td>ファイルマウントせず、Compose環境変数として渡す</td><td>リポジトリ全体をコンテナへ見せない</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>2. 開発時のデータの流れ</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  participant Dev as 開発者・エディタ
+  participant Host as ホスト側のapp.py / src
+  participant Mount as Docker Composeのbind mount
+  participant Streamlit as コンテナ内Streamlit
+  participant Browser as ブラウザー
+  Dev->>Host: Pythonコードを編集して保存
+  Host->>Mount: 保存済みファイルを共有
+  Mount->>Streamlit: コンテナ内の /app/app.py・/app/src が更新
+  Streamlit->>Streamlit: ファイル変更を検知してスクリプト再実行
+  Streamlit-->>Browser: 更新された画面を配信
+      </pre>
+      <div class="fallback" aria-label="コード変更が画面へ反映される流れ">
+        <div class="box">開発者がPythonコードを保存<small>ホスト側のapp.py / src</small></div>
+        <div class="box">Composeが同じファイルを共有<small>読み取り専用bind mount</small></div>
+        <div class="box">Streamlitが検知・再実行<small>イメージ再ビルドなし</small></div>
+        <div class="box">ブラウザーへ更新画面<small>接続はそのまま</small></div>
+      </div>
+    </div>
+    <p>bind mountは「ファイルをコピーして同期する処理」ではなく、ホスト上の指定パスをコンテナ内の指定パスから見えるようにする仕組みです。Dockerの公式資料はソースコード共有を開発用途として挙げています。</p>
+  </section>
+
+  <section>
+    <h2>3. 今回の設計判断</h2>
+    <table>
+      <thead><tr><th>選択肢</th><th>利点</th><th>注意点</th></tr></thead>
+      <tbody>
+        <tr><td>リポジトリ全体をマウント</td><td>一括で共有できる</td><td><code>.env</code>やホストの仮想環境まで見せる可能性があり、コンテナ内の<code>/app/.venv</code>も隠してしまう</td></tr>
+        <tr><td><strong><code>app.py</code>と<code>src/</code>だけを読み取り専用でマウント（採用）</strong></td><td>変更対象だけ共有し、コンテナからホストのソースを書き換えられない</td><td>依存関係やDockerfileの変更には再ビルドが必要</td></tr>
+        <tr><td>Docker Compose Watch</td><td>ファイル同期の対象や動作を細かく設定できる</td><td>起動をwatchモードにする必要があり、今回の小さなローカル構成には少し設定が増える</td></tr>
+      </tbody>
+    </table>
+    <p>ローカルComposeは開発用、RailwayはDockerfileからのデプロイです。Dockerの本番向け案内でも、アプリコードのvolume bindingを取り除き、コードをイメージ内に置く構成が説明されています。</p>
+  </section>
+
+  <section>
+    <h2>4. 実装前の設定案（初回実測で変更）</h2>
+    <pre><code>services:
+  app:
+    environment:
+      STREAMLIT_SERVER_RUN_ON_SAVE: "true"
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./src:/app/src:ro</code></pre>
+    <p><code>runOnSave</code>はStreamlitがファイル変更を検出したときにスクリプトを自動で再実行する設定です。Streamlitの既定値はfalseです。WSLではStreamlitが互換性のためpolling方式を使うと公式設定資料に記載されています。</p>
+    <div class="callout warn"><strong>実測による修正:</strong> Composeの環境変数へ<code>STREAMLIT_SERVER_RUN_ON_SAVE=true</code>を渡しただけでは、実行中コンテナで<code>config.get_option("server.runOnSave")</code>が<code>false</code>でした。このため、最終実装では曖昧な環境変数指定をやめ、Composeの起動引数へ<code>--server.runOnSave=true</code>を明示します。</div>
+    <div class="callout warn"><strong>再ビルドが必要な変更:</strong> <code>pyproject.toml</code>や<code>uv.lock</code>を変えて依存ライブラリを追加・更新する場合、Dockerfile変更、OSパッケージ変更は、ソースの共有だけでは環境へ入らないため再ビルドします。</div>
+  </section>
+
+  <section>
+    <h2>5. 実装後の記録</h2>
+    <div class="callout good"><strong>実装結果:</strong> 設計案どおり、ローカルComposeのappサービスだけにソースの読み取り専用bind mountとStreamlitの保存時自動再実行を設定しました。</div>
+    <h3>変更したファイル</h3>
+    <table>
+      <thead><tr><th>ファイル</th><th>変更</th><th>意図</th></tr></thead>
+      <tbody>
+        <tr><td><code>docker-compose.yml</code></td><td><code>./app.py → /app/app.py</code>、<code>./src → /app/src</code>を<code>read_only: true</code>でmount。起動コマンドへ<code>--server.runOnSave=true</code>を追加</td><td>コード変更をコンテナに見せ、保存後にStreamlitが自動で画面を再実行できるようにする</td></tr>
+        <tr><td><code>README.md</code></td><td>通常コード変更、Compose設定変更、依存/Dockerfile変更の手順を分けて記載</td><td>毎回どの操作が必要かを判断できるようにする</td></tr>
+        <tr><td><code>Dockerfile</code></td><td>変更なし</td><td>本番のRailwayは引き続きソースをイメージへCOPYする。ローカル用mountを混ぜない</td></tr>
+      </tbody>
+    </table>
+    <h3>変更後の操作</h3>
+    <p>すでに起動しているコンテナへ今回のCompose設定を適用するため、最初にappサービスを一度だけ再作成します。イメージは再ビルドせず、DBサービスやPostgreSQLのvolumeは対象にしません。</p>
+    <pre><code>docker compose up -d --force-recreate app</code></pre>
+    <p>その後は、<code>app.py</code>または<code>src/</code>内のPythonファイルを保存するとStreamlitが再実行します。通常はブラウザーの手動更新も不要です。再実行設定は環境変数ではなく、ComposeのCLI引数で明示しています。</p>
+    <table>
+      <thead><tr><th>確認したい変更</th><th>次に行う操作</th></tr></thead>
+      <tbody>
+        <tr><td><code>app.py</code>、既存のPythonモジュールの編集</td><td>保存。Streamlitが検知して再実行</td></tr>
+        <tr><td><code>.env</code>の値やCompose設定</td><td><code>docker compose up -d --force-recreate app</code>で環境変数・mount設定を読み直す</td></tr>
+        <tr><td><code>pyproject.toml</code>、<code>uv.lock</code>、Dockerfile、OS依存</td><td><code>docker compose up -d --build app</code>でイメージを再ビルド</td></tr>
+      </tbody>
+    </table>
+    <h3>検証結果</h3>
+    <ul>
+      <li><code>docker compose version</code> — Docker Compose v2.35.1を確認。</li>
+      <li><code>docker compose config --quiet</code> — Compose定義の検証に成功。</li>
+      <li><code>docker compose top app</code> — 稼働中プロセスの実引数に<code>--server.runOnSave=true</code>があることを確認。</li>
+      <li><code>git diff --check</code> — 差分の空白エラーなし。</li>
+      <li>ホストとコンテナ内の<code>app.py</code>・認証モジュールのSHA-256が一致し、bind mountで同じ内容を参照していることを確認。</li>
+      <li><code>curl http://localhost:8501/</code> — StreamlitがHTTP 200を返すことを確認。</li>
+      <li>Docker daemonへのアクセスは後から権限を上げて許可されたため、appコンテナを再作成。DBコンテナは起動状態とHealthyを維持し、削除・再作成していない。</li>
+    </ul>
+    <div class="callout warn"><strong>自己レビュー:</strong> マウント対象を実行コードに限定し、読み取り専用にしたため、ホストの<code>.env</code>や<code>.venv</code>全体をコンテナへ公開しません。初回検証で環境変数を渡しても設定値がfalseだったため、CLI引数に変更し、稼働中プロセスにその引数が渡っていることとアプリがHTTP応答することを確認しました。Python依存関係の変更がソース共有だけでは反映されない点、本番Dockerfileは別のままの点もREADMEへ記載しました。ホスト側ファイル保存をきっかけにブラウザーが再描画する一連の動作自体は自動テストしていませんが、実コンテナのmountと起動設定は確認済みです。</div>
+  </section>
+
+  <section>
+    <h2>6. 理解確認</h2>
+    <ol>
+      <li>bind mountを使うと、ホストで保存したPythonコードがコンテナで使えるのはなぜですか？</li>
+      <li>今回、<code>STREAMLIT_SERVER_RUN_ON_SAVE</code>ではなく、起動コマンドの<code>--server.runOnSave=true</code>を使うのはなぜですか？</li>
+      <li>Pythonコード変更と依存ライブラリ変更では、反映方法がどう違いますか？</li>
+    </ol>
+    <h3>回答と解説</h3>
+    <article class="card">
+      <h3>1. bind mountでホストのコードを使える理由</h3>
+      <p><strong>回答:</strong> Docker Composeがホスト上の指定ファイル・ディレクトリを、コンテナ内の指定パスから直接見えるようにするためです。ファイルをイメージへコピーし直すのではなく、ホストの<code>app.py</code>をコンテナの<code>/app/app.py</code>として、ホストの<code>src/</code>を<code>/app/src</code>として共有します。</p>
+      <p><strong>変更の流れ:</strong> エディタでホスト側のPythonファイルを保存すると、その変更がmount先にも現れます。Streamlitは<code>--server.runOnSave=true</code>で保存変更を検知し、アプリを再実行します。そのため、Pythonコードだけの変更ならイメージ再ビルドが要りません。</p>
+      <p><code>read_only: true</code>なので、コンテナ内のアプリからホスト側のソースを書き換えることはできません。</p>
+    </article>
+    <article class="card">
+      <h3>2. 環境変数でなくCLI引数を選んだ理由</h3>
+      <p><strong>回答:</strong> 今回のコンテナで実際に確認したところ、<code>STREAMLIT_SERVER_RUN_ON_SAVE=true</code>は環境変数として渡っているのに、Streamlitの設定値は<code>false</code>のままでした。環境変数が設定されたことだけで「自動再実行が有効」と判断せず、実際に起動するコマンドへ<code>--server.runOnSave=true</code>を指定する形に変更しました。</p>
+      <p><strong>確認根拠:</strong> 再作成後に<code>docker compose top app</code>で実プロセスの引数を見て、このオプションが付いていることを確認しました。設定後にアプリが起動し、<code>http://localhost:8501/</code>がHTTP 200を返すことも確認しています。</p>
+      <p>つまり、一般論としてすべてのStreamlit環境で環境変数が使えないと断定したのではなく、このプロジェクトのコンテナで確実に反映される指定方法を、実測結果から選んでいます。</p>
+    </article>
+    <article class="card">
+      <h3>3. Pythonコードと依存ライブラリの反映方法の違い</h3>
+      <p><strong>Pythonコード:</strong> <code>app.py</code>と<code>src/</code>はホストからコンテナへbind mountされています。ファイルを保存すればコンテナから最新コードが見え、Streamlitが再実行するため、通常はブラウザー更新やイメージ再ビルドは不要です。</p>
+      <p><strong>依存ライブラリ:</strong> ライブラリはDockerイメージ作成時に<code>uv sync</code>でインストールされています。<code>pyproject.toml</code>や<code>uv.lock</code>を変えてもPythonソースのmountには含まれず、コンテナ内の仮想環境は更新されません。したがって<code>docker compose up -d --build app</code>で新しい依存関係を含むイメージを作り直します。</p>
+      <p><strong>Compose設定:</strong> mountや環境変数、起動コマンドを変えたときは、イメージ再ビルドでなく<code>docker compose up -d --force-recreate app</code>でappコンテナを作り直して設定を適用します。どの変更をしたかによって、保存・再作成・再ビルドを使い分けます。</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>参考資料</h2>
+    <ul>
+      <li><a href="https://docs.docker.com/engine/storage/bind-mounts/">Docker Docs: Bind mounts</a></li>
+      <li><a href="https://docs.docker.com/compose/how-tos/production/">Docker Docs: Use Compose in production</a></li>
+      <li><a href="https://docs.streamlit.io/develop/api-reference/configuration/config.toml">Streamlit Docs: config.toml</a></li>
+    </ul>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    // Mermaidの既定配色や閲覧環境のテーマに左右されないよう、色を明示する。
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables: {
+        background: "#fbfdff",
+        primaryColor: "#eaf3ff",
+        primaryTextColor: "#203047",
+        primaryBorderColor: "#53749b",
+        lineColor: "#53749b",
+        secondaryColor: "#eaf7ef",
+        tertiaryColor: "#fff4dc",
+        actorBkg: "#eaf3ff",
+        actorBorder: "#53749b",
+        actorTextColor: "#203047",
+        actorLineColor: "#53749b",
+        signalColor: "#344b66",
+        signalTextColor: "#203047",
+        labelBoxBkgColor: "#edf3f9",
+        labelBoxBorderColor: "#8aa8ca",
+        labelTextColor: "#203047",
+        loopTextColor: "#203047",
+        noteBkgColor: "#fff4dc",
+        noteTextColor: "#203047",
+        noteBorderColor: "#ba7a00",
+        activationBkgColor: "#d8e9fa",
+        activationBorderColor: "#53749b",
+        sequenceNumberColor: "#203047"
+      }
+    });
+    mermaid.run({ querySelector: ".mermaid" })
+      .then(() => document.body.classList.add("mermaid-ready"))
+      .catch(() => {});
+  }
+</script>
+</body>
+</html>

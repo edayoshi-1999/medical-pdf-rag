@@ -238,15 +238,17 @@ samples</pre></div>
         <tr><td><code>OPENAI_EMBEDDING_MODEL</code></td><td><code>text-embedding-3-small</code></td><td>いいえ</td></tr>
         <tr><td><code>EMBEDDING_DIMENSIONS</code></td><td><code>1536</code></td><td>いいえ</td></tr>
         <tr><td><code>DATABASE_URL</code></td><td>Supabase Session PoolerのURI + SSL指定</td><td>はい</td></tr>
+        <tr><td><code>APP_ACCESS_PASSWORD</code></td><td>面接デモ用の強いランダムな共通パスワード</td><td>はい</td></tr>
       </tbody></table>
-      <p>RailwayはDockerfile内のCMDを起動設定として使う。Railwayの<code>PORT</code>をCMDが参照するので、固定ポートに決め打ちしない。</p>
+      <p>RailwayはDockerfile内のCMDを起動設定として使う。Railwayの<code>PORT</code>をCMDが参照するので、固定ポートに決め打ちしない。<code>APP_ACCESS_PASSWORD</code>は面接相手へ別経路で個別に共有し、Git・HTML・ログへ記載しない。</p>
     </article>
 
     <article class="step">
       <h3><span class="step-number">7</span>公開Domainを作り、段階的に確認する</h3>
       <ol>
         <li>Railway App ServiceのSettings → NetworkingからDomainを生成する。</li>
-        <li>公開URLを開き、Streamlitの画面が表示されることを確認する。</li>
+        <li>公開URLを開き、共通パスワード画面だけが表示され、未認証ではDocument一覧・RAG画面が見えないことを確認する。</li>
+        <li>面接相手へパスワードを個別に共有し、認証後にのみRAG画面が使えることを確認する。</li>
         <li>サイドバーにSupabaseの既存Document一覧が表示されることを確認する。</li>
         <li>人工的なサンプルPDFを1つUploadし、Indexingを確認する。</li>
         <li>質問を1回送り、回答とPDF名・ページ番号・Chunk抜粋を確認する。</li>
@@ -289,17 +291,17 @@ samples</pre></div>
 
   <section id="security">
     <h2>7. 公開前に必ず知っておくこと</h2>
-    <div class="callout risk"><strong>現在のアプリにはログイン・認証機能がない。</strong>Railway Domainを公開すると、URLを知る人がPDFをUploadし、Indexingや質問であなたのOpenAI API keyを使った処理を起動できる。予期しないAPI料金や、登録PDFの閲覧につながる可能性がある。</div>
+    <div class="callout risk"><strong>追加したのは面接デモ用の共通パスワードゲートであり、個人を識別する本格的な認証ではない。</strong>パスワードを知る人は全員同じ利用者として扱われる。長期間・一般向けの公開には使わず、公開期間とパスワード共有範囲を絞る。</div>
     <table>
       <thead><tr><th>リスク</th><th>このMVPでの対処</th><th>公開前の判断</th></tr></thead>
       <tbody>
-        <tr><td>第三者によるAPI利用</td><td>専用API Project/Key、OpenAI側の利用通知・制限を設定。長時間の無監視公開を避ける</td><td>認証なしで公開するか、簡易アクセス制御を追加するか</td></tr>
+        <tr><td>共通パスワードの漏えい・推測</td><td>強いランダム値をRailway Secret Variableへ設定し、面接相手へ別経路で共有。公開期間を短くする</td><td>認証ゲートが未認証時にDB/APIを呼ばないことを確認</td></tr>
         <tr><td>PDF・医学情報の取扱い</td><td>人工生成・公開可能な資料だけを使う。患者情報、個人情報、公開許可のないPDFはUploadしない</td><td>デモ用資料が公開可能か確認</td></tr>
         <tr><td>DBの認証情報漏洩</td><td><code>DATABASE_URL</code>をRailway Variablesだけに保存。HTML、GitHub、ログへ出さない</td><td>接続URIにSupabaseの強いPasswordを使う</td></tr>
         <tr><td>Free DBの一時停止</td><td>面接前にSupabase ProjectがActiveか確認する</td><td>7日以上放置した後は先に起動状態を確認</td></tr>
       </tbody>
     </table>
-    <p>面接デモ目的なら、公開時間を短くし、合成PDFのみを使い、OpenAI利用状況を確認できる状態にする。継続的に公開する場合は、公開前に認証や利用制限を追加するのが望ましい。この判断と認証実装は別作業で、現状コードには未実装。</p>
+    <p>面接デモ目的なら、公開時間を短くし、合成PDFのみを使い、OpenAI利用状況を確認できる状態にする。面接終了後はRailwayの公開Domainを削除・無効化するかServiceを停止する。継続的に公開する場合は、Google OIDC等の個人認証と必要なアクセス制御を別途検討する。</p>
   </section>
 
   <section id="review">
@@ -349,11 +351,11 @@ samples</pre></div>
         <tr><td>pgvector</td><td class="check">拡張の有効化、schema、search_path、既存SQL実行を手順化</td><td>Supabase実DBでschemaとcosine searchを確認</td></tr>
         <tr><td>PORTと公開Domain</td><td class="check">RailwayのPORTをDocker CMDから参照する設計を提示</td><td>RailwayのDeploy Logsと公開URLで確認</td></tr>
         <tr><td>Secret管理</td><td class="check">ローカル.envをImageへコピーせず、Railway Variablesへ登録</td><td>push前にGitleaks/pre-commitを実行</td></tr>
-        <tr><td>費用・公開リスク</td><td class="check">HostingとOpenAI API費用を分け、認証なしのAPI利用リスクを明示</td><td>公開Domainを作る直前に公開範囲を決める</td></tr>
+        <tr><td>費用・公開リスク</td><td class="check">HostingとOpenAI API費用を分け、共通パスワードゲートと限界を明示</td><td>強いパスワード・短期公開・面接後停止を守る</td></tr>
         <tr><td>実デプロイ</td><td class="pending">まだ実行していない</td><td>GitHub push、Supabase/Railway設定、公開検証</td></tr>
       </tbody>
     </table>
-    <div class="callout warn"><strong>レビュー結論:</strong> ローカルのDocker BuildとCompose起動は確認済み。実際に公開可能かどうかはSupabase DB接続、Railway Variables、公開Domainでの確認を終えるまで未判定。公開前に認証のないWebアプリのアクセス範囲を決める。</div>
+    <div class="callout warn"><strong>レビュー結論:</strong> ローカルのDocker BuildとCompose起動、および共通パスワードゲートのUnit/AppTestを確認済み。Supabase DB接続、Railway Variables、公開Domainでの手動確認は未実施。アプリ内ゲートは試行回数制限や個人識別を提供しないため、公開を短期間に限定する。</div>
   </section>
 
   <section>
@@ -381,9 +383,22 @@ samples</pre></div>
     </ul>
   </section>
 
+  <section id="supabase-schema-applied">
+    <h2>13. Supabaseへのschema適用記録</h2>
+    <p>指定されたSupabaseプロジェクトに、リポジトリの<code>sql/001_init.sql</code>と同じ初期schemaを名前付きmigrationとして適用した。Codex CLIのSupabase MCP接続先API URLが、このプロジェクトrefに対応することを確認してから実行した。</p>
+    <ul>
+      <li><code>vector</code>拡張が有効であることを確認。</li>
+      <li><code>public.documents</code>と<code>public.chunks</code>が存在することを確認。</li>
+      <li><code>chunks.embedding</code>が<code>vector(1536)</code>であることと、migration記録を確認。</li>
+      <li>DB内の行データとSecretは読み取っていない。</li>
+    </ul>
+    <div class="callout risk"><strong>アクセス制御:</strong> 現在、両テーブルでRLSが無効。公開アプリがDB接続文字列を使うサーバー側処理だけを行う前提であり、Supabaseの公開APIから直接アクセスさせる場合はRLSとポリシーの設計が必要。Railwayの<code>DATABASE_URL</code>にはDB passwordを含むSecretを設定し、クライアントへ渡さない。</div>
+    <p>この変更でSupabaseのschema準備は完了した。RailwayのVariables登録、接続確認、公開DomainからのPDF登録・検索はこれから行う。</p>
+  </section>
+
   <footer>
     <p>調査日: 2026-09-29。料金やDashboardの表示は変わることがあるため、実際に設定する直前に公式ページで再確認する。</p>
-    <p>ローカルのDocker BuildとCompose起動は確認済みだが、Railway + Supabaseへのクラウド公開は未実施。HTML図はMermaid.jsを読み込める環境ではSVGとして描画し、読み込めない場合は直下の静的図を表示する。</p>
+    <p>ローカルのDocker BuildとCompose起動、Supabase schema適用は確認済み。Railway Variablesと公開Domainを使ったクラウド公開は未実施。HTML図はMermaid.jsを読み込める環境ではSVGとして描画し、読み込めない場合は直下の静的図を表示する。</p>
   </footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>

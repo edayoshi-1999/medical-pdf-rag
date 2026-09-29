@@ -12,7 +12,7 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。会話DB永続化とDocument単位の検索絞り込みは後続課題です。RAGの各処理は、理解しながら小さく実装しています。
+現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。会話DB永続化とDocument単位の検索絞り込みは後続課題です。RAGの各処理は、理解しながら小さく実装しています。
 
 ## Motivation
 
@@ -31,7 +31,7 @@ uv sync --dev
 uv run pytest
 ```
 
-APIキーなどのSecretは`.env`で管理します。`.env`はGit管理せず、`.env.example`には値を書きません。
+APIキーと共通パスワードなどのSecretは`.env`で管理します。`.env`はGit管理せず、`.env.example`には実際の値を書きません。`APP_ACCESS_PASSWORD`が未設定の場合、アプリはRAG画面へ進めないようになっています。
 
 commit前にはpre-commitでSecret、秘密鍵、YAML/TOMLの構文、merge conflictを検査します。
 
@@ -42,7 +42,7 @@ uvx --from pre-commit pre-commit run --all-files
 
 ## Usage
 
-StreamlitアプリとPostgreSQL + pgvectorはDocker Composeで起動できます。`.env`を用意してください。
+StreamlitアプリとPostgreSQL + pgvectorはDocker Composeで起動できます。`.env.example`を`.env`へコピーし、OpenAI API設定と面接デモ用の強いランダムな`APP_ACCESS_PASSWORD`を設定してください。正解パスワードは画面やログに出さず、面接相手へ個別に共有し、デモ後は公開を停止します。
 
 ```bash
 docker compose up --build
@@ -50,9 +50,25 @@ docker compose up --build
 
 ブラウザで `http://localhost:8501` を開きます。Compose内のアプリはDBサービス名`db`へ接続します。uv/venvからアプリだけを起動する場合は、DBをComposeで起動したうえで`uv run streamlit run app.py`を実行してください。
 
+ローカルComposeでは`app.py`と`src/`をコンテナへ読み取り専用で共有し、起動コマンドでStreamlitの`--server.runOnSave=true`を有効にしています。通常のPythonコード変更はファイルを保存するとStreamlitが自動再実行するため、毎回のイメージ再ビルドは不要です。Compose設定を変更した後は、アプリコンテナを一度だけ再作成してください。
+
+```bash
+docker compose up -d --force-recreate app
+```
+
+`pyproject.toml`、`uv.lock`、DockerfileやOS依存ライブラリを変更した場合は、引き続きイメージの再ビルドが必要です。
+
+```bash
+docker compose up -d --build app
+```
+
+このbind mountはローカル開発用Composeだけの設定です。RailwayはDockerfileからイメージを作るため、ホスト側ソースのmountを使いません。
+
 画面では、サイドバーからPDFを選択してIndexingし、「登録済みPDF一覧を更新」でDBに登録されたPDFを確認できます。質問時は登録済みの全Documentを検索し、回答とRetrievedChunk由来のSourceを別々に表示します。
 
-Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html) を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
+Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html)、パスワードゲートの設計・実装・自己レビューは[アクセスゲートの学習記録](docs/learning/google-login-auth.html)を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
+
+Docker Compose上のPythonコードを保存時に反映する仕組みは[Docker開発ループの学習記録](docs/learning/docker-development-loop.html)にまとめています。
 
 手動でPDF Loaderを確認する場合は、サンプルPDFを使います。
 
