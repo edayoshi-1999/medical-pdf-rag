@@ -42,12 +42,13 @@ uvx --from pre-commit pre-commit run --all-files
 
 ## Usage
 
-Streamlitアプリは次のコマンドで起動します。PostgreSQLをDocker Composeで起動し、`.env`を用意した状態で実行してください。
+StreamlitアプリとPostgreSQL + pgvectorはDocker Composeで起動できます。`.env`を用意してください。
 
 ```bash
-docker compose up -d
-uv run streamlit run app.py
+docker compose up --build
 ```
+
+ブラウザで `http://localhost:8501` を開きます。Compose内のアプリはDBサービス名`db`へ接続します。uv/venvからアプリだけを起動する場合は、DBをComposeで起動したうえで`uv run streamlit run app.py`を実行してください。
 
 画面では、サイドバーからPDFを選択してIndexingし、「登録済みPDF一覧を更新」でDBに登録されたPDFを確認できます。質問時は登録済みの全Documentを検索し、回答とRetrievedChunk由来のSourceを別々に表示します。
 

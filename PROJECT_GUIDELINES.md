@@ -159,14 +159,18 @@ RAGのIndexing、Retrieval、Generation、Streamlit UIがローカルで一通�
 GitHub
   ↓
 Railway
-├─ Streamlit / Pythonサービス
-└─ pgvector対応PostgreSQLサービス
+└─ Streamlit / Pythonサービス
+       ↓ DATABASE_URL + TLS
+Supabase
+└─ PostgreSQL + pgvector
 ```
 
 - Railwayでは、まずPythonアプリをDockerfileからデプロイする
-- PostgreSQLは標準テンプレートではなく、pgvector対応テンプレートを使う
+- PostgreSQL + pgvectorはSupabaseのマネージドDBを使う
+- Supabase側で`vector`拡張を有効化し、`sql/001_init.sql`を適用する
+- RailwayからSupabaseへの接続にはDashboardが案内する接続文字列を使い、TLSを有効にする
 - APIキー、`DATABASE_URL`などはRailwayの環境変数で管理し、コードやDockerfileへ書かない
-- Free/Hobbyの利用条件、リソース使用量、永続化・バックアップの扱いをデプロイ前に確認する
+- Free/Hobbyの利用条件、リソース使用量、Supabaseの容量・停止・バックアップ条件をデプロイ前に確認する
 
 Cloudflare Workers/Containersは将来比較する対象とし、MVPの最初のデプロイ先にはしない。Workers PythonはPyodide上で動作し、通常のStreamlit + CPython構成と実行モデルが異なるためである。
 
@@ -409,8 +413,8 @@ Chunk size、overlap、Top-kを比較し、結果を次のように記録する�
 - Streamlitアプリ用の`Dockerfile`を作る
 - コンテナ内でStreamlitが`0.0.0.0`とRailwayの`PORT`を使って起動するようにする
 - Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
-- Railwayのpgvector対応PostgreSQLを用意する
-- Railwayの環境変数へ`DATABASE_URL`、APIキーなどを設定する
+- SupabaseにPostgreSQL + pgvectorを用意し、schemaを作成する
+- Railwayの環境変数へSupabaseの`DATABASE_URL`、APIキーなどを設定する
 - Railwayへデプロイし、PDF登録、Retrieval、回答、Source表示を確認する
 - リソース使用量、ログ、DBの永続化とバックアップの扱いを確認する
 

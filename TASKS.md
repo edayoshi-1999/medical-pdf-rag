@@ -216,18 +216,18 @@ LLMによる回答生成（Generation）
 - [ ] レビュー結果を学習記録HTMLへ追記する
 - [ ] MVPの動作範囲を確定する
 
-### Day 7.5: アプリのDocker化とRailwayデプロイ
+### Day 7.5: アプリのDocker化とRailway + Supabaseデプロイ
 
 学習すること: Python実行環境、コンテナ、クラウド実行環境の責務分離
 
 - [ ] ローカルのuv/venv + Docker PostgreSQL構成でRAG全体が動くことを確認する
-- [ ] Streamlitアプリ用の`Dockerfile`を作成する
-- [ ] コンテナ内で`0.0.0.0:$PORT`にStreamlitをbindする
-- [ ] Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
-- [ ] Railwayのpgvector対応PostgreSQLテンプレートを使う
-- [ ] Railwayの環境変数へ`DATABASE_URL`とAPIキーを設定する
+- [x] Streamlitアプリ用の`Dockerfile`を作成する
+- [x] コンテナ内で`0.0.0.0:$PORT`にStreamlitをbindする
+- [x] Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
+- [ ] SupabaseにPostgreSQL + pgvectorを用意してschemaを作成する
+- [ ] Railwayの環境変数へSupabaseの`DATABASE_URL`とAPIキーを設定する
 - [ ] Railwayへデプロイして、PDF登録からSource表示まで確認する
-- [ ] Railwayのログ、リソース使用量、DBの永続化・バックアップを確認する
+- [ ] Railwayのログ、リソース使用量、Supabaseの容量・バックアップ条件を確認する
 - [ ] Docker化前後でPythonコードの責務が変わっていないことを確認する
 
 ## Phase 4: Retrieval評価

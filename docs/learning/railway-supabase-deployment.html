@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Railway + Supabase デプロイ学習ガイド</title>
+  <style>
+    :root { --ink:#172033; --muted:#56657d; --bg:#f3f6fb; --card:#fff; --line:#dce4ef; --blue:#1e5db7; --green:#14734f; --amber:#915600; --red:#a93232; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.72 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:1080px; margin:auto; padding:28px 18px 64px; }
+    header { padding:30px; border-radius:18px; color:#fff; background:linear-gradient(130deg,#153968,#2868bd); box-shadow:0 12px 32px #173b7220; }
+    h1 { margin:0 0 10px; line-height:1.25; } h2 { margin:38px 0 12px; padding-bottom:7px; border-bottom:2px solid var(--line); } h3 { margin:22px 0 8px; }
+    p { margin:10px 0; } a { color:#1458aa; } header a { color:#fff; }
+    .lead { font-size:1.1rem; } .badge { display:inline-block; padding:3px 10px; border-radius:999px; background:#ffffff22; font-size:.86rem; font-weight:700; }
+    .card,.callout,table,.codebox,.diagram-box { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+    .card { padding:16px 18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .callout { margin:14px 0; padding:14px 17px; border-left:5px solid var(--blue); }
+    .callout.good { border-left-color:var(--green); } .callout.warn { border-left-color:var(--amber); background:#fffaf0; } .callout.risk { border-left-color:var(--red); background:#fff7f7; }
+    table { width:100%; border-collapse:collapse; overflow:hidden; } th,td { padding:11px 13px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); } th { background:#edf3fb; }
+    .codebox { padding:14px; overflow:auto; background:#101827; color:#edf3ff; } code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; } pre { margin:0; white-space:pre; }
+    .step { margin:18px 0; padding:18px 20px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+    .step h3 { margin-top:0; } .step-number { display:inline-grid; place-items:center; width:29px; height:29px; margin-right:7px; border-radius:50%; background:var(--blue); color:white; font-weight:700; }
+    .small { color:var(--muted); font-size:.92rem; } .check { color:var(--green); font-weight:700; } .pending { color:var(--amber); font-weight:700; }
+    .diagram-box { padding:16px; overflow:auto; background:#fbfdff; }
+    .mermaid { display:none; min-width:650px; text-align:center; }
+    .mermaid-ready .mermaid { display:block; }
+    .mermaid-ready .diagram-fallback { display:none; }
+    .diagram-fallback { display:grid; gap:10px; min-width:650px; }
+    .fallback-row { display:flex; align-items:center; justify-content:center; gap:10px; }
+    .node { padding:10px 13px; border:2px solid #9cb9e4; border-radius:10px; background:#fff; text-align:center; }
+    .node.app { border-color:#7fb79b; background:#f2fbf5; } .node.db { border-color:#d7b96e; background:#fffaf0; } .node.external { border-color:#aa9bd6; background:#f9f7ff; }
+    .arrow { color:var(--blue); font-weight:800; font-size:1.25rem; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 26px; }
+    nav a { padding:5px 10px; background:#fff; border:1px solid var(--line); border-radius:999px; text-decoration:none; font-size:.9rem; }
+    footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
+    @media(max-width:650px) { main { padding:14px 11px 42px; } header { padding:22px; } th,td { padding:8px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="badge">2026-09-29時点の調査・実装前ガイド</span>
+    <h1>医学PDF RAGをRailway + Supabaseで公開する</h1>
+    <p class="lead">StreamlitアプリはDockerコンテナとしてRailwayへ、PostgreSQL + pgvectorはSupabase Freeへ配置する手順を、ローカル準備から公開URLの確認まで順番に説明する。</p>
+  </header>
+
+  <nav aria-label="目次">
+    <a href="#decision">構成の結論</a><a href="#concepts">用語</a><a href="#flow">全体図</a><a href="#steps">手順</a><a href="#verify">動作確認</a><a href="#cost">費用</a><a href="#security">公開前の注意</a><a href="#review">自己レビュー</a><a href="#sources">公式資料</a>
+  </nav>
+
+  <section id="decision">
+    <h2>1. 今回の構成</h2>
+    <div class="callout good"><strong>採用する方針:</strong> RailwayではStreamlitアプリをDockerfileから起動し、DBはSupabaseのマネージドPostgreSQLで運用する。Supabaseで<code>vector</code>拡張を有効にし、今ある<code>documents</code>・<code>chunks</code>スキーマを作る。</div>
+    <table>
+      <thead><tr><th>部品</th><th>置き場所</th><th>役割</th><th>Docker化</th></tr></thead>
+      <tbody>
+        <tr><td>Streamlit + RAG Core</td><td>Railway App Service</td><td>Upload、Indexing、Retrieval、Generation、Source表示</td><td>このアプリをDockerfileでコンテナ化</td></tr>
+        <tr><td>PostgreSQL + pgvector</td><td>Supabase Database</td><td>PDF・Chunk・Embedding保存とVector Search</td><td>Supabase側で管理。自分でDBコンテナを運用しない</td></tr>
+        <tr><td>Embedding / Chat API</td><td>OpenAI API</td><td>Chunkと質問のEmbedding、回答生成</td><td>外部API。コンテナ内でモデルを動かさない</td></tr>
+        <tr><td>公開URL</td><td>Railway Domain</td><td>利用者がブラウザからStreamlitへアクセス</td><td>HTTPSの公開ドメインをRailwayで作る</td></tr>
+      </tbody>
+    </table>
+    <p>「Dockerにしてからデプロイする？」への答えは、<strong>はい</strong>。RailwayがリポジトリのDockerfileからイメージをBuildし、そのコンテナを起動する流れにする。ローカル用の<code>docker-compose.yml</code>は、引き続きローカルDBの起動に使う。</p>
+  </section>
+
+  <section id="concepts">
+    <h2>2. 初めて出てくる用語</h2>
+    <table>
+      <thead><tr><th>用語</th><th>今回の意味</th><th>たとえると</th></tr></thead>
+      <tbody>
+        <tr><td>Dockerfile</td><td>アプリの実行環境をどう組み立てるか記述するファイル</td><td>アプリを動かす環境の組み立て説明書</td></tr>
+        <tr><td>Docker image</td><td>Dockerfileとソースコード、依存ライブラリから作る配布可能な実行イメージ</td><td>完成したアプリ実行環境の型</td></tr>
+        <tr><td>Container</td><td>Imageを実際に起動したプロセス</td><td>型から作られ、今動いているアプリ</td></tr>
+        <tr><td>Managed Database</td><td>DBサーバーの起動、ディスク、保守などをサービス提供者が管理するDB</td><td>DBの機械の世話をサービスに任せる</td></tr>
+        <tr><td>pgvector extension</td><td>PostgreSQLへvector型や距離計算演算子を追加する拡張</td><td>PostgreSQLへベクトル検索機能を追加する部品</td></tr>
+        <tr><td>Environment Variable</td><td>APIキーや接続URLなど、実行環境ごとに異なる設定値</td><td>アプリの外から渡す設定メモ。秘密値はコードへ入れない</td></tr>
+        <tr><td>Connection Pooler</td><td>アプリとPostgreSQLの間で接続を中継する仕組み</td><td>DBへの接続窓口を共有・仲介する受付</td></tr>
+        <tr><td>Build / Deploy</td><td>BuildはImage作成、DeployはそのImageを起動して公開すること</td><td>組み立てと稼働開始</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="flow">
+    <h2>3. データとサービスの全体像</h2>
+    <p>この図は、ブラウザからのアクセス時に各サービスがどうつながるかを表す。PDF本文とEmbeddingはSupabaseに保存され、Streamlitは質問に応じてDB検索とOpenAI APIを呼ぶ。</p>
+    <div class="diagram-box">
+      <pre class="mermaid">
+flowchart LR
+  BROWSER["利用者のブラウザ"] -->|HTTPS| RAILWAY["Railway App Service\nStreamlit + RAG Core\nDocker Container"]
+  RAILWAY -->|DATABASE_URL\nSSL接続| SUPA["Supabase Managed Postgres\npgvector extension\ndocuments / chunks"]
+  RAILWAY -->|Embedding / Responses API\nAPI keyは環境変数| OPENAI["OpenAI API"]
+  PDF["PDF Upload"] --> RAILWAY
+  RAILWAY -->|回答 + RetrievedChunk Source| BROWSER
+      </pre>
+      <div class="diagram-fallback" aria-label="アーキテクチャ図の静的代替">
+        <div class="fallback-row"><div class="node">利用者のブラウザ</div><span class="arrow">HTTPS ↔</span><div class="node app">Railway<br>Streamlit + RAG Core<br>Docker Container</div></div>
+        <div class="fallback-row"><div class="node app">Railway App</div><span class="arrow">DATABASE_URL + SSL ↔</span><div class="node db">Supabase<br>Managed PostgreSQL + pgvector<br>documents / chunks</div></div>
+        <div class="fallback-row"><div class="node app">Railway App</div><span class="arrow">Embedding / Generation ↔</span><div class="node external">OpenAI API</div></div>
+      </div>
+    </div>
+    <h3>Indexingと質問の時間順</h3>
+    <div class="diagram-box">
+      <pre class="mermaid">
+sequenceDiagram
+  actor User as 利用者
+  participant App as Railway Streamlit
+  participant DB as Supabase pgvector
+  participant AI as OpenAI API
+  User->>App: PDFをUpload
+  App->>AI: ChunkをEmbedding
+  AI-->>App: ChunkごとのVector
+  App->>DB: Document・Chunk・Vectorを保存
+  User->>App: 質問してAsk
+  App->>AI: 質問をEmbedding
+  AI-->>App: Query Vector
+  App->>DB: cosine distanceでTop-k検索
+  DB-->>App: RetrievedChunkとSource情報
+  App->>AI: 質問 + Retrieved Context
+  AI-->>App: 回答文
+  App-->>User: 回答とSourceを表示
+      </pre>
+      <div class="diagram-fallback" aria-label="Indexingと質問の静的代替">
+        <div class="fallback-row"><div class="node">PDF Upload</div><span class="arrow">→</span><div class="node app">Railway: Extract / Chunk</div><span class="arrow">→</span><div class="node external">OpenAI: Embedding</div><span class="arrow">→</span><div class="node db">Supabase: Save</div></div>
+        <div class="fallback-row"><div class="node">Question</div><span class="arrow">→</span><div class="node external">Query Embedding</div><span class="arrow">→</span><div class="node db">Top-k Retrieval</div><span class="arrow">→</span><div class="node external">Generation</div><span class="arrow">→</span><div class="node">Answer + Source</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="steps">
+    <h2>4. デプロイ手順</h2>
+    <div class="callout warn"><strong>このガイドの状態:</strong> 以下は調査済みの実行手順であり、Railway/Supabase上のプロジェクト作成や公開はまだ実行していない。料金プラン、DB作成、Secret入力、公開ドメイン作成は各自のアカウント上で行う。</div>
+
+    <article class="step">
+      <h3><span class="step-number">1</span>GitHubへデプロイ対象のコードを用意</h3>
+      <p>RailwayはGitHubリポジトリをソースとしてアプリをBuildできる。現在のリポジトリにはGitHubの<code>origin</code>が設定済み。デプロイ前に、必要な変更をコミットしてGitHubへpushする。</p>
+      <div class="codebox"><pre>git status --short
+git log -1 --oneline
+git push origin main</pre></div>
+      <p><code>.env</code>は`.gitignore`対象。実際のAPIキー、DBパスワード、実PDFはコミットしない。GitHubのリポジトリはprivateのままRailwayから接続することもできる。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">2</span>SupabaseにFreeプロジェクトを作成</h3>
+      <ol>
+        <li>Supabaseへログインし、新しいOrganization/Projectを作る。</li>
+        <li>Railway App Serviceと近いRegionを選ぶ。近いRegionは通信遅延を抑えやすい。</li>
+        <li>強いDatabase passwordを設定し、パスワードマネージャーへ保存する。</li>
+        <li>プロジェクト作成完了まで待つ。</li>
+      </ol>
+      <p>Supabase Freeは小規模なデモを始めやすい一方、DB容量や非アクティブ時の一時停止など制限がある。詳細は費用表で確認する。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">3</span>Supabaseでpgvectorを有効化し、テーブルを作る</h3>
+      <ol>
+        <li>Supabase Dashboardで対象Projectを開く。</li>
+        <li>Database → Extensionsを開き、<code>vector</code>を検索して有効化する。</li>
+        <li>SQL Editorで新しいQueryを開く。</li>
+        <li>このリポジトリの<code>sql/001_init.sql</code>全体を貼り付けて実行する。</li>
+      </ol>
+      <p>このSQLはpgvector拡張と<code>documents</code>・<code>chunks</code>テーブルを作る。Supabaseでは拡張が通常<code>extensions</code>schemaに置かれ、Postgres roleのsearch_pathには<code>extensions</code>が含まれる。拡張有効化とSQL実行後、次の確認Queryを実行する。</p>
+      <div class="codebox"><pre>SELECT extname, extversion
+FROM pg_extension
+WHERE extname = 'vector';
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name IN ('documents', 'chunks')
+ORDER BY table_name;
+
+SHOW search_path;</pre></div>
+      <p>期待する確認: <code>vector</code>拡張が1行、<code>chunks</code>と<code>documents</code>の2行が返る。search_pathに<code>extensions</code>がない、または後のアプリ接続でvector型/operatorが見つからない場合は、この段階で停止してDB接続設定を直す。</p>
+      <p class="small">新規Project向けの手順。既に同名のテーブルがあるDBへ流す場合、<code>IF NOT EXISTS</code>は既存テーブルの列や型を更新しないため、適用前にスキーマを確認する。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">4</span>Supabaseの接続文字列を選ぶ</h3>
+      <ol>
+        <li>SupabaseのProject Dashboard上部の<strong>Connect</strong>を押す。</li>
+        <li>FreeプランでRailway側から接続する場合、まず<strong>Session Pooler</strong>のPostgres接続文字列を選ぶ。</li>
+        <li>Dashboardが表示する接続文字列をコピーし、Database password部分を設定する。特殊文字入りのパスワードはURL encodingが必要。</li>
+        <li>接続はTLSにする。Supabaseが案内する<code>sslmode=require</code>を接続URLへ付ける。</li>
+      </ol>
+      <div class="callout"><strong>なぜSession Poolerか:</strong> Supabase FreeのDirect ConnectionはIPv6接続。Session PoolerはIPv4で利用でき、IPv4のみのホストから接続するときの選択肢になる。接続方式はSupabase DashboardのConnect画面から選び、host・port・usernameを推測で組み立てない。</div>
+      <p>接続文字列はSecretです。HTML、GitHub、チャット、スクリーンショットへ貼らず、RailwayのVariablesへ直接入力する。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">5</span>Streamlit用Docker ImageをBuildする</h3>
+      <p>リポジトリrootに<code>Dockerfile</code>を置き、依存関係は既存の<code>uv.lock</code>から固定して導入する。<code>.env</code>やテスト用PDFは<code>.dockerignore</code>でImageへコピーしない。実装したDockerfileはuvで同期後にソースを配置し、非rootユーザーでStreamlitを起動する。</p>
+      <div class="codebox"><pre>FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.8.4 /uv /uvx /bin/
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY src ./src
+COPY app.py ./app.py
+RUN uv sync --frozen --no-dev
+RUN useradd --create-home app && chown -R app:app /app
+USER app
+ENV PATH="/app/.venv/bin:$PATH"
+
+EXPOSE 8501
+CMD ["sh", "-c", "exec streamlit run app.py --server.address=0.0.0.0 --server.port=${PORT:-8501}"]</pre></div>
+      <p><strong>読み方:</strong> 先に<code>--no-install-project</code>でlockに従った外部依存を同期し、ソースを配置してからプロジェクト本体を同期する。これにより<code>src/</code>を必要とするsetuptoolsのBuildと依存レイヤーの再利用を両立する。最後のCMDはRailwayが渡す<code>PORT</code>でStreamlitを<code>0.0.0.0</code>へbindする。</p>
+      <p>同じ階層に<code>.dockerignore</code>を作り、少なくとも次を除外する。</p>
+      <div class="codebox"><pre>.git
+.env
+.env.*
+!.env.example
+.venv
+__pycache__
+.pytest_cache
+tests
+samples</pre></div>
+      <p><code>samples</code>は実行Imageに含めず、画面からユーザーがUploadする。Docker BuildとRailwayのデプロイ後確認へ進む。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">6</span>RailwayにApp Serviceを作る</h3>
+      <ol>
+        <li>RailwayでProjectを作り、<strong>Deploy from GitHub Repo</strong>からリポジトリを選択する。</li>
+        <li>Root Directoryはリポジトリrootのままにする。rootのDockerfileをRailwayがBuildに使用する。</li>
+        <li>Variablesに下表の設定を登録する。値はローカル<code>.env</code>からコピペせず、DB接続文字列だけはSupabase Dashboardから取る。</li>
+        <li>Deploy LogsでImage BuildとStreamlit起動を確認する。</li>
+      </ol>
+      <table><thead><tr><th>Variable</th><th>登録値</th><th>Secretか</th></tr></thead><tbody>
+        <tr><td><code>OPENAI_API_KEY</code></td><td>このアプリ用に分けたOpenAI API key</td><td>はい</td></tr>
+        <tr><td><code>OPENAI_CHAT_MODEL</code></td><td><code>gpt-5-nano</code></td><td>いいえ</td></tr>
+        <tr><td><code>OPENAI_EMBEDDING_MODEL</code></td><td><code>text-embedding-3-small</code></td><td>いいえ</td></tr>
+        <tr><td><code>EMBEDDING_DIMENSIONS</code></td><td><code>1536</code></td><td>いいえ</td></tr>
+        <tr><td><code>DATABASE_URL</code></td><td>Supabase Session PoolerのURI + SSL指定</td><td>はい</td></tr>
+      </tbody></table>
+      <p>RailwayはDockerfile内のCMDを起動設定として使う。Railwayの<code>PORT</code>をCMDが参照するので、固定ポートに決め打ちしない。</p>
+    </article>
+
+    <article class="step">
+      <h3><span class="step-number">7</span>公開Domainを作り、段階的に確認する</h3>
+      <ol>
+        <li>Railway App ServiceのSettings → NetworkingからDomainを生成する。</li>
+        <li>公開URLを開き、Streamlitの画面が表示されることを確認する。</li>
+        <li>サイドバーにSupabaseの既存Document一覧が表示されることを確認する。</li>
+        <li>人工的なサンプルPDFを1つUploadし、Indexingを確認する。</li>
+        <li>質問を1回送り、回答とPDF名・ページ番号・Chunk抜粋を確認する。</li>
+        <li>Railway Deploy Logsに接続エラーやAPIエラーがないことを確認する。</li>
+      </ol>
+      <p>PDF IndexingではEmbedding API、質問ではQuery Embedding APIとGeneration APIが呼ばれる。成功した処理でAPI料金が発生するため、最初は小さな合成PDFと質問1件で確認する。</p>
+    </article>
+  </section>
+
+  <section id="verify">
+    <h2>5. 確認ポイントと失敗したときの見分け方</h2>
+    <table>
+      <thead><tr><th>症状</th><th>主に見る場所</th><th>確認すること</th></tr></thead>
+      <tbody>
+        <tr><td>RailwayでBuild失敗</td><td>Build Logs</td><td>Dockerfileの場所、uv.lockとpyproject.tomlの整合、Python依存のBuildエラー</td></tr>
+        <tr><td>画面が開けない</td><td>Deploy Logs / PORT</td><td>Streamlitが<code>0.0.0.0</code>とRailwayの<code>PORT</code>で待ち受けているか</td></tr>
+        <tr><td>PDF一覧が読めない</td><td>Railway Variables / Deploy Logs</td><td><code>DATABASE_URL</code>、pooler host/port/username、password encoding、SSL、Supabase稼働状態</td></tr>
+        <tr><td>vector型や距離演算子が見つからない</td><td>Supabase SQL Editor</td><td>vector extensionの有効化、<code>extensions</code>schema、<code>SHOW search_path</code></td></tr>
+        <tr><td>一覧は出るが検索結果がない</td><td>Supabase tables / UI</td><td>PDFのIndexing成功、chunks件数、全Document検索であること</td></tr>
+        <tr><td>Retrieval結果はあるが回答生成失敗</td><td>Railway Logs / OpenAI settings</td><td>API key、モデル設定、外部APIエラー。Retrieval failureとGeneration failureを分けて確認</td></tr>
+      </tbody>
+    </table>
+    <div class="callout good">DBへの接続と初期一覧の表示が確認できれば、Railway App → Supabase DBの経路は動作している。PDF Indexingと質問は別々のAPI・処理段階として確認する。</div>
+  </section>
+
+  <section id="cost">
+    <h2>6. 費用の見方（2026-09-29に公式ページを確認）</h2>
+    <table>
+      <thead><tr><th>サービス</th><th>小規模デモでの目安</th><th>制限・注意</th></tr></thead>
+      <tbody>
+        <tr><td>Supabase Free</td><td>$0 / 月</td><td>DB 500MB。7日間非アクティブだとPause。Freeでは自動バックアップ等に制限。</td></tr>
+        <tr><td>Railway Free</td><td>$0プラン。初回Trial後は月$1分のUsageが案内されている</td><td>Trialは30日・$5分のクレジット。FreeのCPU/RAM/Volume制限に収まるか確認。</td></tr>
+        <tr><td>Railway Hobby</td><td>最低$5 / 月、$5分のUsage creditを含む</td><td>使用量が$5を超えれば超過分が加算される。</td></tr>
+        <tr><td>OpenAI API</td><td>利用したTokenに応じて別途課金</td><td>Hosting費用には含まれない。Indexingや質問を行うたびに発生する。</td></tr>
+      </tbody>
+    </table>
+    <p>まずはRailway Freeで小規模に試し、メモリ不足や利用枠が問題になった場合にHobbyへ上げる方法が最安候補。Railwayの課金額はCPU・Memory・Storage・Egressの実使用量で変わる。画面表示のためにDBやアプリを常時使う必要がある期間は、停止条件も考慮する。</p>
+    <p class="small">料金は米ドル表記。税、為替、プラン変更、実使用量、アカウントのTrial適用状況はこの目安に含めていない。契約前に各Dashboardの現在の請求見積もりを確認する。</p>
+  </section>
+
+  <section id="security">
+    <h2>7. 公開前に必ず知っておくこと</h2>
+    <div class="callout risk"><strong>現在のアプリにはログイン・認証機能がない。</strong>Railway Domainを公開すると、URLを知る人がPDFをUploadし、Indexingや質問であなたのOpenAI API keyを使った処理を起動できる。予期しないAPI料金や、登録PDFの閲覧につながる可能性がある。</div>
+    <table>
+      <thead><tr><th>リスク</th><th>このMVPでの対処</th><th>公開前の判断</th></tr></thead>
+      <tbody>
+        <tr><td>第三者によるAPI利用</td><td>専用API Project/Key、OpenAI側の利用通知・制限を設定。長時間の無監視公開を避ける</td><td>認証なしで公開するか、簡易アクセス制御を追加するか</td></tr>
+        <tr><td>PDF・医学情報の取扱い</td><td>人工生成・公開可能な資料だけを使う。患者情報、個人情報、公開許可のないPDFはUploadしない</td><td>デモ用資料が公開可能か確認</td></tr>
+        <tr><td>DBの認証情報漏洩</td><td><code>DATABASE_URL</code>をRailway Variablesだけに保存。HTML、GitHub、ログへ出さない</td><td>接続URIにSupabaseの強いPasswordを使う</td></tr>
+        <tr><td>Free DBの一時停止</td><td>面接前にSupabase ProjectがActiveか確認する</td><td>7日以上放置した後は先に起動状態を確認</td></tr>
+      </tbody>
+    </table>
+    <p>面接デモ目的なら、公開時間を短くし、合成PDFのみを使い、OpenAI利用状況を確認できる状態にする。継続的に公開する場合は、公開前に認証や利用制限を追加するのが望ましい。この判断と認証実装は別作業で、現状コードには未実装。</p>
+  </section>
+
+  <section id="review">
+    <h2>8. Docker化の実装記録と自己レビュー</h2>
+    <div class="callout good"><strong>今回の範囲:</strong> Railwayへ載せるStreamlitコンテナと、ローカルでStreamlit・PostgreSQLをCompose network経由で接続する構成を用意した。RAGの処理、DB schema、Supabase/Railway上の設定は変更していない。</div>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th><th>設計意図</th></tr></thead>
+      <tbody>
+        <tr><td><code>Dockerfile</code></td><td>Python 3.12、uv.lock依存、Streamlit起動をImage化</td><td>uvのfrozen同期で依存を固定し、非rootユーザーとRailwayの<code>PORT</code>を使う</td></tr>
+        <tr><td><code>.dockerignore</code></td><td>Build contextから不要・秘密ファイルを除外</td><td><code>.env</code>、samples、testsをImageへ含めない</td></tr>
+        <tr><td><code>docker-compose.yml</code></td><td>ローカルDBとアプリの起動・接続</td><td>DB healthcheck後にアプリを起動し、DB接続先をサービス名<code>db</code>にする</td></tr>
+      </tbody>
+    </table>
+    <h3>データと設定の流れ</h3>
+    <p>ブラウザ → Streamlitコンテナ → RAG Core → OpenAI API / PostgreSQL。ローカルComposeではDB URLを<code>db</code>サービスへ向け、Railwayでは同じアプリImageへ<code>DATABASE_URL</code>とAPI設定をVariablesから渡す。公開時のSupabase接続URIはソースやImageへ埋め込まない。</p>
+    <h3>実装後の自己レビュー</h3>
+    <p>当初の方針どおり、Retrieval・Generationやschemaを変えずに実行環境だけを追加した。Railway用の起動コマンドは<code>0.0.0.0</code>と環境変数<code>PORT</code>を参照する。Compose内のアプリから<code>localhost</code>でDBへ接続しないよう、サービス名<code>db</code>を使う。ローカルのDB専用起動から、アプリ込みの起動へComposeの使い方が拡張された。</p>
+    <h3>コードの近くに置いたコメント</h3>
+    <p>Dockerfileではベースイメージ、uvによる依存同期、ソース配置、非root実行、RailwayのPORT利用を各命令の直前で説明する。ComposeではDBの永続化・healthcheck、アプリとのサービス名接続、環境変数、ポート公開、起動順を該当設定の近くに記した。.dockerignoreにも、Secret・ローカル環境・テスト資料をBuild contextから除く理由を添えた。</p>
+    <h3>検証状況</h3>
+    <p><code>docker compose up --build -d</code>でアプリImageのBuildとCompose起動に成功した。初回Buildは<code>src/</code>をコピーする前にプロジェクト同期を実行したため失敗した。Build backendが<code>src</code> directoryを要求することを確認し、外部依存を先に同期してからソースとプロジェクトを同期する順に直して解消した。起動後の<code>docker compose ps</code>でapp/dbがrunning、StreamlitへのHTTP確認で<code>200</code>を確認した。pytestおよびSupabase/Railway接続は未確認。</p>
+    <p class="small">次はSupabase schema、Railway Variables、公開Domain、アクセス制御を設定し、クラウド上でPDF IndexingからSource表示まで確認する。</p>
+  </section>
+
+  <section>
+    <h2>9. 理解確認クイズと回答</h2>
+    <ol>
+      <li>
+        <strong>ローカルComposeとRailwayで、アプリの<code>DATABASE_URL</code>はどう変わるか？</strong>
+        <p>ローカルComposeでは、アプリとDBが同じCompose networkにいるため、ホスト名にサービス名<code>db</code>を使う。RailwayではDBが別サービスのSupabaseにあるため、Supabase Dashboardが示すTLS付き接続URLをRailway Variablesの<code>DATABASE_URL</code>に設定する。アプリコードはどちらも環境変数からURLを読むので、接続先だけを環境ごとに差し替えられる。</p>
+      </li>
+      <li>
+        <strong><code>.dockerignore</code>で<code>.env</code>と<code>samples</code>を除外する理由は何か？</strong>
+        <p><code>.env</code>にはAPIキーやDB接続情報が入り得るため、Build contextやDocker Imageへ含めない。<code>samples</code>はテスト・手動確認用PDFであり、実行Imageに梱包する必要がない。秘密情報や意図しない資料の混入を防ぎ、Imageを小さく保つ。必要なSecretはローカルなら環境変数、RailwayならVariablesから実行時に渡す。</p>
+      </li>
+    </ol>
+    <p class="callout good"><strong>理解確認:</strong> 接続先は実行環境ごとに変わるが、RAGコードはURLを環境変数から受け取る。Dockerfileは実行環境を作り、SecretやサンプルPDFはImageへ含めない。</p>
+  </section>
+
+  <section id="review-old">
+    <h2>10. 実装前のデプロイレビュー</h2>
+    <table>
+      <thead><tr><th>観点</th><th>確認結果</th><th>残ること</th></tr></thead>
+      <tbody>
+        <tr><td>既存の責務と整合</td><td class="check">RAG CoreやStreamlit構成を変えず、実行環境と接続先を変える手順になっている</td><td>Railway実環境で確認</td></tr>
+        <tr><td>Supabase接続方式</td><td class="check">Free Direct接続のIPv6制約を避けるSession Poolerを案内</td><td>Railway実環境から接続できるか、実際のURIで検証</td></tr>
+        <tr><td>pgvector</td><td class="check">拡張の有効化、schema、search_path、既存SQL実行を手順化</td><td>Supabase実DBでschemaとcosine searchを確認</td></tr>
+        <tr><td>PORTと公開Domain</td><td class="check">RailwayのPORTをDocker CMDから参照する設計を提示</td><td>RailwayのDeploy Logsと公開URLで確認</td></tr>
+        <tr><td>Secret管理</td><td class="check">ローカル.envをImageへコピーせず、Railway Variablesへ登録</td><td>push前にGitleaks/pre-commitを実行</td></tr>
+        <tr><td>費用・公開リスク</td><td class="check">HostingとOpenAI API費用を分け、認証なしのAPI利用リスクを明示</td><td>公開Domainを作る直前に公開範囲を決める</td></tr>
+        <tr><td>実デプロイ</td><td class="pending">まだ実行していない</td><td>GitHub push、Supabase/Railway設定、公開検証</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><strong>レビュー結論:</strong> ローカルのDocker BuildとCompose起動は確認済み。実際に公開可能かどうかはSupabase DB接続、Railway Variables、公開Domainでの確認を終えるまで未判定。公開前に認証のないWebアプリのアクセス範囲を決める。</div>
+  </section>
+
+  <section>
+    <h2>11. デプロイ後に面接で説明できるようにするポイント</h2>
+    <div class="grid">
+      <article class="card"><h3>なぜアプリだけDockerにしたか</h3><p>RailwayへPython依存と起動方法を再現可能な形で渡すため。DBはSupabaseのマネージドサービスを使うので、自前のDBコンテナやVolumeを運用しない。</p></article>
+      <article class="card"><h3>なぜpgvectorはSupabaseか</h3><p>PostgreSQL互換のマネージドDBでvector拡張を有効化でき、ローカルのPostgreSQL + pgvector設計を大きく変えずに接続できる。</p></article>
+      <article class="card"><h3>DB接続先はどこで変えるか</h3><p>アプリコードへ接続先を書かず、Railwayの<code>DATABASE_URL</code>から取得する。ローカルでは<code>.env</code>、クラウドではRailway Variablesを使う。</p></article>
+      <article class="card"><h3>RAG処理は変わるか</h3><p>PDF → Chunk → Embedding → DB保存、および質問 → Retrieval → Generationの責務はそのまま。変えるのは主に実行場所、接続設定、公開経路。</p></article>
+    </div>
+  </section>
+
+  <section id="sources">
+    <h2>12. 参照した公式資料</h2>
+    <ul>
+      <li><a href="https://docs.railway.com/guides/docker-compose">Railway: Deploy a Docker Compose App to Production</a> — Composeの各ServiceをRailwayへ分ける考え方</li>
+      <li><a href="https://docs.railway.com/builds/dockerfiles">Railway: Dockerfiles</a> — Dockerfile Build</li>
+      <li><a href="https://docs.railway.com/deployments/start-command">Railway: Set a Start Command</a> — Docker Image起動時の環境変数展開とShell</li>
+      <li><a href="https://docs.railway.com/pricing">Railway: Pricing</a> — Free / Hobby、Usage課金</li>
+      <li><a href="https://docs.railway.com/pricing/cost-control">Railway: Cost Control</a> — Usage Limit</li>
+      <li><a href="https://supabase.com/docs/guides/database/extensions/pgvector">Supabase: pgvector</a> — vector拡張の有効化と型</li>
+      <li><a href="https://supabase.com/docs/guides/database/extensions">Supabase: Postgres Extensions</a> — extension schemaの扱い</li>
+      <li><a href="https://supabase.com/docs/guides/database/connecting-to-postgres">Supabase: Connect to Postgres</a> — Direct / Session Pooler、IPv4/IPv6、SSL</li>
+      <li><a href="https://supabase.com/docs/guides/platform/billing-on-supabase">Supabase: Billing</a> — Free Planの容量・一時停止・有料枠</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>調査日: 2026-09-29。料金やDashboardの表示は変わることがあるため、実際に設定する直前に公式ページで再確認する。</p>
+    <p>ローカルのDocker BuildとCompose起動は確認済みだが、Railway + Supabaseへのクラウド公開は未実施。HTML図はMermaid.jsを読み込める環境ではSVGとして描画し、読み込めない場合は直下の静的図を表示する。</p>
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
+    mermaid.run({ querySelector: ".mermaid" }).then(() => document.body.classList.add("mermaid-ready")).catch(() => {});
+  }
+</script>
+</body>
+</html>

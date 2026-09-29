@@ -1,0 +1,19 @@
+# Git履歴やローカル固有設定をイメージ作成用contextへ入れない。
+.git
+# APIキーやDB接続URLを含む可能性がある.envを除外する。
+.env
+.env.*
+# 値を持たない共有用サンプル設定だけはcontextへ含めてもよい。
+!.env.example
+# ローカルPython環境やキャッシュはコンテナ内で再作成する。
+.venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+# テスト資料・学習資料は実行イメージに含めない。
+tests
+samples
+docs
+.agents
+.codex

@@ -1,21 +1,54 @@
+# ローカルで動かすDBとStreamlitアプリを定義するCompose設定。
 services:
   db:
-    # pgvector公式イメージ。MVPではANN indexを作らずexact searchから始める。
+    # PostgreSQL 16にpgvectorを追加した公式イメージ。ローカルDB環境を再現する。
     image: pgvector/pgvector:0.8.6-pg16
+    # 値は.envから読み、未設定ならローカル専用の初期値を使う。
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-medical_rag}
       POSTGRES_USER: ${POSTGRES_USER:-medical_rag}
+      # この初期値を本番や他サービスと共有しない。
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    # ホストの5432番（変更可）をコンテナ内PostgreSQLの5432番へつなぐ。
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
+      # named volumeにDBファイルを置き、コンテナを作り直してもデータを残す。
       - postgres_data:/var/lib/postgresql/data
+      # 初回DB作成時にSQLを自動実行する。:roはコンテナからの書き換えを防ぐ。
       - ./sql:/docker-entrypoint-initdb.d:ro
+    # アプリ起動前にDBが接続を受け付ける状態か確認する。
     healthcheck:
+      # $$でComposeの変数展開を避け、DBコンテナ内の環境変数として渡す。
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  app:
+    # このリポジトリrootのDockerfileからStreamlitのイメージを作る。
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # .envのAPI設定をコンテナへ渡す。空のAPI keyでは外部API操作はできない。
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-5-nano}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      # Compose network内のDBホスト名はlocalhostではなくサービス名のdb。
+      # PasswordにURL記号を使う場合は、接続URL用のpercent-encodingが必要。
+      DATABASE_URL: postgresql://${POSTGRES_USER:-medical_rag}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-medical_rag}
+      # コンテナ内でStreamlitが待ち受けるローカル用ポート。
+      PORT: 8501
+    # ホストからブラウザで開けるよう、host:containerの順でポートを公開する。
+    ports:
+      - "8501:8501"
+    # DBのhealthcheckが成功してからアプリを起動する。
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
+  # Docker管理の永続領域。docker compose downでは残り、down -vで削除される。
   postgres_data:
