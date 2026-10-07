@@ -12,7 +12,9 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。ローカルでは設定を有効にすると、会話と出典をPostgreSQLへ保存できます。RAGの各処理は、理解しながら小さく実装しています。
+現在はText RAGのCoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。Railway + Supabaseへの設定と画面操作は開発者が確認済みです。ローカルでは設定を有効にすると会話と出典をDBに保存できます。次の機能課題はPDF内Figureの検索・表示です。
+
+Figure対応では、画像そのものをAIに解釈させず、PDF上のcaptionや周辺本文を既存のテキスト検索で検索し、その説明に結び付く元画像を表示する予定です。Vision LLM、画像Embedding、Figure検索方式の比較実験はMVPでは行いません。
 
 ## Motivation
 
@@ -80,6 +82,8 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d 
 
 Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html)、パスワードゲートの設計・実装・自己レビューは[アクセスゲートの学習記録](docs/learning/google-login-auth.html)を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
 
+Figure検索MVPの範囲と設計メモは[`追加しよう.md`](追加しよう.md)を参照してください。
+
 Docker Compose上のPythonコードを保存時に反映する仕組みは[Docker開発ループの学習記録](docs/learning/docker-development-loop.html)にまとめています。
 
 手動でPDF Loaderを確認する場合は、サンプルPDFを使います。
@@ -105,7 +109,7 @@ PY
 
 ## Scope and Limitations
 
-MVPではテキストを抽出できるPDFのみを対象とし、スキャン画像PDF、OCR、handwritten documents、病理画像やCT/MRI/X線画像の理解、図表の高度な構造解析、multimodal RAGは対象外とします。
+MVPではテキストを抽出できるPDFを対象とします。スキャン画像PDF、OCR、handwritten documents、画像の見た目に基づく検索、Vision LLMによる画像理解、病理画像やCT/MRI/X線画像の医学的解釈、図表の高度な構造解析は対象外です。埋め込みFigureはcaption・周辺本文を使って検索し、元画像を結果表示する計画です。
 
 LangChainやLlamaIndexは原則として使わず、PDF読み込み、Chunking、Embedding、Vector Search、Prompt構築、Retrieval、Generationを可能な限り自分たちで実装します。
 

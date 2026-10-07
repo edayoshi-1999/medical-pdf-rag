@@ -40,19 +40,30 @@ PDFからテキスト抽出（ページ情報を保持）
 各ChunkをEmbedding
 ↓
 PostgreSQL + pgvectorへ保存
-↓
-ユーザーが質問
-↓
-質問もEmbedding
-↓
-pgvectorで質問と近いChunkを検索
-↓
-Top-kのChunkをContextとしてLLMへ渡す
-↓
-回答生成
-↓
-回答とPDF名・ページ番号などの出典を表示
 ```
+
+加えて、テキストPDFに埋め込まれたFigureを、captionや周辺本文を使って検索できるようにする。画像のピクセル自体を理解・Embeddingするのではなく、既存のテキストEmbeddingで関連するFigureを検索し、元画像を結果として表示する。
+
+```text
+埋め込み画像 + PDF上のcaption / 周辺本文
+↓
+Figure検索用テキスト
+↓
+既存のText Embedding
+↓
+Figure Retrieval
+↓
+元画像 + PDF名 + ページ番号 + caption
+```
+
+質問時は、本文ChunkのRetrievalとFigure Retrievalを分ける。LLMには本文ChunkをContextとして渡し、検索されたFigureは回答とは別の領域に表示する。
+
+```text
+質問 → Query Embedding ─┬→ Chunk検索 → Context → LLM → 回答 + Text Sources
+                        └→ Figure検索 ───────────────→ 関連Figure表示
+```
+
+Vision LLMによる画像解釈、画像Embeddingによる見た目検索、Figure検索方式の比較実験は現MVPでは行わない。Figure検索の基本動作・正解Figureが見つかるかの確認は行う。既存Text Retrievalの評価計画（Hit Rate、MRR、chunk size等）は別の学習目標として維持する。
 
 ## 用語と設計方針
 
@@ -174,18 +185,21 @@ Supabase
 
 Cloudflare Workers/Containersは将来比較する対象とし、MVPの最初のデプロイ先にはしない。Workers PythonはPyodide上で動作し、通常のStreamlit + CPython構成と実行モデルが異なるためである。
 
-## PDFの対象範囲
+## PDFとFigureの対象範囲
 
-MVPでは、PDFビューア上で文章を選択・コピーできるテキストPDFのみ対応する。
+MVPでは、PDFビューア上で文章を選択・コピーできるテキストPDFを対象とする。PDFに埋め込まれた画像はFigureとして抽出し、PDFに実際に記載されたcaptionや同じページの周辺本文を検索用テキストにして検索する。画像は検索結果として表示するが、画像自体をAIに解釈させる機能ではない。
 
 対象外:
 
-- スキャン画像のみのPDF
-- OCR
+- スキャン画像のみのPDF、OCR
 - handwritten documents
-- 病理画像、CT、MRI、X線画像の理解
-- 図表の高度な構造解析
-- multimodal RAG
+- Vision LLMによる画像説明・画像理解
+- 画像の見た目を使うImage Embedding検索
+- 画像からの病理・CT・MRI・X線の医学的解釈
+- Figure内のpanel分割や高度な図表構造解析
+- 画像をLLMに入力するmultimodal generation
+
+caption・周辺本文と画像の対応付けが正しいか、実PDFで確認する。Figure画像の保存先は、Railwayでの再起動・再デプロイ後も参照できる永続性を考慮し、実装前に決定する。
 
 開発初期は動作確認用の人工医学PDFを使ってよい。まずは10〜15ページ程度の資料1つで完成させる。生成AIによる医学知識をGround Truthとして無条件に信頼しない。
 
@@ -225,9 +239,13 @@ documents:
 chunks:
   id, document_id, page_number, chunk_index,
   content, token_count, embedding
+
+figures:
+  id, document_id, page_number, figure_index,
+  image_ref, caption, nearby_text, search_text, embedding
 ```
 
-過剰なDB設計はしない。
+`figures`は実装時に既存schemaと整合させる候補である。画像本体をDBに保存するか、永続的なファイル/object storageへ保存して`image_ref`を持つかを事前に決める。過剰なDB設計はしない。
 
 ## モジュールの責務
 
@@ -267,6 +285,8 @@ StreamlitのMVPに必要な機能:
 - Source表示
 
 SourceにはPDF filename、page number、該当Chunkの一部を表示する。UIデザインよりRAG内部の実装を優先する。
+
+Figureは回答の正式な根拠としてLLMに生成させず、Retrieved Figureを正本として別領域に表示する。表示項目はPDF filename、page number、Figure番号、PDFに記載されたcaptionとする。
 
 ## エラー処理とセキュリティ
 
@@ -341,6 +361,8 @@ Metrics:
 複数のRelevantページがある場合、取得できたRelevant件数を全Relevant件数で割る。
 
 Chunk size、overlap、Top-kを比較し、結果を次のように記録する。
+
+このパラメータ比較は既存のText Retrieval評価に関するもの。Figure検索MVPでは方式間の比較をせず、caption + 周辺本文を使う固定方式の検索結果を評価・失敗分析する。
 
 ```text
 | chunk_size | overlap | Hit@3 | Hit@5 | MRR |
@@ -432,9 +454,10 @@ Chunk size、overlap、Top-kを比較し、結果を次のように記録する�
 ## MVPで実装しないもの
 
 - Authentication / Authorization / 複数ユーザー
-- OCR、scanned PDF、multimodal RAG
-- 病理画像、CT画像認識
-- Conversation memory、Agent
+- OCR、scanned PDF
+- 画像の見た目に基づく検索、Vision LLM、画像入力を含むmultimodal generation
+- 病理画像・CT等の画像自体から医学的判断を行う機能
+- Conversation memory（過去ログを自動でLLM Promptへ渡す機能）、Agent
 - LangChain、LlamaIndex
 - Reranker、BM25、Hybrid Search、Query rewriting
 - HNSW、IVFFlat

@@ -22,27 +22,20 @@
 ```text
 PDF
   ↓
-ページ単位のテキスト抽出（PageText）
+ページ単位のテキスト抽出（PageText） + 埋め込みFigure抽出
   ↓
-token単位の分割（Chunk）
+本文 → token単位の分割（Chunk）
+Figure → caption / 周辺本文を使った検索テキスト
   ↓
-Embedding
+本文Chunk / Figure検索テキストをText Embedding
   ↓
-PostgreSQL + pgvectorへ保存
+PostgreSQL + pgvectorへ保存（Figure本体は永続ストレージ参照）
 
 質問
   ↓
 Query Embedding
-  ↓
-cosine distanceによるVector Search
-  ↓
-Top-k Chunks（Retrieval）
-  ↓
-ContextとしてPromptへ渡す
-  ↓
-LLMによる回答生成（Generation）
-  ↓
-回答 + PDF名 + ページ番号 + Chunk抜粋
+  ├─ cosine distance → Top-k Chunks → Context → LLM → 回答 + Text Sources
+  └─ cosine distance → 関連Figure → 画像 + PDF名 + ページ番号 + caption
 ```
 
 ## 現在の進捗
@@ -53,10 +46,14 @@ LLMによる回答生成（Generation）
 | Day 1 | 完了 | PDFからページ番号付きの`PageText`を作成し、抽出失敗・空ページをテストできる。 |
 | Day 2 | 完了 | `PageText`をページ単位・token単位の`Chunk`へ分割し、chunk size・overlap・metadataを確認できる。 |
 | Day 3 | 完了 | ChunkをEmbeddingし、`vector(1536)`としてPostgreSQL + pgvectorへ保存できる。同一`file_hash`の重複Embeddingも防止できる。 |
-| Day 4 | 実装・検証完了（理解確認待ち） | 質問Embedding、exact cosine distance検索、Top-kのRetrievalを実装・検証済み。責務ごとのディレクトリ整理も完了。 |
-| Day 5 | 実装・Unit Test・自己レビュー完了（理解確認待ち） | RetrievedChunkからContextとPromptを構築し、OpenAI Responses API境界とGenerationを実装。空結果時はAPIを呼ばず固定文を返す。 |
+| Day 4–5 | 実装・テスト・実API確認済み | Text RetrievalとGenerationを分離し、Source付き回答を生成できる。理解確認は必要に応じて再訪する。 |
+| Day 6A | 実装済み | StreamlitからIndexing、質問、回答、Source表示を操作できる。会話状態は現在`session_state`で保持する。 |
+| Day 6B | ローカル向け実装済み | 明示的に有効化すると、会話とSourceをPostgreSQLに保存し、会話一覧から復元できる。 |
+| Railway + Supabase | ユーザー確認済み | 利用者による設定・画面操作で一通り問題がないことを確認済み。今回はクラウドへ再接続して検証していない。容量・バックアップ条件は別途確認が必要。 |
+| Figure検索MVP | 未着手・仕様を今回整理 | Figureのcaption・周辺本文を既存Text Embeddingで検索し、対応画像を別枠表示する。Vision LLM・Image Embedding・方式間比較は行わない。 |
+| Text Retrieval評価 | 未着手 | 評価データ、Hit Rate@k、MRR、Recall@k、失敗分析がまだない。 |
 
-> Day 3完了時点では、ベクトルの作成・保存までが対象です。質問に対するVector Search、Retrieval結果の表示、LLMによるGenerationはまだDay 4以降の対象です。
+次のまとまった作業は、Figure検索MVP、Text Retrieval評価と既存ログ・統合確認の残作業の順を基本とする。
 
 ## Phase 0: プロジェクト準備
 
@@ -177,11 +174,11 @@ LLMによる回答生成（Generation）
 - [x] 回答を表示する
 - [x] filename、page number、Chunk抜粋をSourceとして表示する
 - [x] 現在の会話を`st.session_state`で管理する
-- [x] 会話と出典のDB永続化をDay 6Bで実装する
+- [x] 会話とSourceのDB永続化をDay 6Bで実装する
 - [x] Indexing中・質問中・エラー時の表示を作る
 - [ ] 例外のcauseは、整備したログ基盤へ記録し、画面には安全な概要だけを表示する
 - [x] StreamlitコードにRAGの中核ロジックを混在させない
-- [ ] UIの主要操作を手動確認する
+- [x] UIの主要操作を手動確認する（利用者によるローカル・公開画面の操作確認）
 - [x] 設計HTMLと実装後レビューHTMLへ結果を記録する
 - [ ] 理解確認クイズに回答する
 
@@ -217,9 +214,9 @@ LLMによる回答生成（Generation）
 
 ### Day 7: 統合確認
 
-- [ ] PDF UploadからSource表示までを通して確認する
+- [x] PDF UploadからSource表示までを通して確認する（利用者報告に基づく。今回再検証はしていない）
 - [x] 実PDF + 実OpenAI Embedding / Responses API + 実PostgreSQLをApplication層で通して確認する
-- [ ] アプリを再起動しても過去の会話とSourceが残ることを確認する
+- [x] アプリを再起動しても過去の会話とSourceが残ることを確認する（Dockerとブラウザで確認済み）
 - [ ] Retrieval結果とGeneration結果を個別に確認する
 - [ ] 空PDF、空ページ、重複Uploadを確認する
 - [ ] OpenAI API失敗時を確認する
@@ -234,17 +231,40 @@ LLMによる回答生成（Generation）
 
 学習すること: Python実行環境、コンテナ、クラウド実行環境の責務分離
 
-- [ ] ローカルのuv/venv + Docker PostgreSQL構成でRAG全体が動くことを確認する
+- [x] ローカルのuv/venv + Docker PostgreSQL構成でRAG全体が動くことを確認する（過去の動作確認）
 - [x] Streamlitアプリ用の`Dockerfile`を作成する
 - [x] コンテナ内で`0.0.0.0:$PORT`にStreamlitをbindする
 - [x] Docker ComposeでStreamlit + PostgreSQL + pgvectorを接続する
-- [ ] SupabaseにPostgreSQL + pgvectorを用意してschemaを作成する
-- [ ] Railwayの環境変数へSupabaseの`DATABASE_URL`とAPIキーを設定する
-- [ ] Railwayへデプロイして、PDF登録からSource表示まで確認する
+- [x] SupabaseにPostgreSQL + pgvectorを用意してschemaを作成する（ユーザー確認済み）
+- [x] Railwayの環境変数へSupabaseの`DATABASE_URL`とAPIキーを設定する（ユーザー確認済み）
+- [x] Railwayへデプロイして、PDF登録からSource表示まで確認する（ユーザーから一通り問題なしとの報告。今回再検証はしていない）
 - [ ] Railwayのログ、リソース使用量、Supabaseの容量・バックアップ条件を確認する
-- [ ] Docker化前後でPythonコードの責務が変わっていないことを確認する
+- [x] Docker化前後でPythonコードの責務が変わっていないことを確認する（Docker化時の確認）
 
-## Phase 4: Retrieval評価
+## Phase 4: Figure検索MVP
+
+学習すること: PDF内画像の抽出、caption・周辺本文との関連付け、既存Text EmbeddingによるFigure Retrieval
+
+この機能では画像の見た目をAIに理解させない。検索対象はFigureに結び付いたPDF由来のテキストで、見つかったFigure画像を回答と別に表示する。スキャンPDF/OCR、Vision LLM、Image Embedding、Figure方式間の比較実験は行わない。
+
+### Figure MVPの作業順
+
+- [ ] 実装対象PDFと、埋め込み画像のみを対象にする範囲を決める
+- [ ] 抽出画像の永続保存先を決める（Railwayの一時ファイルに依存しない。Supabase Storage等を候補として検討）
+- [ ] PDFからFigure画像を抽出し、page numberとfigure indexを保持する
+- [ ] PDFに記載されたcaption・周辺本文をFigureへ結び付ける
+- [ ] caption・周辺本文から`search_text`を作り、既存のText Embeddingを使う
+- [ ] DB schemaへFigure metadata、embedding、画像参照を保存する方法を追加する
+- [ ] 同じQuery Embeddingで本文Chunk検索とFigure検索を別々に実行する
+- [ ] 関連Figureを回答とは別のUI領域に、画像・filename・page・caption付きで表示する
+- [ ] 抽出漏れ・caption対応ミス・検索漏れを実PDFで確認する
+- [ ] 固定方式でFigure Hit@k等の基本評価と失敗例の確認を行う（方式間比較はしない）
+- [ ] Unit Test、DB Integration Test、Application通し確認を行う
+- [ ] 設計・実装結果を学習記録HTMLへ記録し、レビュー・理解確認を行う
+
+画像抽出・caption対応の品質が資料形式に依存するため、まず少数の手元PDFで抽出結果を目視確認してから大量Indexingへ進む。
+
+## Phase 5: Text Retrieval評価
 
 ### Day 8〜9: 評価データセット
 
@@ -289,7 +309,7 @@ LLMによる回答生成（Generation）
 - [ ] 失敗理由の仮説を記録する
 - [ ] 必要に応じてChunkingや評価データを見直す
 
-## Phase 5: ドキュメントとポートフォリオ
+## Phase 6: ドキュメントとポートフォリオ
 
 ### Day 13: README
 
@@ -337,8 +357,9 @@ LLMによる回答生成（Generation）
 - [ ] BM25 / Hybrid Search
 - [ ] Query rewriting
 - [ ] OCR
-- [ ] 図表や画像の処理
-- [ ] multimodal RAG
+- [ ] Vision LLMによる画像説明・理解
+- [ ] Image Embeddingによる画像の見た目検索
+- [ ] 画像を入力するmultimodal generation
 - [ ] Next.js + FastAPIへの移行
 
 MVPが完了するまでは、上記を原則として実装しない。
