@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>HerdrによるCodexオーケストレーション</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c2c40;
+      --muted: #4c5e73;
+      --line: #d6e0eb;
+      --paper: #fff;
+      --page: #f2f6fb;
+      --blue: #eaf3ff;
+      --green: #edf8f0;
+      --amber: #fff5df;
+      --red: #fff0ef;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.75 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { width: min(1040px, calc(100% - 32px)); margin: 28px auto 70px; }
+    header, .panel { margin: 18px 0; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 5px 18px #19375a0a; }
+    header { color: white; background: linear-gradient(130deg, #153968, #2868bd); border: 0; }
+    header p { color: #e3efff; }
+    h1, h2, h3 { line-height: 1.38; }
+    h1 { margin: .5rem 0 .8rem; font-size: clamp(1.8rem, 4vw, 2.8rem); }
+    h2 { margin: 0 0 1rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); font-size: 1.5rem; }
+    h3 { margin: 1.4rem 0 .5rem; }
+    p, li { color: var(--muted); }
+    strong { color: var(--ink); }
+    a { color: #155da8; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { padding: .08rem .3rem; border-radius: 4px; background: #edf3f9; color: #153e70; overflow-wrap: anywhere; }
+    pre { overflow: auto; padding: 15px; border-radius: 10px; background: #172337; color: #eef5ff; line-height: 1.55; }
+    pre code { padding: 0; background: none; color: inherit; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+    nav a { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: white; text-decoration: none; font-size: .92rem; }
+    table { width: 100%; margin: 1rem 0; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #edf3f9; color: #243a54; }
+    .tag { display: inline-block; padding: 2px 10px; border: 1px solid #ffffff70; border-radius: 999px; background: #ffffff1c; font-size: .88rem; }
+    .lead { font-size: 1.12rem; }
+    .callout { margin: 15px 0; padding: 13px 16px; border-left: 5px solid #3475bd; border-radius: 8px; background: var(--blue); }
+    .callout.good { border-color: #338653; background: var(--green); }
+    .callout.warn { border-color: #b77800; background: var(--amber); }
+    .callout.stop { border-color: #b6423c; background: var(--red); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: #fbfdff; }
+    .card h3 { margin-top: 0; }
+    .diagram { margin: 18px 0; padding: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fbfdff; }
+    .diagram-title { margin: 0 0 8px; color: #245783; font-weight: 700; }
+    .mermaid { min-width: 700px; text-align: center; }
+    .mermaid svg { max-width: 100%; height: auto; background: #fbfdff; }
+    .mermaid svg text, .mermaid svg tspan { fill: #1c2c40 !important; }
+    .status { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eaf3ff; color: #174a80; font-size: .9rem; font-weight: 700; }
+    .small { font-size: .92rem; }
+    footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media (max-width: 640px) {
+      main { width: calc(100% - 18px); margin: 10px auto 40px; }
+      header, .panel { padding: 17px; }
+      th, td { padding: 8px; font-size: .92rem; }
+      .fallback-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">開発支援ツール / 実装済み</span>
+    <h1>HerdrでCodexを<br>オーケストレーションする</h1>
+    <p class="lead">指揮役Codexを会話の窓口にし、implementerとreviewerをHerdrの別paneで指揮する仕組みです。</p>
+    <p>人は指揮役Codexのpaneで方針や細部を調整します。導入時に実タスクは開始していません。</p>
+  </header>
+
+  <nav aria-label="目次">
+    <a href="#overview">全体像</a>
+    <a href="#flow">処理の流れ</a>
+    <a href="#concepts">用語</a>
+    <a href="#decisions">設計判断</a>
+    <a href="#implementation">実装内容</a>
+    <a href="#verification">検証</a>
+    <a href="#quiz">理解確認</a>
+  </nav>
+
+  <section class="panel" id="overview">
+    <h2>1. 何を作ったか</h2>
+    <p><code>./scripts/herdr-dev "実装タスク"</code> をHerdrの通常shell paneで起動すると、指揮役Codexのpaneを作成してタスクを渡します。指揮役は実装担当とレビュー担当のpaneを作り、最大3回までレビューと修正を指揮します。RAGアプリのデータ処理には入らない、開発用の補助ツールです。</p>
+    <div class="callout good"><strong>今回の環境で確認済み:</strong> Codexのtool実行から <code>HERDR_ENV</code> とpane IDが見え、Herdr CLIの現在pane IDとも一致しました。Codexは <code>--no-daemon</code> に対応しています。</div>
+    <div class="diagram">
+      <p class="diagram-title">図1: Herdr上の担当分担とレビューの戻り先</p>
+      <div class="mermaid">
+flowchart LR
+  Task[人間のタスク] --> Shell[Herdr shell pane]
+  Shell --> Guard{環境変数と現在paneが一致?}
+  Guard -->|不一致| Stop[安全に停止]
+  Guard -->|一致| Launcher[scripts/herdr-dev launcher]
+  Launcher --> CoordPane[指揮役Codex pane]
+  CoordPane --> Coordinator["Codex<br/>--no-daemon<br/>workspace-write"]
+  Human[人間] -. 方針調整・追加指示 .-> Coordinator
+  Coordinator -->|設計 → 人の確認後に実装| Impl["implementer Codex<br/>コード + 学習HTML"]
+  Coordinator -->|review依頼| Reviewer["reviewer Codex<br/>read-only"]
+  Impl -->|実装完了| Reviewer
+  Reviewer --> Report["/tmpのMarkdown report"]
+  Report --> Verdict{Verdict}
+  Verdict -->|PASS| Done[終了: paneは残す]
+  Verdict -->|CHANGES_REQUESTED| Coordinator
+  Verdict -->|blocked / permission / timeout| HumanCheck[人がpaneで判断]
+  Coordinator -->|指摘を確認し修正依頼| Impl
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="flow">
+    <h2>2. 1回の起動で何が起こるか</h2>
+    <ol>
+      <li>Herdr shellでlauncherを実行します。環境変数と現在pane IDを照合し、指揮役Codex用paneを作って初期タスクを渡します。</li>
+      <li>指揮役Codexがタスクを理解し、Herdr CLIでimplementerとreviewerのpane/sessionを用意します。各pane IDはHerdrの応答から読みます。</li>
+      <li>implementerが設計説明を含む学習HTMLを作ります。重要な判断があれば指揮役が人に確認し、回答をimplementerへ伝えてから実装を始めます。</li>
+      <li>implementerはテスト後に <code>$design-pr-review</code> skillでローカル差分を自己レビューし、同じHTMLへ結果を追記します。reviewerも同じskillを明示して使い、差分とHTMLの整合性をread-onlyで確認します。</li>
+      <li>reviewerはread-onlyでpaneに結果を出します。workspace-writeの指揮役Codexがその内容を読み、`/tmp`へ一意なMarkdown reportを保存します。PASSなら結果と学習HTMLの理解確認を案内し、指摘があれば修正依頼を出します。</li>
+      <li>人は指揮役Codexのpaneで、優先順位・対象範囲・実装方針を追加指示できます。permission requestはそのpaneで確認します。</li>
+    </ol>
+    <div class="callout warn"><strong>自動化の境界:</strong> 指揮役Codexは `workspace-write` と `--add-dir /tmp` で起動し、review reportを保存できます。repositoryの実装変更はimplementerに任せる運用ですが、sandboxが指揮役のrepository編集を禁止するわけではありません。Herdr CLI操作でsandbox許可が出た場合は、人が指揮役paneで判断します。blockedやtimeoutの同一prompt再送は行いません。</div>
+  </section>
+
+  <section class="panel" id="concepts">
+    <h2>3. 用語を実装に結びつける</h2>
+    <div class="grid">
+      <article class="card"><h3>Pane</h3><p>Herdr画面内の端末領域です。スクリプトはHerdrの作成応答からIDを受け取って操作します。</p></article>
+      <article class="card"><h3>Codex session</h3><p>pane内で動くCodexの会話です。指揮役・implementer・reviewerをそれぞれ独立したsessionとして起動します。</p></article>
+      <article class="card"><h3><code>--no-daemon</code></h3><p>共有daemonを介さずCodexを動かします。paneごとの <code>HERDR_*</code> 環境情報が混ざる既知問題への回避策です。</p></article>
+      <article class="card"><h3>役割と権限</h3><p>reviewerはread-onlyでrepositoryを確認します。指揮役はworkspace-writeで/tmp reportを保存できますが、repositoryの実装変更はimplementerに任せます。指揮役の権限はsandboxで強制分離されていません。</p></article>
+    </div>
+  </section>
+
+  <section class="panel" id="decisions">
+    <h2>4. 設計判断とトレードオフ</h2>
+    <table>
+      <thead><tr><th>判断</th><th>採用した形</th><th>理由・制約</th></tr></thead>
+      <tbody>
+        <tr><td>どこから起動するか</td><td>Herdr shell paneから手動起動</td><td>Herdrの環境情報を継承し、作業場所をUIで確認できます。</td></tr>
+        <tr><td>指揮役</td><td>launcherが独立paneにworkspace-write Codexを起動し、/tmpを追加</td><td>reportを書けます。repository編集はimplementerに任せる運用ですが、技術的な禁止ではありません。Herdr CLI操作で許可を求められることがあります。</td></tr>
+        <tr><td>学習記録HTML</td><td>implementerが設計時から実装後まで同じ1ファイルを更新</td><td>設計意図・データフロー・実装結果を一貫して記録できます。reviewerがコードとの一致を確認します。</td></tr>
+        <tr><td>実装とレビューの順序</td><td>指揮役Codexが逐次指示、最大3 review rounds</td><td>同じ作業ツリーへの同時編集を避けられます。並列実行より時間はかかります。</td></tr>
+        <tr><td>レビュー結果の保存</td><td>workspace-writeの指揮役Codexがpane出力を/tmpへ保存</td><td>reviewerをread-onlyに保ったまま、reportをMarkdownで残せます。</td></tr>
+        <tr><td>停止時の扱い</td><td>blocked・timeout・不明状態では停止</td><td>承認や再送を自動判断せず、人がpaneを見て次の操作を決めます。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="implementation">
+    <h2>5. 変更したファイル</h2>
+    <table>
+      <thead><tr><th>ファイル</th><th>責務</th></tr></thead>
+      <tbody>
+        <tr><td><code>scripts/herdr-dev</code></td><td>Herdr環境確認、指揮役pane作成、workspace-write Codex起動、初期タスクの引き渡し。</td></tr>
+        <tr><td><code>AGENTS.md</code></td><td>起動方法とno-daemon、reviewer権限、停止条件をproject workflowへ追加。</td></tr>
+        <tr><td><code>tests/test_herdr_dev_script.py</code></td><td>launcherのhelp表示とHerdr環境外での安全停止を保証。</td></tr>
+        <tr><td><code>docs/learning/herdr-orchestration.html</code></td><td>設計、実装後の自己レビュー、検証内容を同じ記録へ保存。</td></tr>
+      </tbody>
+    </table>
+    <h3>起動例</h3>
+    <pre><code>./scripts/herdr-dev "ログイン処理にrefresh token rotationを追加"</code></pre>
+    <p class="small">Herdr pane内か、repository rootからの起動でなければpane作成前に終了します。launcherは指揮役Codexを起動してshellへ戻ります。その後の細かな調整は指揮役paneで行います。指揮役の起動待ちは120秒です。</p>
+  </section>
+
+  <section class="panel" id="verification">
+    <h2>6. 検証と現在の限界</h2>
+    <div class="grid">
+      <article class="card"><span class="status">確認済み</span><p><code>bash -n scripts/herdr-dev</code>、help表示、Herdr環境外での停止、<code>git diff --check</code>。実装変更に合わせてlauncher構文とガードも再確認しました。</p></article>
+      <article class="card"><span class="status">2 passed</span><p><code>python -m pytest tests/test_herdr_dev_script.py</code>。利用方法と環境ガードの振る舞いを確認しました。</p></article>
+      <article class="card"><span class="status">未確認</span><p>launcherから指揮役起動、指揮役から子pane作成、レビュー保存までのend-to-end実行。導入時は実タスクを開始しない指示に従って未実施です。</p></article>
+    </div>
+    <p><code>uv run pytest</code>はuv cache配下のread-only filesystemエラーで起動できなかったため、対象テストは <code>python -m pytest</code> で実行しました。</p>
+    <p>起動時に <code>design: unbound variable</code> が発生したため、指揮役への初期promptを作るheredocの区切りを引用し、<code>$design-pr-review</code>をシェル展開させないよう修正しました。ユーザーのタスク文字列は固定promptの後ろへ別途追加します。修正後は <code>bash -n scripts/herdr-dev</code> と <code>git diff --check</code> を確認し、Herdr paneを起動するend-to-end確認は未実施です。</p>
+    <div class="callout stop"><strong>初回に確認すること:</strong> 指揮役paneが開き、人の追加指示を受け取れること、Herdr CLIの操作が必要な時に権限要求を適切に表示すること、review reportが保存されることを確認してください。</div>
+  </section>
+
+  <section class="panel" id="quiz">
+    <h2>7. 理解確認</h2>
+    <p>次の3点を自分の言葉で説明してみてください。</p>
+    <ol>
+      <li>なぜimplementerとreviewerを同時に走らせず、順番に動かすのですか？</li>
+      <li>reviewerをread-onlyにしたまま、誰がレビューMarkdownを作るのですか？</li>
+      <li>timeoutやblocked状態で、同じpromptを自動再送しない理由は何ですか？</li>
+    </ol>
+    <h3>解説</h3>
+    <ol class="explanations">
+      <li><strong>実装が落ち着いた状態をレビューするためです。</strong>同時に動かすと、reviewerがimplementerの作業途中の差分を読み、未完成の状態を欠陥と判断したり、レビュー中に対象のコードが変わったりします。実装をいったん完了させてからレビューすれば、指摘がどの状態に対するものか明確になり、修正後の再レビューとも比較しやすくなります。</li>
+      <li><strong>レビューMarkdownは指揮役Codexが作ります。</strong>reviewerはrepositoryを変更できないread-onlyのまま、pane上にレビュー結果を出します。指揮役がその出力を読み取り、一意なファイル名で <code>/tmp/herdr-review-…-round-N.md</code> に保存します。つまり、reviewerは内容を作り、指揮役は成果物としてファイルに記録します。</li>
+      <li><strong>promptを再送すると、同じ作業が重複するおそれがあるためです。</strong>timeoutは処理が止まったことを意味せず、実は継続中かもしれません。同じ指示をもう一度送ると、二重編集やpane操作の重複が起きたり、どちらの応答が最新か分からなくなったりします。blockedは権限確認や人の判断を待っている可能性があります。paneの状態を人が確認してから、続行・修正・再依頼を決めます。</li>
+    </ol>
+  </section>
+
+  <footer>この仕組みはRAGアプリのRetrieval / Generationには関与しません。HerdrとCodexを使った開発作業を制御します。</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables: {
+        primaryColor: "#eaf3ff",
+        primaryTextColor: "#1c2c40",
+        primaryBorderColor: "#6f99c7",
+        lineColor: "#456c99",
+        secondaryColor: "#edf8f0",
+        tertiaryColor: "#fff5df",
+        fontFamily: "system-ui, sans-serif"
+      },
+      flowchart: { useMaxWidth: true, htmlLabels: true }
+    });
+    mermaid.run({ querySelector: ".mermaid" });
+  }
+</script>
+</body>
+</html>

@@ -53,3 +53,15 @@
 ```
 
 設計説明と実装後のレビューは、同じ学習記録HTMLに記録する。理解確認クイズへの回答を確認してから、次の学習ステップへ進む。
+
+## Herdrによる開発オーケストレーション
+
+- Herdrを使う場合はHerdrの通常shell paneからrepository rootへ移動し、`./scripts/herdr-dev "実装タスク"`を起動する。
+- このscriptはHerdr環境と現在pane IDを照合した後、独立paneにworkspace-writeの指揮役Codexを起動し、初期タスクを渡すlauncherである。指揮役は`/tmp`へreview reportを保存できる。repositoryの実装編集はimplementerに任せる運用とする。RAGアプリの実行経路には含めない。
+- 指揮役paneで追加指示や設計調整を行う。指揮役はCodexの共有daemonがpane環境を混同する問題を避けるため`--no-daemon`で起動する。
+- 指揮役はHerdr応答からpane IDを取得し、別pane・別sessionのimplementerとreviewerを逐次指揮する。各Codexは`--no-daemon`で起動し、reviewerもread-only sandboxにする。paneを閉じない。
+- 作業単位の学習記録HTMLはimplementerが担当する。実装前に設計説明を作成し、重要な判断の確認が済むまでソースコードを変更しない。実装後は`$design-pr-review` skillでローカル差分を自己レビューし、同じHTMLに結果・自己レビュー・検証・理解確認を追記する。
+- 指揮役は設計HTMLを確認して人に判断を尋ね、回答をimplementerへ伝える。指揮役自身はrepositoryのファイルを変更しない運用とするが、workspace-write sandboxのため技術的には変更可能。reviewerも`$design-pr-review` skillを明示して使い、実装と学習記録の整合性をread-onlyで確認する。
+- 指揮役がreviewerの出力を一意な`/tmp/herdr-review-<id>-round-N.md`へ保存し、review指摘をimplementerへ伝える。最大3 roundsでPASSまたは上限到達時に止める。
+- Herdr CLI操作でCodex sandboxが許可を求めた場合は、人が指揮役paneで確認する。指揮役は`workspace-write`と`--add-dir /tmp`で起動し、review reportを`/tmp`へ保存する。blocked、timeout、状態不明では自動応答や同一promptの再送をしない。
+- 処理の詳細と現在の制約は`docs/learning/herdr-orchestration.html`を参照する。

@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Herdr上にworkspace-writeの指揮役Codexを起動し、初期タスクを渡すlauncher。
+# 子agentの作成・指揮と人間との調整は、起動後に指揮役Codexが担当する。
+set -uo pipefail
+
+使い方() {
+  cat <<'USAGE'
+使い方: ./scripts/herdr-dev "実装タスク"
+
+Herdr shell paneから指揮役Codex用paneを作り、初期タスクを渡します。
+起動後の細かな調整は、Herdr UIで指揮役Codexのpaneを開いて行ってください。
+
+指揮役はrepositoryを参照し、implementerとreviewerのagentを逐次指揮します。
+指揮役はworkspace-writeで起動し、レビューreportを/tmpへ保存できます。
+repositoryの実装変更はimplementerに任せる運用です。Herdr CLI操作で許可を求められた場合は、内容を確認して判断してください。
+USAGE
+}
+
+失敗() {
+  printf 'herdr-dev: %s\n' "$1" >&2
+  exit "${2:-1}"
+}
+
+if [[ "${1-}" == "-h" || "${1-}" == "--help" ]]; then
+  使い方
+  exit 0
+fi
+
+[[ "$#" -eq 1 && -n "$1" ]] || { 使い方 >&2; exit 2; }
+[[ "${HERDR_ENV-}" == "1" ]] || 失敗 'Herdr pane内で実行してください（HERDR_ENV=1 が必要です）。'
+[[ -n "${HERDR_PANE_ID-}" && -n "${HERDR_TAB_ID-}" && -n "${HERDR_WORKSPACE_ID-}" ]] || 失敗 'Herdrのpane/tab/workspace情報が不足しています。'
+command -v herdr >/dev/null 2>&1 || 失敗 'herdr CLIがPATHにありません。'
+command -v codex >/dev/null 2>&1 || 失敗 'codex CLIがPATHにありません。'
+command -v python3 >/dev/null 2>&1 || 失敗 'JSON応答の解析にpython3が必要です。'
+
+# JSON応答からHerdrが返したpane IDを取得する。
+pane_id_from_response() {
+  python3 -c 'import json, sys
+response = json.load(sys.stdin)
+pane_id = response["result"]["pane"]["pane_id"]
+if not isinstance(pane_id, str):
+    raise SystemExit("pane_id is not a string")
+print(pane_id)'
+}
+
+# 呼び出し元の環境値とHerdr自身が返すpane contextを照合する。
+current_response="$(herdr pane current --current 2>&1)" || {
+  printf '%s\n' "$current_response" >&2
+  失敗 'Herdr pane情報を取得できません。Herdr shellから実行してください。'
+}
+current_pane="$(printf '%s' "$current_response" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')" || 失敗 'Herdrの現在pane IDを解析できません。'
+current_tab="$(printf '%s' "$current_response" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["tab_id"])')" || 失敗 'Herdrの現在tab IDを解析できません。'
+current_workspace="$(printf '%s' "$current_response" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["workspace_id"])')" || 失敗 'Herdrの現在workspace IDを解析できません。'
+[[ "$current_pane" == "$HERDR_PANE_ID" ]] || 失敗 'HERDR_PANE_IDとHerdrの現在paneが一致しません。'
+[[ "$current_tab" == "$HERDR_TAB_ID" ]] || 失敗 'HERDR_TAB_IDとHerdrの現在tabが一致しません。'
+[[ "$current_workspace" == "$HERDR_WORKSPACE_ID" ]] || 失敗 'HERDR_WORKSPACE_IDとHerdrの現在workspaceが一致しません。'
+
+workdir="$(pwd -P)"
+git_root="$(git -C "$workdir" rev-parse --show-toplevel 2>/dev/null)" || 失敗 'Git repository内で実行してください。'
+[[ "$workdir" == "$git_root" ]] || 失敗 '安全のためrepository rootから実行してください。'
+
+codex_help="$(codex --help 2>&1)" || 失敗 'codex --helpを実行できません。'
+[[ "$codex_help" == *--no-daemon* ]] || 失敗 'このCodex CLIは--no-daemonに対応していません。pane作成前に停止しました。'
+[[ "$codex_help" == *--sandbox* && "$codex_help" == *--add-dir* ]] || 失敗 'このCodex CLIはsandboxと追加directory指定に対応していません。pane作成前に停止しました。'
+
+session_suffix="$(python3 -c 'import secrets; print(secrets.token_hex(10))')"
+coordinator_name="coord_${session_suffix}"
+
+printf '指揮役Codex paneを作成します（起動元pane: %s）。\n' "$HERDR_PANE_ID"
+pane_response="$(herdr pane split --pane "$HERDR_PANE_ID" --direction right --cwd "$workdir" --no-focus 2>&1)" || {
+  printf '%s\n' "$pane_response" >&2
+  失敗 '指揮役Codex用paneを作成できませんでした。'
+}
+coordinator_pane="$(printf '%s' "$pane_response" | pane_id_from_response)" || 失敗 'Herdr応答から指揮役pane IDを取得できません。作成済みpaneは残しています。'
+
+printf '指揮役Codexを起動します: %s (%s)\n' "$coordinator_name" "$coordinator_pane"
+herdr agent start "$coordinator_name" --kind codex --pane "$coordinator_pane" --timeout 120000 -- \
+  --no-daemon --no-alt-screen --sandbox workspace-write --add-dir /tmp --ask-for-approval on-request || \
+  失敗 '指揮役Codexの起動に失敗しました。paneは残しています。'
+
+initial_prompt="$(cat <<'EOF'
+あなたはこのrepositoryのCodex指揮役です。Herdr CLIを使ってimplementerとreviewerを指揮してください。人間はこの会話paneで、作業中いつでも範囲・優先順位・設計方針を追加指示できます。追加指示を受けたら現在の作業状態を確認してから役割分担へ反映してください。
+
+役割:
+- あなたは調整とレビュー記録を担当し、repository内の実装ファイルと学習記録HTMLの編集はimplementerに任せてください。sandboxはworkspace-writeでありrepositoryも技術的には変更可能なので、役割分担を守ってください。
+- implementerはsource変更に加え、作業単位ごとに学習記録HTMLを1つ作り、その同じHTMLへ設計説明・実装結果・自己レビュー・検証・理解確認を記録します。ローカル自己レビューではCodexの $design-pr-review skillを使います。
+- reviewerはread-onlyで差分を確認し、学習記録と実装内容が一致するかもレビューします。
+
+進め方:
+1. AGENTS.md、PROJECT_GUIDELINES.md、git status/diffを読み、タスクと既存変更を把握する。タスクの範囲と既存未コミット変更を短くこの会話に報告する。
+2. Herdr CLIで別pane・別sessionのimplementerとreviewerを作る。pane IDはHerdrのJSON応答から取得し、推測しない。implementerはCodex --no-daemon、reviewerはCodex --no-daemon --sandbox read-onlyで起動する。
+3. 最初にimplementerへ「調査と設計説明HTMLの作成だけ」を依頼し、ソースコード変更を始めさせない。設計判断に確認事項があればHTMLを確認したうえでこの会話で人に尋ねる。人の回答を受け取るまで実装のpromptを送らない。
+4. 設計が確認された後にimplementerへ実装を依頼する。implementerはテスト後に $design-pr-review skillでローカル変更を自己レビューし、同じHTMLへ実装summary、データフロー、テスト結果、自己レビュー、理解確認を追記する。
+5. implementerのsettled stateを待つ。状態がblocked、unknown、timeoutなら同じpromptを再送せず、人に確認を求める。
+6. 実装完了後、reviewerには $design-pr-review skillを明示して使わせ、git diff、周辺コード、学習記録との整合性をread-onlyで確認させる。reviewerはpaneに結果を出し、その出力から一意な /tmp/herdr-review-<id>-round-N.md をあなたが作成する。/tmpは追加の書き込み可能directoryとして設定済み。Herdr CLI操作でsandbox許可を求められたら人の判断を待つ。Secret、token、PDF本文などはreportや会話へ転載しない。
+7. VERDICT: PASSなら結果と学習HTML内の理解確認を報告する。VERDICT: CHANGES_REQUESTEDなら具体的な指摘をimplementerへ渡し、同じreviewerで再確認する。最大3 review roundsまで。
+8. Herdr agent status/read/waitで実状態を確認する。paneは終了後も閉じない。権限要求や質問に勝手に応答しない。
+
+このプロジェクトは医学PDFを対象にした学習・技術検証用RAGであり、診断・治療判断を行わない。ソースコメントとdocstringは日本語、RetrievalとGenerationを分離し、学習記録HTMLと理解確認を含むAGENTS.mdのworkflowに従う。
+
+最初のタスク:
+EOF
+)"
+initial_prompt+=$'\n'"$1"
+
+if submit_result="$(herdr agent prompt "$coordinator_name" "$initial_prompt" 2>&1)"; then
+  printf '初期タスクを指揮役へ渡しました。作業pane: %s\n' "$coordinator_pane"
+  printf 'Herdr UIでこのpaneを開き、計画を確認して細かな指示を追加してください。\n'
+else
+  printf '%s\n' "$submit_result" >&2
+  失敗 "指揮役への初期prompt送信に失敗しました。pane $coordinator_pane を確認してください。"
+fi
