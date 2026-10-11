@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>医学PDF RAGアプリ 面接前の理解整理</title>
+  <style>
+    :root { color-scheme:light; --ink:#1c2c40; --muted:#4c5e73; --line:#d6e0eb; --paper:#fff; --page:#f2f6fb; --blue:#eaf3ff; --green:#edf8f0; --amber:#fff5df; --red:#fff0ef; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--page); color:var(--ink); font:16px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(1100px,calc(100% - 32px)); margin:28px auto 70px; }
+    header,.panel { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:clamp(18px,3vw,30px); margin:18px 0; box-shadow:0 5px 18px #19375a0a; }
+    header { color:white; background:linear-gradient(130deg,#153968,#2868bd); border:0; }
+    header p { color:#e3efff; }
+    h1,h2,h3 { line-height:1.35; }
+    h1 { font-size:clamp(1.8rem,4vw,2.8rem); margin:.35rem 0 1rem; }
+    h2 { font-size:1.5rem; border-bottom:1px solid var(--line); padding-bottom:.55rem; margin-top:0; }
+    p,li { color:var(--muted); }
+    strong { color:var(--ink); }
+    a { color:#155da8; }
+    code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    code { color:#153e70; background:#edf3f9; border-radius:4px; padding:.08rem .28rem; overflow-wrap:anywhere; }
+    pre { background:#172337; color:#eef5ff; padding:15px; border-radius:10px; overflow:auto; line-height:1.55; }
+    pre code { color:inherit; background:none; padding:0; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+    nav a { text-decoration:none; background:white; border:1px solid var(--line); border-radius:999px; padding:5px 11px; font-size:.92rem; }
+    table { width:100%; border-collapse:collapse; margin:1rem 0; }
+    th,td { text-align:left; vertical-align:top; border:1px solid var(--line); padding:10px 12px; }
+    th { background:#edf3f9; color:#243a54; }
+    .lead { font-size:1.12rem; }
+    .tag { display:inline-block; border:1px solid #ffffff70; background:#ffffff1c; padding:2px 10px; border-radius:999px; font-size:.88rem; }
+    .callout { border-left:5px solid #3475bd; background:var(--blue); padding:13px 16px; margin:15px 0; border-radius:8px; }
+    .good { border-color:#338653; background:var(--green); }
+    .warn { border-color:#b77800; background:var(--amber); }
+    .risk { border-color:#b6423c; background:var(--red); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+    .card { background:#fbfdff; border:1px solid var(--line); border-radius:11px; padding:15px; }
+    .card h3 { margin-top:0; }
+    .diagram { border:1px solid var(--line); border-radius:12px; background:#fbfdff; padding:12px; overflow:auto; }
+    .mermaid { display:none; min-width:720px; text-align:center; }
+    .mermaid-ready .mermaid { display:block; }
+    .mermaid-ready .diagram-fallback { display:none; }
+    /* Mermaidの配色をテーマで固定し、生成SVGの文字色もページ側から補強する。 */
+    .mermaid svg { max-width:100%; background:#fbfdff; }
+    .mermaid svg text,.mermaid svg tspan { fill:#1c2c40 !important; }
+    .diagram-fallback { min-width:650px; display:grid; gap:9px; padding:12px; }
+    .fallback-row { display:grid; grid-template-columns:140px 1fr; gap:12px; align-items:center; }
+    .fallback-label { font-weight:700; color:#245c9e; }
+    .fallback-steps { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+    .fallback-box { background:var(--blue); border:1px solid #86a9d1; border-radius:8px; padding:8px 10px; text-align:center; }
+    .fallback-box.green { background:var(--green); border-color:#7bb28d; }
+    .fallback-arrow { color:#456c99; font-weight:700; }
+    .answer { border:1px solid #bcd4ee; background:#f5f9ff; border-radius:10px; padding:16px; }
+    .answer blockquote { margin:8px 0; border-left:4px solid #3475bd; padding-left:14px; color:#263a52; }
+    .small { font-size:.92rem; }
+    @media(max-width:640px) { main { width:calc(100% - 18px); margin:10px auto 40px; } header,.panel { padding:17px; } th,td { padding:8px; font-size:.92rem; } .fallback-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">面接前の説明・理解整理</span>
+    <h1>医学PDF RAGアプリ<br>何を作り、なぜそう設計したか</h1>
+    <p class="lead">暗記用の台本ではなく、実際のコードの流れをたどり、自分の言葉で説明するためのガイドです。</p>
+    <p>現在の実装と未完了の課題を分けています。評価指標をまだ測っていないのに「検索精度を改善した」と言うなど、実態以上に話さないための確認にも使ってください。</p>
+  </header>
+  <nav aria-label="目次">
+    <a href="#pitch">短い紹介</a><a href="#architecture">全体像</a><a href="#pipeline">データの流れ</a><a href="#concepts">重要概念</a><a href="#design">設計理由</a><a href="#failure">失敗の切り分け</a><a href="#tests">テスト・評価</a><a href="#deployment">デプロイ</a><a href="#limits">限界</a><a href="#practice">面接練習</a>
+  </nav>
+
+  <section class="panel" id="pitch">
+    <h2>1. まず30〜45秒で紹介する</h2>
+    <p>回答例です。丸暗記するのではなく、自分が理解している言葉へ置き換えてください。</p>
+    <div class="answer"><strong>回答例</strong>
+      <blockquote>医学PDFをアップロードして、その資料の内容を質問できる学習用RAGアプリを個人開発しました。PDFをページ単位でテキスト抽出し、token単位でChunkに分割してEmbeddingし、PostgreSQLとpgvectorに保存します。質問も同じEmbeddingモデルでベクトル化し、cosine distanceによるexact searchで関連Chunkを取得します。そのChunkを根拠としてLLMに回答を作らせ、回答とは別にPDF名・ページ・抜粋をSourceとして表示します。検索と回答生成を分け、どの段階で失敗したか確認できる構成です。Streamlitの画面をRailwayへデプロイし、DBはSupabaseのPostgreSQLを使っています。体系的な検索精度評価はこれからで、現状の限界も整理しています。</blockquote>
+    </div>
+    <h3>説明の全体像</h3>
+    <p>面接では「何を作ったか」から始め、データの流れ、設計上の工夫、現在の限界の順に話すと、実装と判断をつなげて説明できます。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  PDF[質問対象の医学PDF]
+  Index[PDF登録<br/>抽出・Chunk・Embedding]
+  Store[(PostgreSQL<br/>pgvector)]
+  Question[ユーザーの質問]
+  Retrieve[質問Embedding<br/>cosine exact search]
+  Generate[検索Chunkを根拠に<br/>回答を生成]
+  Sources[PDF名・ページ・抜粋を<br/>回答と分けて表示]
+  Design[検索と回答生成を分離<br/>失敗箇所を切り分け]
+  Limits[検索品質の数値評価は未実施]
+  PDF --> Index --> Store
+  Question --> Retrieve
+  Store --> Retrieve --> Generate --> Sources
+  Generate -. 設計上の理由 .-> Design
+  Sources --> Limits
+      </pre>
+      <div class="diagram-fallback" aria-label="面接で説明するアプリの全体像">
+        <div class="fallback-row"><div class="fallback-label">目的</div><div class="fallback-steps"><span class="fallback-box">医学PDFを質問できる学習用アプリ</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">登録</div><div class="fallback-steps"><span class="fallback-box">PDF抽出</span><span class="fallback-arrow">→</span><span class="fallback-box">Chunk・Embedding</span><span class="fallback-arrow">→</span><span class="fallback-box green">PostgreSQL + pgvector</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">質問・回答</div><div class="fallback-steps"><span class="fallback-box">質問Embedding</span><span class="fallback-arrow">→</span><span class="fallback-box">cosine exact search</span><span class="fallback-arrow">→</span><span class="fallback-box">根拠Chunkから回答</span><span class="fallback-arrow">→</span><span class="fallback-box green">回答とSourceを分けて表示</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">設計と限界</div><div class="fallback-steps"><span class="fallback-box">検索と生成を分離し失敗を切り分け</span><span class="fallback-arrow">・</span><span class="fallback-box">検索品質の数値評価は未実施</span></div></div>
+      </div>
+    </div>
+    <div class="callout warn"><strong>正確に伝える:</strong> 一連の動作確認と、Hit Rate@kやMRRで検索性能を評価したことは別です。検索指標の実装・評価データセット作成は未完了です。</div>
+  </section>
+
+  <section class="panel" id="architecture">
+    <h2>2. アプリ全体は何でできているか</h2>
+    <p>この図は<strong>処理の役割とデータのつながり</strong>を示します。上段でPDFを事前処理してDBへ保存し、質問時には同じDBから検索して回答を作ります。実線矢印は本文・ベクトルなどのデータ、点線はアクセス条件またはSource情報です。順番の細部は次の時系列図で確認します。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TB
+  subgraph Ingest[1. Indexing：PDF登録時]
+    direction LR
+    Upload[PDF Upload] --> Extract[ページ別テキスト抽出]
+    Extract --> Split[Token Chunking]
+    Split --> Embed[Chunk Embedding]
+  end
+  Embed -->|本文とベクトルを保存| DB[(PostgreSQL<br/>pgvector)]
+  subgraph AskFlow[2. Retrieval：質問時の検索]
+    direction LR
+    Question[ユーザーの質問] --> QueryVector[質問Embedding]
+    QueryVector --> Search[cosine distance<br/>exact search]
+    Search --> Retrieved[Top-k RetrievedChunk]
+  end
+  DB -->|保存済みChunkを距離順に参照| Search
+  subgraph AnswerFlow[3. Generation：回答を作る]
+    direction LR
+    Context[質問 + 検索Context] --> LLM[Responses API]
+    LLM --> Answer[回答文]
+    Retrieved -. Source metadata .-> Sources[PDF名・ページ・抜粋]
+  end
+  Retrieved --> Context
+  Answer --> Display[Streamlitが回答とSourceを表示]
+  Sources --> Display
+  Gate[共通パスワードゲート] -. 通過後に画面利用 .-> Upload
+  Gate -. 通過後に画面利用 .-> Question
+      </pre>
+      <div class="diagram-fallback" aria-label="RAGアプリ全体のデータフロー">
+        <div class="fallback-row"><div class="fallback-label">1. Indexing</div><div class="fallback-steps"><span class="fallback-box">PDF Upload</span><span class="fallback-arrow">→</span><span class="fallback-box">ページ別テキスト</span><span class="fallback-arrow">→</span><span class="fallback-box">Chunk</span><span class="fallback-arrow">→</span><span class="fallback-box">Embedding</span><span class="fallback-arrow">→</span><span class="fallback-box green">PostgreSQL + pgvector</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">Query・検索</div><div class="fallback-steps"><span class="fallback-box">質問</span><span class="fallback-arrow">→</span><span class="fallback-box">質問Embedding</span><span class="fallback-arrow">→</span><span class="fallback-box green">Vector Search</span><span class="fallback-arrow">→</span><span class="fallback-box">Top-k Chunks</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">3. Generation</div><div class="fallback-steps"><span class="fallback-box">質問 + 検索Chunk</span><span class="fallback-arrow">→</span><span class="fallback-box">Prompt</span><span class="fallback-arrow">→</span><span class="fallback-box">LLM</span><span class="fallback-arrow">→</span><span class="fallback-box green">回答 + Source</span></div></div>
+      </div>
+    </div>
+    <table><thead><tr><th>領域</th><th>主なファイル</th><th>担当</th><th>担当しないこと</th></tr></thead><tbody>
+      <tr><td>画面</td><td><code>app.py</code>、<code>ui/</code></td><td>入力・操作・状態・表示</td><td>EmbeddingやSQLの詳細</td></tr>
+      <tr><td>処理</td><td><code>processing/</code></td><td>PDF抽出、Chunking</td><td>DB接続、回答生成</td></tr>
+      <tr><td>外部連携</td><td><code>external/</code></td><td>OpenAI Embedding / Responses API</td><td>画面、検索の業務判断</td></tr>
+      <tr><td>保存</td><td><code>storage/vector_store.py</code></td><td>Document・ChunkのSQL保存、距離検索</td><td>質問Embedding、回答生成</td></tr>
+      <tr><td>Application</td><td><code>application/</code></td><td>処理を順序づけ、各機能を組み立てる</td><td>Streamlit Widget描画</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="panel" id="pipeline">
+    <h2>3. データはどう流れるか</h2>
+    <h3>3.1 Indexing：PDFを検索できる状態にする</h3>
+    <p>Indexingは質問のたびに行う処理ではありません。PDF登録時にChunkをEmbeddingしてDBへ準備します。この図では外部境界（DB/API）と、処理の順番が見えることを優先し、PDF抽出・分割はApplication内の処理としてまとめています。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  actor User as 利用者
+  participant UI as Streamlit UI
+  participant App as application/indexing.py
+  participant API as OpenAI Embeddings API
+  participant DB as PostgreSQL + pgvector
+  User->>UI: PDFをアップロードしIndexing
+  UI->>App: filenameとPDF bytes
+  App->>App: SHA-256 hashを計算
+  App->>DB: hashで登録済みか確認
+  alt 登録済み
+    DB-->>App: 既存document_id
+    App-->>UI: 既存Documentを再利用（API呼び出しなし）
+  else 新しいPDF
+    App->>App: 一時ファイルを作成してPDFを読む
+    App->>App: PageText（ページ番号付き）へ抽出
+    App->>App: ページ内をtoken Chunkに分割
+    App->>API: Chunk本文をまとめてEmbedding
+    API-->>App: index付きベクトル
+    App->>DB: DocumentとChunkをtransactionで保存
+    DB-->>UI: document_idと登録件数
+  end
+      </pre>
+      <div class="diagram-fallback" aria-label="PDF登録時の順序">
+        <div class="fallback-row"><div class="fallback-label">重複確認</div><div class="fallback-steps"><span class="fallback-box">PDF bytes</span><span class="fallback-arrow">→</span><span class="fallback-box">SHA-256</span><span class="fallback-arrow">→</span><span class="fallback-box green">既存hashなら再利用</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">新規PDFの変換</div><div class="fallback-steps"><span class="fallback-box">PageText</span><span class="fallback-arrow">→</span><span class="fallback-box">ページ内Chunk</span><span class="fallback-arrow">→</span><span class="fallback-box">Embedding API</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">DBへ保存</div><div class="fallback-steps"><span class="fallback-box">Document + Chunk + vector</span><span class="fallback-arrow">→</span><span class="fallback-box green">transactionで一括保存</span></div></div>
+      </div>
+    </div>
+    <h3>3.2 Retrieval：質問に関連するChunkを探す</h3>
+    <p>Retrievalのゴールは文章の回答ではなく、距離順の<code>RetrievedChunk</code>一覧です。まず質問がEmbedding APIへ渡り、できたベクトルでpgvectorを検索します。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  participant UI as ui/chat.py
+  participant Ret as application/retrieval.py
+  participant Emb as OpenAI Embeddings API
+  participant DB as PostgreSQL + pgvector
+  UI->>Ret: question
+  Ret->>Emb: 質問をEmbedding
+  Emb-->>Ret: query vector
+  Ret->>DB: query vectorで距離検索
+  DB-->>Ret: 距離順RetrievedChunk
+  Ret-->>UI: Top-k一覧（回答文ではない）
+      </pre>
+      <div class="diagram-fallback" aria-label="質問から回答までの順序">
+        <div class="fallback-row"><div class="fallback-label">Retrievalの流れ</div><div class="fallback-steps"><span class="fallback-box">question</span><span class="fallback-arrow">→</span><span class="fallback-box">Query Embedding</span><span class="fallback-arrow">→</span><span class="fallback-box green">pgvector検索</span><span class="fallback-arrow">→</span><span class="fallback-box">Top-k RetrievedChunk</span></div></div>
+      </div>
+    </div>
+    <h3>3.3 Generation：検索結果を根拠に回答を作る</h3>
+    <p>Generationへ渡すのは質問とRetrievedChunkです。LLMの文章と、検索で取得した出典情報は別々に返し、Source表示をLLMの自己申告だけに任せません。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  participant UI as ui/chat.py
+  participant Gen as application/generation.py
+  participant Prompt as application/prompting.py
+  participant LLM as OpenAI Responses API
+  UI->>Gen: question + RetrievedChunk
+  alt 検索Chunkが0件
+    Gen-->>UI: 固定文を返す（APIを呼ばない）
+  else Chunkがある
+    Gen->>Prompt: 質問と根拠Chunk
+    Prompt-->>Gen: instructions + input
+    Gen->>LLM: Responses API request
+    LLM-->>Gen: answer text
+    Gen-->>UI: AnswerResult（answerとSourceを分離）
+  end
+  UI->>UI: RetrievedChunkからSourceを表示
+      </pre>
+      <div class="diagram-fallback" aria-label="回答生成の処理順">
+        <div class="fallback-row"><div class="fallback-label">0件なら</div><div class="fallback-steps"><span class="fallback-box">空のRetrievedChunk</span><span class="fallback-arrow">→</span><span class="fallback-box green">固定文。LLM APIなし</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">Chunkありなら</div><div class="fallback-steps"><span class="fallback-box">質問 + 根拠Chunk</span><span class="fallback-arrow">→</span><span class="fallback-box">Prompt</span><span class="fallback-arrow">→</span><span class="fallback-box">LLM</span><span class="fallback-arrow">→</span><span class="fallback-box green">回答</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">出典表示</div><div class="fallback-steps"><span class="fallback-box">RetrievedChunk metadata</span><span class="fallback-arrow">→</span><span class="fallback-box green">filename・page・抜粋を別表示</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="concepts">
+    <h2>4. 面接で聞かれやすい概念をコードと結び付ける</h2>
+    <div class="grid">
+      <article class="card"><h3>Chunk</h3><p>PDFを検索しやすい小さな文章へ分けた単位。現状はページをまたがず、<code>tiktoken</code>でtoken分割します。初期値はsize 600、overlap 100です。</p><p>例：Chunk 1がtoken 1〜600なら、次は約501〜1100です。100 tokenを共有して境界の文脈切れを和らげます。</p><p><strong>理由:</strong> PDF全体を1つにすると、知りたい箇所を局所的に取り出しにくくなります。</p></article>
+      <article class="card"><h3>Embedding</h3><p>文章を意味的な数値ベクトルへ変換する処理。Chunkと質問を同じモデル（<code>text-embedding-3-small</code>）で変換し、距離検索できる形にします。</p><p><strong>Embeddingは回答文を作りません。</strong>回答生成は別のChatモデルの役割です。</p></article>
+      <article class="card"><h3>次元</h3><p>ベクトル内の数値の個数。設定は1536で、APIへの指定に加え返却値の長さも検証し、DBの<code>vector(1536)</code>と揃えます。</p></article>
+      <article class="card"><h3>Cosine distance</h3><p>Query VectorとChunk Vectorの意味的な向きの近さを距離で表す方法。SQLの<code>&lt;=&gt;</code>はpgvectorのcosine distance演算子です。</p><p><strong>距離が小さいほど近い。</strong>正しさの確率や確信度ではありません。</p></article>
+      <article class="card"><h3>Top-k</h3><p>距離が小さい順に選ぶ上位k件。画面から<code>top_k=5</code>を渡しています。kを増やすと根拠候補が増える一方、無関係な文章が混ざる可能性もあります。</p></article>
+      <article class="card"><h3>Context</h3><p>検索Chunkを質問と一緒にLLMへ渡す資料部分。<code>[S1]</code>等の識別子、filename、page、本文を含めます。</p><p>指示で誤りを抑えますが、Promptで誤答を完全には防げません。</p></article>
+      <article class="card"><h3>Retrieval</h3><p>質問に関連するChunkを取得する段階。<code>application/retrieval.py</code>が質問EmbeddingとDB検索をつなぎ、<code>RetrievedChunk</code>一覧を返します。回答は作りません。</p></article>
+      <article class="card"><h3>Generation</h3><p>質問とRetrieval結果からPromptを作り、LLMで回答する段階。<code>application/generation.py</code>が担当。検索結果0件ならLLMを呼ばず固定文を返します。</p></article>
+    </div>
+    <h3>ベクトル上の近さ（概念図）</h3>
+    <p>実際のベクトルは1536次元です。ここは高次元空間を2次元に単純化した説明で、実座標ではありません。近さは意味的関連の手掛かりであり、医学的正しさの保証ではありません。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  subgraph Far[意味が遠い候補・distance大]
+    Q1[Query] --- U[無関係Chunk]
+  end
+  subgraph Near[意味が近い候補・distance小]
+    Q2[Query] --- R[関連Chunk]
+  end
+      </pre>
+      <div class="diagram-fallback" aria-label="ベクトル距離の概念図">
+        <div class="fallback-row"><div class="fallback-label">距離が大きい</div><div class="fallback-steps"><span class="fallback-box">Query</span><span class="fallback-arrow">────────</span><span class="fallback-box">無関係Chunk</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">距離が小さい</div><div class="fallback-steps"><span class="fallback-box green">Query</span><span class="fallback-arrow">──</span><span class="fallback-box green">関連Chunk</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="design">
+    <h2>5. なぜこの設計にしたか</h2>
+    <table><thead><tr><th>判断</th><th>採用理由</th><th>トレードオフ</th></tr></thead><tbody>
+      <tr><td>PDFページ番号を保持</td><td>Sourceから原文を確認できる</td><td>ページをまたぐChunkはMVPで扱わない</td></tr>
+      <tr><td>Token Chunk + overlap</td><td>モデルの入力単位に合わせ、境界の文脈欠落を軽減</td><td>重複Chunk分、保存量とEmbedding利用量が増える</td></tr>
+      <tr><td>PostgreSQL + pgvector</td><td>本文・metadata・vectorを同じDBに置き、SQLと一緒に扱える</td><td>専用Vector DBは使わず、規模が大きくなれば再検討</td></tr>
+      <tr><td>exact search、ANNなし</td><td>小規模で正確に距離順を確認し、近似Indexの調整を避ける</td><td>データ増加で遅くなる可能性があり、必要ならHNSW等を評価</td></tr>
+      <tr><td>Retrieval / Generation分離</td><td>検索failureと回答failureを区別しやすい</td><td>処理は複数関数に分かれるが、各段階を個別テスト可能</td></tr>
+      <tr><td>RetrievedChunkをSourceの正本にする</td><td>出典をLLMの誤記や架空引用に依存させない</td><td>回答中の[S1]は補助。正式表示は別フィールドから行う</td></tr>
+      <tr><td>必要な責務だけ分割</td><td>UI、API、DB、処理、applicationの流れが追いやすい</td><td>Factoryや抽象層を目的なく増やさない</td></tr>
+      <tr><td>ローカルComposeのコードmount</td><td>Python保存時に反映し、ソース変更のたびの再buildを避ける</td><td>本番RailwayはDockerfileに含まれるコードを実行</td></tr>
+    </tbody></table>
+    <div class="callout good"><strong>重複Upload対策:</strong> PDF bytesのSHA-256 hashでEmbedding前に既存Documentを確認し、同じPDFの再Embeddingと無駄なAPI利用を避けます。</div>
+    <div class="callout warn"><strong>Transactionの範囲:</strong> DB内のDocument・Chunkはまとめてrollbackできますが、既に呼んだOpenAI APIやその料金はrollbackできません。だから重複確認をAPIより先にします。</div>
+  </section>
+
+  <section class="panel" id="failure">
+    <h2>6. 回答がおかしいとき、どこを見るか</h2>
+    <table><thead><tr><th>状態</th><th>失敗段階</th><th>確認するもの</th></tr></thead><tbody>
+      <tr><td>正解ChunkがTop-kにない</td><td><strong>Retrieval failure</strong></td><td>質問、query embedding、距離順、top-k、対象ページ、Chunk境界</td></tr>
+      <tr><td>正解Chunkはあるが回答が誤り・不十分</td><td><strong>Generation failure</strong></td><td>Prompt Context、指示、LLM出力、Source番号</td></tr>
+      <tr><td>本文なし、またはDB error</td><td>Indexing / DB</td><td>抽出結果、Document hash、Chunk件数、次元、DB接続</td></tr>
+    </tbody></table>
+    <p>正しい情報をLLMが一般知識で答えても、正解根拠がTop-kにないならRAGの検索成功とは言えません。先にRetrievedChunkを見て、その後に回答文を調べます。</p>
+  </section>
+
+  <section class="panel" id="tests">
+    <h2>7. テストと評価はどう違うか</h2>
+    <table><thead><tr><th>種類</th><th>確認対象</th><th>このプロジェクトの例</th><th>留意点</th></tr></thead><tbody>
+      <tr><td>Unit Test</td><td>個別関数の入出力と分岐</td><td>Chunk境界、Embedding index対応、Prompt、Top-k引数。API境界はfake/mock</td><td>実pgvectorやLLMの品質は証明しない</td></tr>
+      <tr><td>DB Integration</td><td>実PostgreSQL + pgvectorのSQL</td><td>実ベクトルを登録し、cosine distanceの順を確認</td><td>アプリ全体や医学的正しさの評価とは別</td></tr>
+      <tr><td>実RAG統合確認</td><td>実PDF・OpenAI・DBの接続</td><td>Application層のIndexing → Retrieval → GenerationとSource metadata</td><td>API料金・DB書き込みがあり明示実行</td></tr>
+      <tr><td>検索品質評価</td><td>正解ページが何位に出るか</td><td>Relevant page付き質問でHit Rate@k / MRR / Recall@kを算出予定</td><td>評価セット・指標測定は未完了</td></tr>
+    </tbody></table>
+    <div class="grid">
+      <article class="card"><h3>Hit@k / Hit Rate@k</h3><p>1質問のTop-kに正解ページが1つでもあるかがHit@k。その成功割合を全質問で平均します。</p></article>
+      <article class="card"><h3>MRR</h3><p>最初の正解の順位をrとして<code>1/r</code>を計算し、質問全体で平均。正解が上位ほど大きい値です。</p></article>
+      <article class="card"><h3>Recall@k</h3><p>取得できたRelevant page数 ÷ Relevant page総数。関連ページが複数あるとき、どれだけ拾えたかを見ます。</p></article>
+    </div>
+    <p>自然な回答を出せるかと、検索が正解ページを取れるかは別の評価です。次の課題は評価質問を作り、chunk size・overlap・top-kを変えて数値と失敗例を比較することです。</p>
+  </section>
+
+  <section class="panel" id="deployment">
+    <h2>8. ローカルからWeb公開まで</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  Dev[開発者PC]
+  subgraph Local[ローカル Docker Compose]
+    Source[ホストのapp.py / src]
+    AppLocal[Streamlitコンテナ]
+    DBLocal[PostgreSQL + pgvectorコンテナ]
+    Source -->|読み取り専用bind mount| AppLocal
+    AppLocal --> DBLocal
+  end
+  Repo[GitHub repository]
+  subgraph Cloud[公開環境]
+    Railway[Railway<br/>Dockerfileから起動]
+    Supabase[Supabase<br/>managed PostgreSQL + pgvector]
+    Railway -->|DATABASE_URL + TLS| Supabase
+  end
+  Dev --> Repo --> Railway
+      </pre>
+      <div class="diagram-fallback" aria-label="開発環境と本番環境の比較">
+        <div class="fallback-row"><div class="fallback-label">ローカル</div><div class="fallback-steps"><span class="fallback-box">ホストPythonコード</span><span class="fallback-arrow">→ bind mount</span><span class="fallback-box">Docker Streamlit</span><span class="fallback-arrow">→</span><span class="fallback-box green">Docker PostgreSQL + pgvector</span></div></div>
+        <div class="fallback-row"><div class="fallback-label">公開環境</div><div class="fallback-steps"><span class="fallback-box">GitHub</span><span class="fallback-arrow">→ build</span><span class="fallback-box green">Railway Streamlit</span><span class="fallback-arrow">→ TLS</span><span class="fallback-box green">Supabase PostgreSQL + pgvector</span></div></div>
+      </div>
+    </div>
+    <ul>
+      <li><strong>Docker:</strong> アプリと依存環境をイメージ化して実行環境を揃える。</li>
+      <li><strong>Railway:</strong> StreamlitアプリをDockerfileから実行する。</li>
+      <li><strong>Supabase:</strong> PostgreSQLをマネージドDBとして使い、pgvectorとschemaを用意する。</li>
+      <li><strong>Secret:</strong> API key、DATABASE_URL、APP_ACCESS_PASSWORDは環境設定で保管する。</li>
+    </ul>
+    <div class="callout warn"><strong>違い:</strong> Composeのbind mountとrunOnSaveはローカル開発向けです。本番RailwayはDockerイメージ内のコードを実行し、Supabaseへ接続します。</div>
+  </section>
+
+  <section class="panel" id="limits">
+    <h2>9. できていること・限界・次の課題</h2>
+    <table><thead><tr><th>状態</th><th>内容</th><th>正確な伝え方</th></tr></thead><tbody>
+      <tr><td>実装済み</td><td>PDF抽出・ページ保持、token Chunking、Embedding、DB保存、cosine検索、Prompt/Generation、Streamlit UI、Source表示</td><td>担当モジュールと設計理由まで説明する</td></tr>
+      <tr><td>動作確認</td><td>実PDF・OpenAI・DBのApplication接続。利用者によるRailway / Supabaseの手動確認</td><td>「一連の動作を確認した」。体系的な品質評価とは区別</td></tr>
+      <tr><td>未完了</td><td>評価質問、Hit Rate@k / MRR / Recall@k、設定比較、Failure analysis</td><td>未実施と言い、評価の進め方を話す</td></tr>
+      <tr><td>MVPの制約</td><td>選択可能なテキストPDFのみ。OCR・画像解析なし。全Document検索。会話はsession内のみ</td><td>対象範囲を絞った理由とユーザー影響を説明</td></tr>
+      <tr><td>認証の制約</td><td>共通パスワードは短期デモ用。個人識別・ユーザー別権限・十分な試行制限なし</td><td>長期公開に十分な認証ではない</td></tr>
+      <tr><td>医療用途の制約</td><td>学習・技術検証用で、診断・治療判断や実臨床を目的としない</td><td>医学的正確性を保証しない。資料と評価が重要</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="panel" id="practice">
+    <h2>10. 面接練習：自分の言葉で答える</h2>
+    <p>先に回答を隠し、口頭で説明してみてください。詰まったら上の図や実際のコードへ戻ります。</p>
+    <ol>
+      <li>PDFをUploadして回答が表示されるまで、データはどう流れますか？</li>
+      <li>Embeddingは何を入力し、何を出力しますか？回答生成とどう違いますか？</li>
+      <li>Chunkingでtoken数とoverlapを使う理由は何ですか？欠点はありますか？</li>
+      <li><code>embedding &lt;=&gt; query_embedding ORDER BY ... LIMIT 5</code>は何をしていますか？distanceはどう読みますか？</li>
+      <li>正解Chunkの有無によって、Retrieval failureとGeneration failureをどう区別しますか？</li>
+      <li>正式なSourceをLLMの回答テキストではなくRetrievedChunkから表示するのはなぜですか？</li>
+      <li>Unit Testと実APIを使うIntegration Testを分けるのはなぜですか？</li>
+      <li>検索性能で今分かること、まだ分からないことは何ですか？</li>
+    </ol>
+    <details><summary><strong>回答の要点を開く</strong></summary>
+      <ol>
+        <li>PDF bytes → hash確認 → PageText → Chunk → Embedding → DB保存。質問時はQuery Embedding → pgvector検索 → RetrievedChunk → Prompt → LLM → 回答とSource表示。</li>
+        <li>Embeddingは文章を検索用ベクトルへ変換する。Generationは質問とContextから自然言語回答を作る。</li>
+        <li>token数でモデル入力の大きさを扱い、overlapで境界の文脈欠落を緩和。重複により保存量やEmbedding利用量は増える。</li>
+        <li>質問ベクトルとのcosine distanceを計算し、小さい順に最大5件取得。distanceは確率や医学的正しさではない。</li>
+        <li>正解Chunkが検索結果にないならRetrieval failure。正解Chunkがあるのに回答が誤ればGeneration failure。</li>
+        <li>Source metadataは検索結果から保持され、LLMの誤記や架空引用に依存しない。</li>
+        <li>Unit Testを高速・決定的に保つため。実API testはネットワーク・資格情報・費用・外部状態があるので明示実行する。</li>
+        <li>パイプラインの動作は確認したが、Relevant page付き評価セットによるHit Rate@k / MRR / Recall@kは未測定。最適設定や検索品質を断定できない。</li>
+      </ol>
+    </details>
+    <h3>最後にコードなしで説明する</h3>
+    <pre><code>PDFをページごとに抽出し、ページをまたがないtoken単位のChunkへ分割します。
+各ChunkをEmbeddingしてPostgreSQL + pgvectorへ保存します。
+質問も同じEmbeddingモデルでベクトル化し、cosine distanceでTop-kを検索します。
+Retrieval結果と質問をGenerationへ渡して回答を作り、SourceはDB検索結果から別に表示します。
+検索と生成を分けて失敗を切り分けます。数値による検索品質評価はこれからです。</code></pre>
+    <div class="callout good"><strong>面接での姿勢:</strong> 未実装を隠さず、次に何をどう測るか説明することも設計理解の一部です。</div>
+  </section>
+
+  <section class="panel">
+    <h2>参照したリポジトリ資料・コード</h2>
+    <ul>
+      <li><a href="../../PROJECT_GUIDELINES.md">プロジェクト方針</a>・<a href="../../TASKS.md">現在のタスクと未完了項目</a>・<a href="../../README.md">README</a></li>
+      <li><a href="../../src/medical_rag/application/indexing.py">Indexing</a>、<a href="../../src/medical_rag/application/retrieval.py">Retrieval</a>、<a href="../../src/medical_rag/application/generation.py">Generation</a></li>
+      <li><a href="../../src/medical_rag/storage/vector_store.py">Vector Store</a>、<a href="../../src/medical_rag/ui/authentication.py">デモ用アクセスゲート</a></li>
+      <li><a href="../../Dockerfile">Dockerfile</a>、<a href="../../docker-compose.yml">ローカルCompose</a>、<a href="../../sql/001_init.sql">初期DB schema</a></li>
+    </ul>
+    <p class="small">この資料は現在のコードとTASKS.mdをもとにした学習用説明です。実装やデプロイが変わった場合は更新してください。医学的助言を提供するものではありません。</p>
+  </section>
+  <footer><p>Mermaidが表示できない場合は直下の静的図が表示されます。図は概念を理解する補助であり、詳細はコード・SQLを確認してください。</p></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({
+      startOnLoad:false, securityLevel:"strict", theme:"base",
+      themeVariables:{
+        background:"#fbfdff", primaryColor:"#eaf3ff", primaryTextColor:"#1c2c40",
+        primaryBorderColor:"#53749b", lineColor:"#53749b", secondaryColor:"#edf8f0",
+        tertiaryColor:"#fff5df", mainBkg:"#eaf3ff", textColor:"#1c2c40",
+        actorBkg:"#eaf3ff", actorBorder:"#53749b", actorTextColor:"#1c2c40",
+        actorLineColor:"#53749b", signalColor:"#344b66", signalTextColor:"#1c2c40",
+        labelBoxBkgColor:"#edf3f9", labelBoxBorderColor:"#8aa8ca", labelTextColor:"#1c2c40",
+        noteBkgColor:"#fff5df", noteTextColor:"#1c2c40", noteBorderColor:"#b77800",
+        activationBkgColor:"#d8e9fa", activationBorderColor:"#53749b",
+        quadrant1Fill:"#edf8f0", quadrant2Fill:"#f3f6fb", quadrant3Fill:"#f3f6fb",
+        quadrant4Fill:"#edf8f0", quadrant1TextFill:"#1c2c40", quadrant2TextFill:"#1c2c40",
+        quadrant3TextFill:"#1c2c40", quadrant4TextFill:"#1c2c40"
+      }
+    });
+    mermaid.run({querySelector:".mermaid"})
+      .then(() => document.body.classList.add("mermaid-ready"))
+      .catch(() => {});
+  }
+</script>
+</body>
+</html>
