@@ -57,7 +57,7 @@ uv run python -m medical_rag.evaluation.text_experiment \
 
 [50問・参考回答・出典の一覧](../docs/learning/japanese-evaluation-v2.html#questions) · [固定した質問と原本根拠](v2-jp/questions.json) · [照合の再現手順と採点基準](v2-jp/README.md)
 
-10本の日本語論文を対象に、根拠のある44問と資料だけでは回答できない6問を収録した。実APIを使う上記のコマンドはv1専用。v2ではローカルのPDFを使って根拠の位置と抽出結果を検証する。
+10本の日本語論文を対象に、根拠のある44問と資料だけでは回答できない6問を収録した。実APIを使う上記のコマンドはv1専用。v2ではローカルのPDFを使って根拠の位置と抽出結果を検証する。検索の実測手順と全50問の結果は[日本語検索Baseline](v2-jp/README.md#日本語検索baselineの実行)を参照する。
 
 [公開候補の適性調査と50問の設計](../docs/learning/japanese-evaluation-v2.html)と[候補台帳](v2-jp/candidates.json)を参照してください。候補台帳は、抽出器の適性と資料ごとの利用条件を確認するための記録です。
 

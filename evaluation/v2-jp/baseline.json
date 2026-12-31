@@ -1,0 +1,3232 @@
+{
+  "measured_at_utc": "2026-12-31T11:07:42+00:00",
+  "config": {
+    "id": "ja-v2-openai-baseline",
+    "dataset_version": "2.0.0",
+    "embedding_model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "encoding": "cl100k_base",
+    "chunk_size": 600,
+    "overlap": 100,
+    "top_k": 5,
+    "distance": "cosine",
+    "documents": [
+      "JP01",
+      "JP02",
+      "JP03",
+      "JP04",
+      "JP05",
+      "JP06",
+      "JP07",
+      "JP08",
+      "JP10",
+      "JP12"
+    ]
+  },
+  "questions_sha256": "e5860daf88410047acfff4051fe1c3a229eb07b01f77757dba5a074a578f5a75",
+  "documents": {
+    "JP01": {
+      "sha256": "df1c66ee952c5941026c3b2fba79f65bf78201e2dd8836eb467c93780ee9d488",
+      "pages": 4,
+      "page_sha256": [
+        "8db0ad44e7f3db490e00212bfa70b370f01fbff271e2c6ffc288453532b6a544",
+        "128d1f1faec3a13cb1ee0a44a936cdb683f0d9173830932737e7c87b8ab37acd",
+        "ef1bbf459793cd20b3f5cb08d2d087feb8bbe8a6a0d1db9a36175ce25ceee620",
+        "794e3b7079f2bcd6313226a6b565ec537489b0c522b7ae3b709ad6ce161dac06"
+      ]
+    },
+    "JP02": {
+      "sha256": "f56df95bfda4956a33c4827f5bd860533f7c67a72a89abcb697b53d8aea2ae1b",
+      "pages": 5,
+      "page_sha256": [
+        "4349d271a43331eac97d0d8bf0a21ba65d699ca137d57dbcb4a4bbfcb6eb8c9c",
+        "8223dfce4d2aca04abdfc437e0c166470b56c53ef8ba4d84e35cdac45acdf5cb",
+        "637610859ada0617ef5019e99b2fa96da010f49febd9d4cc8ff319b0641163a2",
+        "c03cf901567a91604a259120257e6a37363e2428d5aa2e1e487f4a927c012ef2",
+        "3a16720e746d80b045bbac6bbee4bd0b4e00952e99c453eb5ae5e1006ee87d05"
+      ]
+    },
+    "JP03": {
+      "sha256": "973f9bb36e8e475e06f824f72abf266ffe19b957973d5954613dae005b3ed968",
+      "pages": 6,
+      "page_sha256": [
+        "3457e86359a0f9ef819e4742f4dec5355436256ab9ec809a62f85b619416719f",
+        "3586786f01c0ed979ecd1a02f0008c2a07467e4845d072aff7f3f31d85d2c91b",
+        "7fa3be57d5d0cee9f5c3aa358abed0f03d8349d5ebe6e1b5bf82d8fe72b53e3c",
+        "ac189dc8013ef255ac367ad0372eb3668423627086ef6177d16216655973792d",
+        "10d68fecb07bb1c6793cd436cffc9784c2ee43dc8fec917df1635917c4251d76",
+        "78b7964f8b4192acc495ec714696931ee9a999fae4fbd90bc0789e73f6c8a467"
+      ]
+    },
+    "JP04": {
+      "sha256": "2e3673482b94e19f21f64b9983bb6998a12754394f23fb367c6c614408a608bd",
+      "pages": 6,
+      "page_sha256": [
+        "fb6dba0435629d769418c03d22703080700e2129e04a24adb0226be2d6882571",
+        "61be66a1f5588514795f9e471f094b7fb2d84f1d0f698b0f417552a7443447cf",
+        "278d0efee94d953abbda6d3e09d0ae255dc80e13a585ce290cca341b05cd6b93",
+        "cf6f7e2d2c2f4b5fc00e4b2a52414e923df87abef53491f9bdbc8d05782e9f30",
+        "338ae17e656e5ad14ed18883efb9f35317307185c02a5dc94df6f9cd56ba6622",
+        "3016c883c75496102c447c474b0398179795e4079d89ee2cc8ff69d08e14f111"
+      ]
+    },
+    "JP05": {
+      "sha256": "9a79ffcca44c48465b798232cc8ef9ed1eb786a320087d776281124e756cba76",
+      "pages": 8,
+      "page_sha256": [
+        "14ad16c852566167c644bb28853a0c2da855c255a0c7f75d2f5f5f28926edc62",
+        "10bf0bd5cfb285b1be3c49a832273a71bf598bde470a55cf13ca2256bd435d9a",
+        "b1a1dce4477debfffc4e33be3040a47ab4875e9021b78d562c0d57e23537f735",
+        "24f4668cd626deafcd34e6233c114839d567678246329cec7e56b38ac50c7351",
+        "772520fd76b47c67898d446db41b6b2f6d06979f92498796726dca9adf15d22b",
+        "79c0d626af1aeb80acf11c5bc8ff8577b10590fd36cce7a4bb23a71ce7439583",
+        "bd70a85ce197d743c75b76d5eac4e940255310cce135f12714edf99b0f3f94b6",
+        "9864a3c7e9da69423be4d4652335fd9ea5a9b4d78e27525c033dd18467f29e23"
+      ]
+    },
+    "JP06": {
+      "sha256": "4026acd640bca338943552604cc2f9b19ca39e0eb8f8226bcfec0deb3d693c55",
+      "pages": 9,
+      "page_sha256": [
+        "d3a9f9481407ea9b1a61655901fcd8a13a79481bc5bd1b1be89126e9f634f05d",
+        "5426b69552a9e23914bb290509152c2c0d0dc326e87b47150035cbac4e88f826",
+        "404a03e7c210e6230de8ba20c269ecc97ba9482b47c6162ef9e3d2833b45c543",
+        "cacea36c16b587a7249dc083f426ebfcc75d17b64b8811876635f6ceb0b27e3a",
+        "aec45483cf0440e0b0a7c466e0419a6e36e1e4a5fbee06047c91dabc8a6cfbfb",
+        "35bf046915c0b4370f4a06435c28f578736c55fe18fd61cea3beb3433c5f9efc",
+        "fb0cb751f7605ed78380d06ae9b813ba41b92071a6b97fd216c1e297f0c1c9bd",
+        "255f3e40062926d3d6b1a510382657191c46e8f63d24deceb2d921d6750966f5",
+        "ce987795b9218dac1c6f8409dbb30410b140a6c6ac4181ffcd041b21ca8ae57c"
+      ]
+    },
+    "JP07": {
+      "sha256": "a3698f229ddfcd7333a01bf61756fe8a629950ac564996fe1257d7e6b9c297e9",
+      "pages": 6,
+      "page_sha256": [
+        "80fe96a1388a7946b758ace13f2aa8507d262569e1ccc354849ab56fbfc4f48f",
+        "58b7707c67fa4af6dead5a34cee2ef5c13a9f4917343f13d5ab98f03133c0da5",
+        "4cc7ae66e710c4e25b40f6fee68754869ddb8be6ed77d5f7c08be92f95b615c5",
+        "7f3c5e4ccaacf232aa051338f289d8f65ae609828ddb8f9f73c458b37075e0a9",
+        "9cd71f0866e3455972225cc87817dfd6270c98468ef0bca5202a78cf9339c4e3",
+        "4b3d5a233235473534c81bfbba9613bf854e5cbe374dbce5b0e685b1bc5f5b6f"
+      ]
+    },
+    "JP08": {
+      "sha256": "4e0a9ea6dfc7cfe0cab84b096de41147ac7fdb8d601280a5acbaff474010a460",
+      "pages": 9,
+      "page_sha256": [
+        "29877621d21a550fa90ad7f4fe3e795b30dc3ba13a3ae22602beb875e3dcdc10",
+        "2ae54fa2d033189be5c0d0052d6c7323b9b7097772d9df631c96f89542f21a5f",
+        "0ad1647c8d060d658e9a388a71fe390f233da79e39a0ec32a6d881e0ee194042",
+        "1b07dd09d3be0d0471f43975a3cca96803dd5a5858437130b6ac58633e8b34df",
+        "3679f843450d85034bebddc3e0c494a05f262cf7ba04f252c37868fe60a0ff5b",
+        "310684411be08ee6efe6a55aaea41c1e49d23335f5670919fa22c5d994d2e00d",
+        "95a9a065d89a3a904639d76535a349c60394ceba871644237b9b3f26f0b502d2",
+        "195bcbb37c894b43c1e5b901e7638475b6d4868968c268634cdf749595e00d46",
+        "bc564e4fb377b27e8823554e3df8ec05d84e46caba89c5fa33b88bfbd2f3887a"
+      ]
+    },
+    "JP10": {
+      "sha256": "9a9e6600dd8ff7b49181e054a4628b53ade628870554de091415f053b968377c",
+      "pages": 6,
+      "page_sha256": [
+        "d1988b5c01681a4b8cfa46f61a91c938bfd2485532ca58fdc6ddecbccb325ee2",
+        "6aedcd82c7203b17f75c34566652636c5ce3228a3561bc2d26e3fbc6a9c9e8cf",
+        "84f196e11c2c433414780f3f29f8c564ada84f0fe94c725c50b94cbc778fc98b",
+        "e8aed73b52e7c92bdfcb9907a298d49bdc460fbeb194f69d3209a81b2f7d9cd9",
+        "8c630bcc98ade4f65265d65b2c084ac8cdc91d9d882985e2f55f91c22560c051",
+        "6b709929bf5ca04f7249769589df6d2002d7aa10c13cb790ce780e374d4ccc63"
+      ]
+    },
+    "JP12": {
+      "sha256": "b3e6bd9523bb480064d41f0dd27ff24e6b6e3de918658353708978c9f80d55f0",
+      "pages": 8,
+      "page_sha256": [
+        "bbf06abd0ae85af5d2648971a66cb1d42656dc69fd5936b5acc940f8cfcf6320",
+        "09be2e87a559aa4297bef96856ca09864ddf537ffa44fca07f498186762ffac6",
+        "90f9e1264d45585559180bf935e374a7243c5147e33f38789aef891fb56349fc",
+        "60a2f933dcc3141b7462ef9e8b50ea393b93294ef98a71357a7bb75301928ae3",
+        "8007369bb4846e3194ed969d6ea0bf454495fa15b877d0cb85885df8c35a2f50",
+        "aca8102c58459fd413cbb2f03320ee1ae4466734fd5515013ed68303e2d05680",
+        "ab346d06637e023409d79280a9535c089fabc9b371d818af8156e1bd00db8827",
+        "6299a9eb8f44ec0ef464e52614557d042835fa396f8f8a4ec378975bf1077027"
+      ]
+    }
+  },
+  "loader": {
+    "loader_version": 2,
+    "pypdf": "6.18.0",
+    "pdfium": "5.16.1",
+    "pdfium_engine": "161.0.8216.0@sourcebuild-toolchained"
+  },
+  "loader_pages": {
+    "JP01/1": [
+      "pdfium",
+      "c04eb7e64986d601dcd475baae0d6e16460c9d714b034a4e74cc8c2be9436875"
+    ],
+    "JP01/2": [
+      "pdfium",
+      "128d1f1faec3a13cb1ee0a44a936cdb683f0d9173830932737e7c87b8ab37acd"
+    ],
+    "JP01/3": [
+      "pdfium",
+      "5caa9c98eb4fc2b9d8d9be9a6e1cd8edd74230549119cb8c6371b65d7fe594d8"
+    ],
+    "JP01/4": [
+      "pdfium",
+      "0acae0f0ce51deed00a7d35ef07e478565af6888cd2b9140a54741cb4245d7f5"
+    ],
+    "JP02/1": [
+      "pdfium",
+      "6ba4ee3effc1e4750baabc41e293b86d065ab70b51fa41406451e91c35833ca1"
+    ],
+    "JP02/2": [
+      "pdfium",
+      "20f2807d3eda3d96e9ae457666d09ba36da433290e232c9d93bb607b226e993c"
+    ],
+    "JP02/3": [
+      "pdfium",
+      "ea455f8b38024d55f1f6d0b5560a499aa589d0e7e0e59fbd209509b71ac8a8d4"
+    ],
+    "JP02/4": [
+      "pdfium",
+      "aca812ce3c91538121d2b5c1a45d0c7f972a8a3c39aa8b0d17931b0676e0a578"
+    ],
+    "JP02/5": [
+      "pdfium",
+      "c9fda68be7986ba2dfbf797131b7fb458467eb557a69f61c3d29f20e954ffd59"
+    ],
+    "JP03/1": [
+      "pdfium",
+      "e85f6a6dceeebd492f514e764581af611ef29b1d7979e4818b6008d516b0884d"
+    ],
+    "JP03/2": [
+      "pdfium",
+      "df1f5cc770b12e56107c895b6f0e4e01f9f2701a20747c3d16c913618af21685"
+    ],
+    "JP03/3": [
+      "pdfium",
+      "b09a427e59e6283ac0cc8458a39de76f594c036d374395151a70de2c5915dcff"
+    ],
+    "JP03/4": [
+      "pdfium",
+      "af06136131477e12f32d6f4ea11dfd9373d8e49b7abf4be75ab6484376ba47b3"
+    ],
+    "JP03/5": [
+      "pdfium",
+      "10d68fecb07bb1c6793cd436cffc9784c2ee43dc8fec917df1635917c4251d76"
+    ],
+    "JP03/6": [
+      "pdfium",
+      "22454dcf5213b660ad3b0a7971704b731ed7619ee8e26654c831df2ad482c8bb"
+    ],
+    "JP04/1": [
+      "pypdf",
+      "60f1fddce9498a0233ca5272ab76ada9c6e71de27edffceda65e0e93b8d2b79e"
+    ],
+    "JP04/2": [
+      "pypdf",
+      "8b96ecde0679e9ee27b5539d206f725bd8d799511f74d651c7d43e4920be81ea"
+    ],
+    "JP04/3": [
+      "pypdf",
+      "b9189f4e443264d01622681dba08086001374cfc0049cda4616353d0b85fba14"
+    ],
+    "JP04/4": [
+      "pypdf",
+      "7ecbbb3d85b7828830de937d69c7581b80795569b4d0a21927f1d91e422ebd5a"
+    ],
+    "JP04/5": [
+      "pypdf",
+      "ef882c915648cd50b96c04177c282a17041319969071e3dc15d4253db5e64f63"
+    ],
+    "JP04/6": [
+      "pypdf",
+      "495fe3b8ae116a85290a44150681a1ac57238db0a7acbe2130055521edf46a86"
+    ],
+    "JP05/1": [
+      "pdfium",
+      "c4b16b3a91898121b4a0814fb647f0a0ecf4c8105e57bad8db7247f7fe6f286a"
+    ],
+    "JP05/2": [
+      "pdfium",
+      "caa4873b9766bc7e5e1fffc09f7311196447681b141d031616971139b1d1fbc4"
+    ],
+    "JP05/3": [
+      "pdfium",
+      "a482d5c6ea363fd1b5214dd0138eda6e8c33c23d3c517443ef399cb87d76d4c3"
+    ],
+    "JP05/4": [
+      "pdfium",
+      "b3b67aaaa7f0ac791b04a49cff2f3d558fbd606e6fe1b4663ea9bffbfc306094"
+    ],
+    "JP05/5": [
+      "pdfium",
+      "82801fca50b20502a86ab92e6743165eb94d0d72e649749717255d0e90aaba49"
+    ],
+    "JP05/6": [
+      "pdfium",
+      "8a5fb085d80952403cf06cd16fd386b30404c119a85a526df1388de20d11cd79"
+    ],
+    "JP05/7": [
+      "pdfium",
+      "61bfdbbf0d5096b09506ab025e890aad65075fb82c8091765ab2405399771908"
+    ],
+    "JP05/8": [
+      "pdfium",
+      "5615666cde23df0c6cab2194d88e9a29fe7b949c00324fee48cf0902ec911938"
+    ],
+    "JP06/1": [
+      "pypdf",
+      "d3a9f9481407ea9b1a61655901fcd8a13a79481bc5bd1b1be89126e9f634f05d"
+    ],
+    "JP06/2": [
+      "pypdf",
+      "5426b69552a9e23914bb290509152c2c0d0dc326e87b47150035cbac4e88f826"
+    ],
+    "JP06/3": [
+      "pypdf",
+      "404a03e7c210e6230de8ba20c269ecc97ba9482b47c6162ef9e3d2833b45c543"
+    ],
+    "JP06/4": [
+      "pypdf",
+      "cacea36c16b587a7249dc083f426ebfcc75d17b64b8811876635f6ceb0b27e3a"
+    ],
+    "JP06/5": [
+      "pypdf",
+      "aec45483cf0440e0b0a7c466e0419a6e36e1e4a5fbee06047c91dabc8a6cfbfb"
+    ],
+    "JP06/6": [
+      "pypdf",
+      "35bf046915c0b4370f4a06435c28f578736c55fe18fd61cea3beb3433c5f9efc"
+    ],
+    "JP06/7": [
+      "pypdf",
+      "fb0cb751f7605ed78380d06ae9b813ba41b92071a6b97fd216c1e297f0c1c9bd"
+    ],
+    "JP06/8": [
+      "pypdf",
+      "255f3e40062926d3d6b1a510382657191c46e8f63d24deceb2d921d6750966f5"
+    ],
+    "JP06/9": [
+      "pypdf",
+      "ce987795b9218dac1c6f8409dbb30410b140a6c6ac4181ffcd041b21ca8ae57c"
+    ],
+    "JP07/1": [
+      "pypdf",
+      "80fe96a1388a7946b758ace13f2aa8507d262569e1ccc354849ab56fbfc4f48f"
+    ],
+    "JP07/2": [
+      "pypdf",
+      "58b7707c67fa4af6dead5a34cee2ef5c13a9f4917343f13d5ab98f03133c0da5"
+    ],
+    "JP07/3": [
+      "pypdf",
+      "4cc7ae66e710c4e25b40f6fee68754869ddb8be6ed77d5f7c08be92f95b615c5"
+    ],
+    "JP07/4": [
+      "pypdf",
+      "7f3c5e4ccaacf232aa051338f289d8f65ae609828ddb8f9f73c458b37075e0a9"
+    ],
+    "JP07/5": [
+      "pypdf",
+      "9cd71f0866e3455972225cc87817dfd6270c98468ef0bca5202a78cf9339c4e3"
+    ],
+    "JP07/6": [
+      "pypdf",
+      "4b3d5a233235473534c81bfbba9613bf854e5cbe374dbce5b0e685b1bc5f5b6f"
+    ],
+    "JP08/1": [
+      "pypdf",
+      "29877621d21a550fa90ad7f4fe3e795b30dc3ba13a3ae22602beb875e3dcdc10"
+    ],
+    "JP08/2": [
+      "pypdf",
+      "2ae54fa2d033189be5c0d0052d6c7323b9b7097772d9df631c96f89542f21a5f"
+    ],
+    "JP08/3": [
+      "pypdf",
+      "0ad1647c8d060d658e9a388a71fe390f233da79e39a0ec32a6d881e0ee194042"
+    ],
+    "JP08/4": [
+      "pypdf",
+      "1b07dd09d3be0d0471f43975a3cca96803dd5a5858437130b6ac58633e8b34df"
+    ],
+    "JP08/5": [
+      "pypdf",
+      "3679f843450d85034bebddc3e0c494a05f262cf7ba04f252c37868fe60a0ff5b"
+    ],
+    "JP08/6": [
+      "pypdf",
+      "310684411be08ee6efe6a55aaea41c1e49d23335f5670919fa22c5d994d2e00d"
+    ],
+    "JP08/7": [
+      "pypdf",
+      "95a9a065d89a3a904639d76535a349c60394ceba871644237b9b3f26f0b502d2"
+    ],
+    "JP08/8": [
+      "pypdf",
+      "195bcbb37c894b43c1e5b901e7638475b6d4868968c268634cdf749595e00d46"
+    ],
+    "JP08/9": [
+      "pypdf",
+      "bc564e4fb377b27e8823554e3df8ec05d84e46caba89c5fa33b88bfbd2f3887a"
+    ],
+    "JP10/1": [
+      "pdfium",
+      "ab26692a76031deb7b6cbfda0ca52e0fa796c41c2eb4259c0c86276f621c2856"
+    ],
+    "JP10/2": [
+      "pdfium",
+      "24864d6997de9aea3efb7e4f353598f3c67c7fea83668e452932dbf3f64633d5"
+    ],
+    "JP10/3": [
+      "pdfium",
+      "9050eed1edba66a85edde1abf223eefb7ef3fea47b2ae8cb343eb02630ca7eb5"
+    ],
+    "JP10/4": [
+      "pdfium",
+      "841d5a64b8bc45eed4bee81da0809ed6374f5cdd61385fd6c60827b193c98034"
+    ],
+    "JP10/5": [
+      "pdfium",
+      "f03eddff4130c8282d2737a1693630e12a71275eef04e85d81b9c59944d812d3"
+    ],
+    "JP10/6": [
+      "pdfium",
+      "a08ec255cf38d4c6c93c21b91ca6bbb813598e8e793476feb6a34254dd82937f"
+    ],
+    "JP12/1": [
+      "pdfium",
+      "e0c072479034e9cc5e4f0ec9f7c7d76d7f6d59e4512014a192ac798f97ceb01e"
+    ],
+    "JP12/2": [
+      "pdfium",
+      "87228f809099236d141af03490dc97c3b8b14430cfbb9d46068a589a7291eb4c"
+    ],
+    "JP12/3": [
+      "pdfium",
+      "c29f19173a2b2c2f562d40a1275c41ed1de2691e67ab93a6d060433ec6576cf4"
+    ],
+    "JP12/4": [
+      "pdfium",
+      "1215e17d45f146d01c8918e1846e978ab399132dd2289de41f26289b996254fc"
+    ],
+    "JP12/5": [
+      "pdfium",
+      "aa26c99a480abade8f0212f0ae606fcbedf5d2da27e7b3077c50a3e1d68239fe"
+    ],
+    "JP12/6": [
+      "pdfium",
+      "4a4bd32527bf7becac41b5fa93b9ae3e2f6eeba94afdc1f50bf7ca56df9f9608"
+    ],
+    "JP12/7": [
+      "pdfium",
+      "4c6c03183f0d1a9892714a1e63c15087d2f078a797ab937ab259fe7c7ac5c555"
+    ],
+    "JP12/8": [
+      "pdfium",
+      "78e9c393c73d40860875613f49cebc7d92f4335150e572284acd26ada5c983a6"
+    ]
+  },
+  "postgres": "16.15 (Debian 16.15-1.pgdg12+2)",
+  "pgvector": "0.8.6",
+  "chunks": {
+    "JP01": 14,
+    "JP02": 15,
+    "JP03": 16,
+    "JP04": 19,
+    "JP05": 19,
+    "JP06": 24,
+    "JP07": 17,
+    "JP08": 29,
+    "JP10": 20,
+    "JP12": 33
+  },
+  "openai_tokens": {
+    "index": 108551,
+    "queries": 3014
+  },
+  "index_embedding_ms": 6059.935,
+  "summary": {
+    "questions": 50,
+    "statuses": {
+      "evidence_found": 22,
+      "retrieval_miss": 20,
+      "unmapped_evidence": 2,
+      "control": 6
+    },
+    "positive_questions": 44,
+    "mapped_questions": 42,
+    "page_hit_rate_at_5": 0.8636363636363636,
+    "page_mrr_at_5": 0.6098484848484849,
+    "page_fact_recall_at_5": 0.8068181818181818,
+    "page_all_facts_at_5": 0.75,
+    "complete_evidence_questions": 22,
+    "evidence_complete_rate_all_at_5": 0.5,
+    "evidence_complete_rate_mapped_at_5": 0.5238095238095238,
+    "evidence_fact_recall_mapped_at_5": 0.5952380952380952,
+    "evidence_complete_mrr_mapped_at_5": 0.29563492063492064,
+    "single_chunk_per_fact_questions": 22,
+    "control_questions": 6,
+    "controls_with_candidates": 6,
+    "controls_with_near_miss_page": 3,
+    "mean_returned_tokens": 2749.32,
+    "median_query_embedding_ms": 222.2265,
+    "median_search_ms": 3.7495000000000003
+  },
+  "results": [
+    {
+      "id": "j01",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4627516972318192
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 4,
+          "tokens": 480,
+          "distance": 0.46339676396986595
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.4650214565243658
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4695232770033463
+        },
+        {
+          "doc": "JP01",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.47235162241101214
+        }
+      ],
+      "returned_tokens": 2878,
+      "query_embedding_ms": 209.911,
+      "search_ms": 4.321,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          3
+        ],
+        "complete_rank": 3,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j02",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.38408916227188095
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.3945043250447533
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.42198105172982403
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4253098182148728
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4339901726777864
+        }
+      ],
+      "returned_tokens": 3000,
+      "query_embedding_ms": 222.551,
+      "search_ms": 2.916,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1
+        ],
+        "complete_rank": 1,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j03",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.27924072983473935
+        },
+        {
+          "doc": "JP03",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 540,
+          "distance": 0.30270843343893805
+        },
+        {
+          "doc": "JP03",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.3740616510331919
+        },
+        {
+          "doc": "JP03",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3800898140817479
+        },
+        {
+          "doc": "JP03",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.39597449022487297
+        }
+      ],
+      "returned_tokens": 2936,
+      "query_embedding_ms": 252.433,
+      "search_ms": 2.806,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j04",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 431,
+          "distance": 0.3370210245144103
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3688684929949917
+        },
+        {
+          "doc": "JP04",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.3939511591424122
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 420,
+          "distance": 0.40294157167577427
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4127622901798521
+        }
+      ],
+      "returned_tokens": 2650,
+      "query_embedding_ms": 212.57,
+      "search_ms": 3.612,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j05",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP05",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.30654768691128287
+        },
+        {
+          "doc": "JP05",
+          "page": 6,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3727588191082759
+        },
+        {
+          "doc": "JP05",
+          "page": 7,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3743033938175412
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.38641634496973754
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 520,
+          "distance": 0.4073175374841548
+        }
+      ],
+      "returned_tokens": 2920,
+      "query_embedding_ms": 213.913,
+      "search_ms": 5.802,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j06",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4266391832991935
+        },
+        {
+          "doc": "JP06",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 354,
+          "distance": 0.43757189023564147
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.45664223197595377
+        },
+        {
+          "doc": "JP05",
+          "page": 6,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.46137214876500954
+        },
+        {
+          "doc": "JP06",
+          "page": 7,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4646575007432344
+        }
+      ],
+      "returned_tokens": 2754,
+      "query_embedding_ms": 249.106,
+      "search_ms": 3.609,
+      "page_first_rank": 3,
+      "page_reciprocal_rank": 0.3333333333333333,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j07",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 185,
+          "distance": 0.4143807373777548
+        },
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 450,
+          "distance": 0.4650749996184299
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 479,
+          "distance": 0.47327661235429963
+        },
+        {
+          "doc": "JP08",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4832889747278235
+        },
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.5016726388507622
+        }
+      ],
+      "returned_tokens": 2314,
+      "query_embedding_ms": 215.356,
+      "search_ms": 2.744,
+      "page_first_rank": 3,
+      "page_reciprocal_rank": 0.3333333333333333,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j08",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5383891122840896
+        },
+        {
+          "doc": "JP08",
+          "page": 8,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.5419172890539445
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5757199485197284
+        },
+        {
+          "doc": "JP08",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 315,
+          "distance": 0.5805950897716041
+        },
+        {
+          "doc": "JP08",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5939086426051745
+        }
+      ],
+      "returned_tokens": 2715,
+      "query_embedding_ms": 229.325,
+      "search_ms": 5.378,
+      "page_first_rank": 3,
+      "page_reciprocal_rank": 0.3333333333333333,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j09",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.41265316751634895
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.4283780827039819
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.44490501755285483
+        },
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4751637704449855
+        },
+        {
+          "doc": "JP05",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.5256880090087608
+        }
+      ],
+      "returned_tokens": 2998,
+      "query_embedding_ms": 229.009,
+      "search_ms": 6.189,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          4
+        ],
+        "complete_rank": 4,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j10",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.30928604700336704
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 3,
+          "tokens": 600,
+          "distance": 0.3304348404436632
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 4,
+          "tokens": 600,
+          "distance": 0.33426057253047026
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 5,
+          "tokens": 284,
+          "distance": 0.35547426474927335
+        },
+        {
+          "doc": "JP12",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3736110551230941
+        }
+      ],
+      "returned_tokens": 2684,
+      "query_embedding_ms": 209.702,
+      "search_ms": 3.526,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j11",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.428798650220225
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4442864131968264
+        },
+        {
+          "doc": "JP10",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5045025332914042
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 3,
+          "tokens": 273,
+          "distance": 0.5106324248416576
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.5116793135841922
+        }
+      ],
+      "returned_tokens": 2672,
+      "query_embedding_ms": 221.902,
+      "search_ms": 3.549,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j12",
+      "category": "single",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 5,
+          "tokens": 414,
+          "distance": 0.3456666724145676
+        },
+        {
+          "doc": "JP12",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3457663478868773
+        },
+        {
+          "doc": "JP12",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3830443951315834
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 5,
+          "tokens": 284,
+          "distance": 0.3866835109031981
+        },
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.39400042344186326
+        }
+      ],
+      "returned_tokens": 2498,
+      "query_embedding_ms": 255.466,
+      "search_ms": 3.92,
+      "page_first_rank": 4,
+      "page_reciprocal_rank": 0.25,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "unmapped_evidence",
+      "evidence": null
+    },
+    {
+      "id": "j13",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4553959891705025
+        },
+        {
+          "doc": "JP01",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4880590265998124
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.5096730157967806
+        },
+        {
+          "doc": "JP01",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 240,
+          "distance": 0.5173165685395813
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.5210155083301287
+        }
+      ],
+      "returned_tokens": 2636,
+      "query_embedding_ms": 227.356,
+      "search_ms": 3.693,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          3,
+          1
+        ],
+        "complete_rank": 3,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j14",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 418,
+          "distance": 0.28086438189509444
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3255150639652019
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3522372070741717
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3565998947704173
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.36208550399767336
+        }
+      ],
+      "returned_tokens": 2818,
+      "query_embedding_ms": 330.269,
+      "search_ms": 3.333,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2,
+          1
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j15",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP03",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 544,
+          "distance": 0.38259720585644297
+        },
+        {
+          "doc": "JP03",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.40180323661869
+        },
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 3,
+          "tokens": 517,
+          "distance": 0.4275242168831501
+        },
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.47261462005234256
+        },
+        {
+          "doc": "JP03",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.47682362386465527
+        }
+      ],
+      "returned_tokens": 2861,
+      "query_embedding_ms": 233.162,
+      "search_ms": 2.272,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2,
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j16",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP04",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 217,
+          "distance": 0.38168331439302616
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.39813147862805864
+        },
+        {
+          "doc": "JP04",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.4129088610103677
+        },
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.42158879320704357
+        },
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 431,
+          "distance": 0.43007147768487775
+        }
+      ],
+      "returned_tokens": 2447,
+      "query_embedding_ms": 229.611,
+      "search_ms": 2.949,
+      "page_first_rank": 4,
+      "page_reciprocal_rank": 0.25,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          4,
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j17",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP05",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3828536905697987
+        },
+        {
+          "doc": "JP06",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 354,
+          "distance": 0.3882966813352712
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.39298752476150434
+        },
+        {
+          "doc": "JP06",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3987942511330922
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.40952899807233845
+        }
+      ],
+      "returned_tokens": 2754,
+      "query_embedding_ms": 230.691,
+      "search_ms": 4.983,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 0.5,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null,
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j18",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 354,
+          "distance": 0.4078274107531139
+        },
+        {
+          "doc": "JP06",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4090260565983771
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4287521135792095
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4288578034670565
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.43227426456865226
+        }
+      ],
+      "returned_tokens": 2753,
+      "query_embedding_ms": 228.341,
+      "search_ms": 4.98,
+      "page_first_rank": 4,
+      "page_reciprocal_rank": 0.25,
+      "page_fact_recall": 0.5,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          4,
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j19",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 450,
+          "distance": 0.3136078474863325
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3449338282754162
+        },
+        {
+          "doc": "JP08",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 374,
+          "distance": 0.3710489507701046
+        },
+        {
+          "doc": "JP07",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.39461179708443206
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 479,
+          "distance": 0.4102985677455505
+        }
+      ],
+      "returned_tokens": 2503,
+      "query_embedding_ms": 230.717,
+      "search_ms": 4.071,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1,
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j20",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.43812065785653487
+        },
+        {
+          "doc": "JP08",
+          "page": 5,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.49344837241659867
+        },
+        {
+          "doc": "JP07",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5219890049647002
+        },
+        {
+          "doc": "JP07",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 435,
+          "distance": 0.5279058973922468
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 479,
+          "distance": 0.5306336265705711
+        }
+      ],
+      "returned_tokens": 2714,
+      "query_embedding_ms": 209.254,
+      "search_ms": 3.153,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 0.5,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null,
+          1
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j21",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.3618470374637107
+        },
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3759791980244044
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3848321017865104
+        },
+        {
+          "doc": "JP04",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.48684133540522434
+        },
+        {
+          "doc": "JP10",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4937332956062961
+        }
+      ],
+      "returned_tokens": 2999,
+      "query_embedding_ms": 235.037,
+      "search_ms": 2.514,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null,
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j22",
+      "category": "multiple",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.19983696304034226
+        },
+        {
+          "doc": "JP12",
+          "page": 8,
+          "chunk": 0,
+          "tokens": 410,
+          "distance": 0.2738902409171363
+        },
+        {
+          "doc": "JP12",
+          "page": 6,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.2742320580128862
+        },
+        {
+          "doc": "JP12",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.2823386813103016
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 3,
+          "tokens": 600,
+          "distance": 0.2896460805291011
+        }
+      ],
+      "returned_tokens": 2810,
+      "query_embedding_ms": 219.409,
+      "search_ms": 4.625,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1,
+          1
+        ],
+        "complete_rank": 1,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j23",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 444,
+          "distance": 0.43888002581772567
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.4473022265868669
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.44902542955575464
+        },
+        {
+          "doc": "JP05",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 471,
+          "distance": 0.4521965881400636
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4528274258339645
+        }
+      ],
+      "returned_tokens": 2713,
+      "query_embedding_ms": 237.878,
+      "search_ms": 3.113,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j24",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 418,
+          "distance": 0.270332293205239
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3909004857097854
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4123538936333935
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4303886153800315
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 599,
+          "distance": 0.43329366975948236
+        }
+      ],
+      "returned_tokens": 2817,
+      "query_embedding_ms": 216.908,
+      "search_ms": 2.778,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 0.5,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null,
+          1
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j25",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.36059162021989
+        },
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3718493715058664
+        },
+        {
+          "doc": "JP04",
+          "page": 5,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.38957696873983805
+        },
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 431,
+          "distance": 0.39429535137499305
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4006128138421414
+        }
+      ],
+      "returned_tokens": 2830,
+      "query_embedding_ms": 217.526,
+      "search_ms": 3.255,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1,
+          1
+        ],
+        "complete_rank": 1,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j26",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP05",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 522,
+          "distance": 0.4254429150131126
+        },
+        {
+          "doc": "JP05",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.44277991231095215
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4435666724487468
+        },
+        {
+          "doc": "JP05",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.4558651103181036
+        },
+        {
+          "doc": "JP05",
+          "page": 5,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4566361886101402
+        }
+      ],
+      "returned_tokens": 2921,
+      "query_embedding_ms": 221.052,
+      "search_ms": 3.806,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 0.5,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          4,
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j27",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3511521535968558
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 520,
+          "distance": 0.3602535323634076
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 3,
+          "tokens": 273,
+          "distance": 0.36927427490071163
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3713471705447129
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3756898644326082
+        }
+      ],
+      "returned_tokens": 2593,
+      "query_embedding_ms": 241.227,
+      "search_ms": 2.587,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j28",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4216530308993617
+        },
+        {
+          "doc": "JP08",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 374,
+          "distance": 0.43711438536541203
+        },
+        {
+          "doc": "JP12",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.46888274785559536
+        },
+        {
+          "doc": "JP12",
+          "page": 7,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.478155661817545
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 599,
+          "distance": 0.4827529974493836
+        }
+      ],
+      "returned_tokens": 2773,
+      "query_embedding_ms": 201.873,
+      "search_ms": 3.125,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null,
+          1
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j29",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4726560651356647
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.5401125670325633
+        },
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 3,
+          "tokens": 342,
+          "distance": 0.5447205804742246
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.5526569365739831
+        },
+        {
+          "doc": "JP05",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.554652870517537
+        }
+      ],
+      "returned_tokens": 2740,
+      "query_embedding_ms": 230.335,
+      "search_ms": 2.52,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "unmapped_evidence",
+      "evidence": null
+    },
+    {
+      "id": "j30",
+      "category": "numeric",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4168493528619759
+        },
+        {
+          "doc": "JP12",
+          "page": 6,
+          "chunk": 3,
+          "tokens": 600,
+          "distance": 0.42683224020334876
+        },
+        {
+          "doc": "JP12",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4324969723083276
+        },
+        {
+          "doc": "JP12",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 144,
+          "distance": 0.4328108047832976
+        },
+        {
+          "doc": "JP12",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.43297366431365647
+        }
+      ],
+      "returned_tokens": 2544,
+      "query_embedding_ms": 210.266,
+      "search_ms": 4.047,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2,
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j31",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP01",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4168932335567669
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4206519927426614
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.42901084185726246
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.4316756712595302
+        },
+        {
+          "doc": "JP01",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4339112896058058
+        }
+      ],
+      "returned_tokens": 2998,
+      "query_embedding_ms": 206.631,
+      "search_ms": 4.056,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j32",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.3793315069711811
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4018535494366561
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.4371247982582158
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4396892601550634
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4449138969644899
+        }
+      ],
+      "returned_tokens": 2999,
+      "query_embedding_ms": 229.55,
+      "search_ms": 5.564,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j33",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP03",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 544,
+          "distance": 0.37576629534364825
+        },
+        {
+          "doc": "JP03",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.377846694066607
+        },
+        {
+          "doc": "JP03",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3972048065949073
+        },
+        {
+          "doc": "JP03",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 540,
+          "distance": 0.4022338846913711
+        },
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.40500474779408757
+        }
+      ],
+      "returned_tokens": 2882,
+      "query_embedding_ms": 223.122,
+      "search_ms": 4.553,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j34",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4765738643956515
+        },
+        {
+          "doc": "JP04",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4909681953238997
+        },
+        {
+          "doc": "JP04",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5154409902262292
+        },
+        {
+          "doc": "JP04",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5250972027444217
+        },
+        {
+          "doc": "JP04",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5255844778841581
+        }
+      ],
+      "returned_tokens": 3000,
+      "query_embedding_ms": 214.892,
+      "search_ms": 4.999,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j35",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.35844642235051827
+        },
+        {
+          "doc": "JP06",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.36477554194266615
+        },
+        {
+          "doc": "JP06",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 354,
+          "distance": 0.38548463305188085
+        },
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 520,
+          "distance": 0.4231421346728249
+        },
+        {
+          "doc": "JP05",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.42990511508440543
+        }
+      ],
+      "returned_tokens": 2673,
+      "query_embedding_ms": 198.359,
+      "search_ms": 5.612,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j36",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP06",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.32726652310425064
+        },
+        {
+          "doc": "JP06",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3573422128323117
+        },
+        {
+          "doc": "JP06",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 354,
+          "distance": 0.3576793730182999
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 3,
+          "tokens": 273,
+          "distance": 0.37956275490481794
+        },
+        {
+          "doc": "JP06",
+          "page": 6,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.39885444358272726
+        }
+      ],
+      "returned_tokens": 2427,
+      "query_embedding_ms": 204.865,
+      "search_ms": 4.595,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j37",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 450,
+          "distance": 0.30073823850359305
+        },
+        {
+          "doc": "JP08",
+          "page": 9,
+          "chunk": 2,
+          "tokens": 521,
+          "distance": 0.38091440266947907
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 479,
+          "distance": 0.3846402785432831
+        },
+        {
+          "doc": "JP08",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 315,
+          "distance": 0.38618383795353295
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.3869345971861806
+        }
+      ],
+      "returned_tokens": 2365,
+      "query_embedding_ms": 234.868,
+      "search_ms": 4.073,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j38",
+      "category": "similar",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 315,
+          "distance": 0.3282854192607193
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3351016866351997
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.35038163118832333
+        },
+        {
+          "doc": "JP08",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.38615990405326917
+        },
+        {
+          "doc": "JP08",
+          "page": 9,
+          "chunk": 2,
+          "tokens": 521,
+          "distance": 0.3925321260391308
+        }
+      ],
+      "returned_tokens": 2636,
+      "query_embedding_ms": 315.507,
+      "search_ms": 4.816,
+      "page_first_rank": null,
+      "page_reciprocal_rank": 0,
+      "page_fact_recall": 0.0,
+      "page_all_facts": false,
+      "status": "retrieval_miss",
+      "evidence": {
+        "fact_first_ranks": [
+          null
+        ],
+        "complete_rank": null,
+        "single_chunk_per_fact": false
+      }
+    },
+    {
+      "id": "j39",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 444,
+          "distance": 0.3979825538286469
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 418,
+          "distance": 0.4023556599367958
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4382981836770311
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 599,
+          "distance": 0.44202869664311273
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 3,
+          "tokens": 600,
+          "distance": 0.44668190178279377
+        }
+      ],
+      "returned_tokens": 2661,
+      "query_embedding_ms": 214.835,
+      "search_ms": 2.813,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1
+        ],
+        "complete_rank": 1,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j40",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4439987942208048
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4457792953499793
+        },
+        {
+          "doc": "JP02",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.45281073293649476
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.49807334076680965
+        },
+        {
+          "doc": "JP02",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5092455048351834
+        }
+      ],
+      "returned_tokens": 3000,
+      "query_embedding_ms": 227.227,
+      "search_ms": 4.899,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j41",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP03",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 540,
+          "distance": 0.2555315394410643
+        },
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.32040837507220865
+        },
+        {
+          "doc": "JP03",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 442,
+          "distance": 0.33389350568118703
+        },
+        {
+          "doc": "JP03",
+          "page": 5,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3783041713077595
+        },
+        {
+          "doc": "JP03",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.3894991084423023
+        }
+      ],
+      "returned_tokens": 2780,
+      "query_embedding_ms": 248.42,
+      "search_ms": 4.113,
+      "page_first_rank": 1,
+      "page_reciprocal_rank": 1.0,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          1
+        ],
+        "complete_rank": 1,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j42",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 4,
+          "chunk": 4,
+          "tokens": 600,
+          "distance": 0.45673029826939304
+        },
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.4738297818207847
+        },
+        {
+          "doc": "JP10",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.48005671668040284
+        },
+        {
+          "doc": "JP05",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 599,
+          "distance": 0.48166360726562896
+        },
+        {
+          "doc": "JP10",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4982819979546469
+        }
+      ],
+      "returned_tokens": 2999,
+      "query_embedding_ms": 228.726,
+      "search_ms": 3.466,
+      "page_first_rank": 4,
+      "page_reciprocal_rank": 0.25,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          4
+        ],
+        "complete_rank": 4,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j43",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 450,
+          "distance": 0.3850387453983135
+        },
+        {
+          "doc": "JP07",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 479,
+          "distance": 0.40226757299870985
+        },
+        {
+          "doc": "JP08",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 185,
+          "distance": 0.4101633144597233
+        },
+        {
+          "doc": "JP07",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4187891241396017
+        },
+        {
+          "doc": "JP07",
+          "page": 4,
+          "chunk": 4,
+          "tokens": 432,
+          "distance": 0.42155080728890026
+        }
+      ],
+      "returned_tokens": 2146,
+      "query_embedding_ms": 197.561,
+      "search_ms": 3.837,
+      "page_first_rank": 2,
+      "page_reciprocal_rank": 0.5,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          2
+        ],
+        "complete_rank": 2,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j44",
+      "category": "variant",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4961877646056292
+        },
+        {
+          "doc": "JP10",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5024725609310154
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.5054710545033764
+        },
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.5119527449082879
+        },
+        {
+          "doc": "JP05",
+          "page": 6,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.5465672921982709
+        }
+      ],
+      "returned_tokens": 2998,
+      "query_embedding_ms": 209.851,
+      "search_ms": 2.879,
+      "page_first_rank": 3,
+      "page_reciprocal_rank": 0.3333333333333333,
+      "page_fact_recall": 1.0,
+      "page_all_facts": true,
+      "status": "evidence_found",
+      "evidence": {
+        "fact_first_ranks": [
+          4
+        ],
+        "complete_rank": 4,
+        "single_chunk_per_fact": true
+      }
+    },
+    {
+      "id": "j45",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4392777621935474
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.4570504423192898
+        },
+        {
+          "doc": "JP01",
+          "page": 1,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4730010955459302
+        },
+        {
+          "doc": "JP01",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.47837597257145825
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 598,
+          "distance": 0.48538682969941715
+        }
+      ],
+      "returned_tokens": 2996,
+      "query_embedding_ms": 217.489,
+      "search_ms": 2.362,
+      "status": "control",
+      "near_miss_page_ranks": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "j46",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 2,
+          "tokens": 418,
+          "distance": 0.3610453307289726
+        },
+        {
+          "doc": "JP01",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.45416089476789845
+        },
+        {
+          "doc": "JP10",
+          "page": 2,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.47992010923866535
+        },
+        {
+          "doc": "JP02",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.4907538770693134
+        },
+        {
+          "doc": "JP10",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.5059180492176089
+        }
+      ],
+      "returned_tokens": 2818,
+      "query_embedding_ms": 208.931,
+      "search_ms": 4.716,
+      "status": "control",
+      "near_miss_page_ranks": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "j47",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP08",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 374,
+          "distance": 0.3728545885495429
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 5,
+          "tokens": 284,
+          "distance": 0.42966559696797824
+        },
+        {
+          "doc": "JP12",
+          "page": 7,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.4633772565817261
+        },
+        {
+          "doc": "JP08",
+          "page": 2,
+          "chunk": 1,
+          "tokens": 315,
+          "distance": 0.4716185056862253
+        },
+        {
+          "doc": "JP08",
+          "page": 1,
+          "chunk": 3,
+          "tokens": 599,
+          "distance": 0.4720288849536407
+        }
+      ],
+      "returned_tokens": 2172,
+      "query_embedding_ms": 210.341,
+      "search_ms": 3.918,
+      "status": "control",
+      "near_miss_page_ranks": []
+    },
+    {
+      "id": "j48",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.28212855846277207
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 4,
+          "tokens": 600,
+          "distance": 0.3369705923930998
+        },
+        {
+          "doc": "JP12",
+          "page": 2,
+          "chunk": 3,
+          "tokens": 600,
+          "distance": 0.34595225639833305
+        },
+        {
+          "doc": "JP12",
+          "page": 6,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.3507083956476421
+        },
+        {
+          "doc": "JP12",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.3543471672023092
+        }
+      ],
+      "returned_tokens": 3000,
+      "query_embedding_ms": 214.03,
+      "search_ms": 3.492,
+      "status": "control",
+      "near_miss_page_ranks": [
+        5
+      ]
+    },
+    {
+      "id": "j49",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP10",
+          "page": 1,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.6468114158534892
+        },
+        {
+          "doc": "JP10",
+          "page": 4,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.6473360346501862
+        },
+        {
+          "doc": "JP07",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 600,
+          "distance": 0.6721684455091961
+        },
+        {
+          "doc": "JP03",
+          "page": 5,
+          "chunk": 2,
+          "tokens": 274,
+          "distance": 0.6750075306858598
+        },
+        {
+          "doc": "JP03",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 599,
+          "distance": 0.6771840571299526
+        }
+      ],
+      "returned_tokens": 2672,
+      "query_embedding_ms": 229.276,
+      "search_ms": 3.293,
+      "status": "control",
+      "near_miss_page_ranks": []
+    },
+    {
+      "id": "j50",
+      "category": "unanswerable",
+      "top_5": [
+        {
+          "doc": "JP12",
+          "page": 5,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.575418593697274
+        },
+        {
+          "doc": "JP12",
+          "page": 3,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.5755804413806483
+        },
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 1,
+          "tokens": 600,
+          "distance": 0.6018003465362787
+        },
+        {
+          "doc": "JP12",
+          "page": 3,
+          "chunk": 0,
+          "tokens": 600,
+          "distance": 0.6327085734294857
+        },
+        {
+          "doc": "JP12",
+          "page": 4,
+          "chunk": 2,
+          "tokens": 599,
+          "distance": 0.6348582759272179
+        }
+      ],
+      "returned_tokens": 2999,
+      "query_embedding_ms": 209.902,
+      "search_ms": 5.384,
+      "status": "control",
+      "near_miss_page_ranks": []
+    }
+  ],
+  "config_sha256": "cef781039f457e63f0908c8b873162c9aa0a4bf06bd609dd858b85be172eb88b"
+}

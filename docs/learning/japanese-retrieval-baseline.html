@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日本語RAGの検索Baseline</title>
+  <style>
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1rem; color: #172634; font: 1rem/1.75 system-ui,sans-serif; }
+    h2, a { color: #075e63; }
+    code { overflow-wrap: anywhere; }
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #bac9d2; padding: .35rem .75rem; text-align: left; }
+    thead { background: #eef6f6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>日本語RAGの検索Baseline</h1>
+  <p>日本語医学論文10本と固定50問で、600 token、overlap 100 token、Top 5の検索品質を測る。実測ではOpenAIのtext-embedding-3-small（1536次元）とPostgreSQL + pgvectorのコサイン距離を使う。</p>
+  <h2>設計</h2>
+  <p>PDFの版検査 → 現行Loader → 位置付きChunk → Embedding → 評価専用DB → 質問のTop 5 → ページ・根拠採点の順に進む。評価結果には論文IDと順位を残す。本文・質問文・ベクトルをレポートに含めず、実行の条件とデータ版を記録する。</p>
+  <p>原本の根拠は正規化後の文字位置に固定してある。例えばﬀはffに展開され、eと結合アクセントは1文字に合成される。位置を保ったまま正規化し、前後の対応をたどってLoaderのUTF-8区間に戻す。この区間を、分割時に記録したChunkの区間と比較する。</p>
+  <p>「正しいページが何位か」と「必要な根拠をすべて取得できたか」を計測する。同じ事実を支える別の出典はどれか一つ、質問が求める事実は全件必要。重なりのあるChunkを合わせて根拠を覆えるかも計測する。</p>
+  <p>ローカル固定版を使って抽出・採点を確認する。実APIには対象10本の全本文Chunkと質問文を、明示的な実行フラグで入力する。今回の対象は検索で、生成回答の採点は別工程。</p>
+  <h2>初回の実測結果</h2>
+  <p>10本、67ページ、206 Chunk、50問。2026-12-31 11:07 UTC測定。PostgreSQL 16.15、pgvector 0.8.6、Poppler 24.02.0、pypdf 6.18.0、pypdfium2 5.16.1、tiktoken 0.14.0、OpenAI SDK 2.54.0。文書登録108,551 token、質問3,014 tokenをAPIが計上した。<a href="../../evaluation/v2-jp/baseline.json">全50問の検索順位・距離・採点結果</a></p>
+  <table>
+    <thead><tr><th>指標（Top 5）</th><th>結果</th><th>分母</th></tr></thead>
+    <tbody>
+      <tr><td>ページHit Rate</td><td>86.36%（38問）</td><td>44問</td></tr>
+      <tr><td>ページMRR</td><td>0.6098</td><td>44問</td></tr>
+      <tr><td>ページでの事実Recall</td><td>80.68%</td><td>44問</td></tr>
+      <tr><td>全事実のページ取得</td><td>75.00%（33問）</td><td>44問</td></tr>
+      <tr><td>根拠完了率（全正例）</td><td>50.00%（22問）</td><td>44問</td></tr>
+      <tr><td>根拠完了率（照合済み）</td><td>52.38%（22問）</td><td>42問</td></tr>
+      <tr><td>根拠の事実Recall（照合済み）</td><td>59.52%</td><td>42問</td></tr>
+      <tr><td>根拠完了MRR（照合済み）</td><td>0.2956</td><td>42問</td></tr>
+    </tbody>
+  </table>
+  <p>初回の検索時間の中央値は3.75 ms、質問Embeddingの中央値は222.23 ms。取得は平均2,749.32 token。検索時間はSQLの実行と候補の変換を含むローカル環境での参考値。</p>
+  <h2>失敗例と対照</h2>
+  <ul>
+    <li>根拠照合が可能な42問は、登録した全Chunkの区間で必要な根拠を覆えた。Top 5の検索漏れ20問を内訳で見ると、関連ページなし6問、一部の事実のページのみ5問、全事実のページを取得したが根拠範囲が足りなかった9問。j04は正解ページが1位でも生検部位の根拠範囲を含むChunkを取れなかった。j16では線維化・壊死の根拠が4位で、心嚢液の根拠が足りなかった。</li>
+    <li>j12とj29は制御文字による根拠の照合不能。両問で該当ページを取得した。補正候補を使わず、検索漏れの20問から除いた。成功22問は各事実が単一Chunkで取得でき、和集合のみで完了した問いはなかった。</li>
+    <li>対照6問すべてに候補が返った。近似出典のページは3問で取得され、j46では別時点のPSAのページが1位にも現れた。今回の検索設定には距離閾値がなく、生成も行っていないため、誤答率や棄却率は未測定。</li>
+  </ul>
+  <h2>検証と自己レビュー</h2>
+  <p>別の空DBでOpenAIによるEmbeddingを含めて全50問を再測定した。Top 5の資料・ページ・Chunk番号の順序、採点、API token数は全件で初回と一致した。距離は250候補のうち85件で微差があり、最大絶対差は約0.00142。計時は再測定で変動した。初回の記録をBaselineとして採用した。</p>
+  <p>既存の原本照合CLIを実行し、PR #10で保存した照合JSONと同じ結果を確認した。通常テスト149件が成功した（DB・実API等の30件は対象外）。Unicodeの展開・結合文字・反復、Chunkの重なりと隙間、AND/OR、対照出典を検証した。両方の実測DBで10本・206 Chunk、全ベクトル1536次元をSQLで確認した。原本はローカルに置き、実測の出力に Chunk本文や質問文を含めず、出典ID・ページ・順位と採点結果を保存した。<a href="../../evaluation/v2-jp/README.md#日本語検索baselineの実行">再現コマンドと採点式</a></p>
+  <p>対象は了承を受けた10本。閲覧可能性だけで一般的な二次利用権を判断せず、今回の実測を検索品質の分析に限定した。<a href="https://www.bunka.go.jp/seisaku/bunka_gyosei/kibankyoka/faq/index.html">文化庁のRAGに関する説明</a> ／ <a href="https://developers.openai.com/api/docs/guides/your-data">OpenAIのAPIデータ取り扱い</a></p>
+  <h2>理解確認</h2>
+  <ul>
+    <li>j04のように、1位で正解ページを取得できても根拠完了に失敗するのはどんな場合か。</li>
+    <li>44問全体と照合済み42問で、同じ22問が成功した結果をどう読み分けるか。</li>
+    <li>別時点の値があるページを1位で取得したとき、回答の棄却率を測るには何が要るか。</li>
+  </ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "id": "ja-v2-openai-baseline",
+  "dataset_version": "2.0.0",
+  "embedding_model": "text-embedding-3-small",
+  "dimensions": 1536,
+  "encoding": "cl100k_base",
+  "chunk_size": 600,
+  "overlap": 100,
+  "top_k": 5,
+  "distance": "cosine",
+  "documents": ["JP01", "JP02", "JP03", "JP04", "JP05", "JP06", "JP07", "JP08", "JP10", "JP12"]
+}
