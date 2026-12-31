@@ -75,3 +75,28 @@ def test_load_documents_retries_after_initial_failure(monkeypatch) -> None:
     assert fake_state.indexed_documents == documents
     assert fake_state.documents_loaded is True
     assert attempts == 2
+
+
+def test_upload_warns_only_for_uncompared_pages(monkeypatch):
+    """抽出器間の比較に失敗したページを利用者が原本で照合できる。"""
+    from medical_rag.models import IndexingResult
+
+    warnings = []
+    settings = SimpleNamespace(
+        database_url="unused", openai_embedding_model="offline", embedding_dimensions=1536,
+    )
+    monkeypatch.setattr(sidebar, "load_settings", lambda: settings)
+    monkeypatch.setattr(sidebar, "OpenAI", object)
+    monkeypatch.setattr(sidebar, "connect_database", lambda _url: nullcontext(object()))
+    monkeypatch.setattr(sidebar, "list_documents", lambda _: [])
+    monkeypatch.setattr(sidebar.st, "spinner", lambda _: nullcontext())
+    monkeypatch.setattr(sidebar.st, "session_state", SimpleNamespace())
+    monkeypatch.setattr(sidebar.st, "warning", warnings.append)
+    monkeypatch.setattr(sidebar.st, "success", lambda _: None)
+    upload = SimpleNamespace(name="report.pdf", getvalue=lambda: b"offline")
+    for numbers in [(), (2, 5)]:
+        result = IndexingResult(1, "report.pdf", "hash", 3, False, unverified_pages=numbers)
+        monkeypatch.setattr(sidebar, "index_pdf", lambda *_a, **_kw: result)
+        sidebar.handle_indexing(upload)
+    assert len(warnings) == 1
+    assert "2、5" in warnings[0] and "原本" in warnings[0]

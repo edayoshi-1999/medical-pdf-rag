@@ -126,6 +126,7 @@ class IndexingResult:
     chunk_count: int
     reused: bool
     figure_count: int | None = None
+    unverified_pages: tuple[int, ...] = ()
     excluded_image_count: int = 0
     figure_exclusion_reasons: dict[str, int] = field(default_factory=dict)
 

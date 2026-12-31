@@ -1,10 +1,12 @@
 """PDFからページ単位の本文を取得し、和文が欠落するページを補う。"""
 
 from contextlib import closing
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 import re
 
+import pypdf
 from pypdf import PdfReader
 from pypdf.constants import UserAccessPermissions
 import pypdfium2 as pdfium
@@ -28,64 +30,96 @@ class PDFCopyRestrictedError(PDFLoadError):
     """コピーを許可していないPDFを外部APIや索引へ流さないための例外。"""
 
 
+@dataclass(frozen=True)
+class PageExtraction:
+    """本文やファイル名を含めず、抽出結果を後から検証するための記録。"""
+
+    page_number: int
+    extractor: str
+    reason: str
+    compared: bool
+    loader_version: int = 2
+    pypdf_version: str = pypdf.__version__
+    pdfium_version: str = str(pdfium.PYPDFIUM_INFO)
+    pdfium_engine_version: str = str(pdfium.PDFIUM_INFO)
+
+
 def load_pdf(path: str | Path) -> list[PageText]:
-    """pypdfとPDFiumの本文を照合し、1始まりのページ番号と本文を返す。
+    """従来の呼び出し元にはページ順の本文だけを返す。"""
+    return load_pdf_with_report(path)[0]
 
-    ページの順序・空ページを維持する。Unicodeへの変換で和文が失われた場合は
-    同じページのPDFium出力を使う。コピー不可のPDFは抽出の前に拒否する。
-    """
-    pdf_path = Path(path)
-    primary = _read_pypdf(pdf_path)
-    try:
-        alternative = _read_pdfium(pdf_path)
-    except PDFCopyRestrictedError:
-        raise
-    except (pdfium.PdfiumError, OSError, ValueError) as error:
-        # 比較器が読めないときは従来の可読本文を使う。明らかな化けは黙って登録しない。
-        _LOG.warning("PDFiumによる本文の比較ができませんでした。")
-        if any(_looks_corrupt(text) for text in primary):
-            raise PDFLoadError("PDFの文字化けを解消できませんでした。") from error
-        return [PageText(i, text) for i, text in enumerate(primary, 1)]
 
+def load_pdf_with_report(path: str | Path) -> tuple[list[PageText], list[PageExtraction]]:
+    """権限を確認した二つの抽出器を照合し、本文とページごとの採用理由を返す。"""
+    primary = _read_pypdf(Path(path))
+    alternative = _read_pdfium(Path(path))
     if len(primary) != len(alternative):
         raise PDFLoadError("本文抽出器間でPDFのページ数が一致しません。")
-    return [
-        PageText(i, _select_text(main, other, i))
-        for i, (main, other) in enumerate(zip(primary, alternative, strict=True), 1)
-    ]
+
+    pages = []
+    report = []
+    for i, (main, other) in enumerate(zip(primary, alternative, strict=True), 1):
+        text, decision = _select_text(main, other, i)
+        pages.append(PageText(i, text))
+        report.append(decision)
+    if any(not item.compared for item in report):
+        _LOG.warning("一部ページで本文抽出器を比較できませんでした。")
+    return pages, report
 
 
-def _read_pypdf(path: Path) -> list[str]:
-    """通常のパーサーで閲覧できるPDFを開き、コピー権限を確認して抽出する。"""
+def _open_reader(path: Path) -> PdfReader:
+    """PDFを開き、コピー権限が確認できた場合だけreaderを返す。"""
     try:
         reader = PdfReader(path)
     except Exception as error:
         raise PDFLoadError("PDFを開けませんでした。") from error
-    with reader:
+    try:
         if reader.is_encrypted and (
             reader.are_permissions_valid is not True
             or not (reader.user_access_permissions or 0) & UserAccessPermissions.EXTRACT
         ):
             raise PDFCopyRestrictedError("PDFのコピー権限を確認できませんでした。")
+    except Exception as error:
+        reader.close()
+        raise PDFCopyRestrictedError("PDFのコピー権限を確認できませんでした。") from error
+    return reader
 
-        pages = []
-        for number, page in enumerate(reader.pages, 1):
+
+def check_copy_permission(path: Path) -> None:
+    """既存文書への図の追加時もpypdf側の権限検査を行う。"""
+    with _open_reader(path):
+        pass
+
+
+def _read_pypdf(path: Path) -> list[str | None]:
+    """権限判定後のページ抽出エラーだけを、空ページとは異なるNoneで保持する。"""
+    pages = []
+    with _open_reader(path) as reader:
+        for page in reader.pages:
             try:
                 pages.append(page.extract_text() or "")
-            except Exception as error:
-                raise PDFLoadError(f"Failed to extract text from page {number}") from error
-        return pages
+            except Exception:
+                pages.append(None)
+    return pages
 
 
-def _read_pdfium(path: Path) -> list[str]:
-    """描画エンジンの文字レイヤーを、Figure処理と同じ排他制御の下で読む。"""
+def _read_pdfium(path: Path) -> list[str | None]:
+    """権限確認が完了するまで、代替本文を採用する処理には進まない。"""
     texts = []
-    with PDFIUM_LOCK, pdfium.PdfDocument(path) as document:
-        if not raw.FPDF_GetDocPermissions(document) & UserAccessPermissions.EXTRACT:
-            raise PDFCopyRestrictedError("PDFはコピーを許可していません。")
-        for page in document:
-            with closing(page), closing(page.get_textpage()) as text_page:
-                texts.append(text_page.get_text_bounded().replace("\r\n", "\n"))
+    try:
+        with PDFIUM_LOCK, pdfium.PdfDocument(path) as document:
+            if not raw.FPDF_GetDocPermissions(document) & UserAccessPermissions.EXTRACT:
+                raise PDFCopyRestrictedError("PDFはコピーを許可していません。")
+            for page in document:
+                with closing(page):
+                    try:
+                        with closing(page.get_textpage()) as text_page:
+                            text = text_page.get_text_bounded().replace("\r\n", "\n")
+                    except (pdfium.PdfiumError, OSError, ValueError):
+                        text = None
+                    texts.append(text)
+    except (pdfium.PdfiumError, OSError, ValueError) as error:
+        raise PDFLoadError("PDFiumでPDFの権限またはページを確認できません。") from error
     return texts
 
 
@@ -95,21 +129,42 @@ def _looks_corrupt(text: str) -> bool:
     return bad >= 8 and bad * 20 >= len("".join(text.split()))
 
 
-def _select_text(primary: str, alternative: str, page_number: int) -> str:
-    """ページ全体の言語を決めつけず、同じページで回復した和文を比較する。"""
+def _select_text(
+    primary: str | None, alternative: str | None, page_number: int,
+) -> tuple[str, PageExtraction]:
+    """一方だけで読めた場合、両者で比較できた場合、復元不能を分ける。"""
+    if primary is None or alternative is None:
+        available = alternative if primary is None else primary
+        if not available or not available.strip() or _looks_corrupt(available):
+            raise PDFLoadError(f"抽出失敗または文字化けのため登録できません（page {page_number}）。")
+        if primary is None:
+            return available, PageExtraction(page_number, "pdfium", "pypdf_failed", False)
+        return available, PageExtraction(page_number, "pypdf", "pdfium_failed", False)
+
     if alternative.strip() and not _looks_corrupt(alternative):
+        if not primary.strip():
+            return alternative, PageExtraction(page_number, "pdfium", "empty_primary", True)
+
+        # 文字化けの解消は言語に依存しない。短いラベルへの置換は防ぐ。
+        bad = len(_INVALID_TEXT.findall(primary))
+        fewer_errors = bad >= 8 and len(_INVALID_TEXT.findall(alternative)) * 2 <= bad
+        if _looks_corrupt(primary) and fewer_errors:
+            letters = sum(c.isalpha() and not _INVALID_TEXT.match(c) for c in alternative)
+            if letters >= 12 and letters >= sum(c.isalpha() for c in primary) * 0.5:
+                return alternative, PageExtraction(page_number, "pdfium", "corruption_reduced", True)
+
         recovered = len(_JAPANESE.findall(alternative))
         kept = len(_JAPANESE.findall(primary))
-        # 図や英文のページも自然な入力。少量のCJK文字が増えただけでは切り替えない。
         kana = len(_KANA.findall(alternative))
-        primary_bad = len(_INVALID_TEXT.findall(primary))
-        fewer_bad_chars = (
-            primary_bad >= 8 and len(_INVALID_TEXT.findall(alternative)) * 2 <= primary_bad
-        )
-        if not primary.strip() or (
-            recovered - kept >= 12 and kept * 3 < recovered and (kana >= 4 or fewer_bad_chars)
-        ):
-            return alternative
+        if recovered - kept >= 12 and kept * 3 < recovered and (kana >= 4 or fewer_errors):
+            return alternative, PageExtraction(page_number, "pdfium", "japanese_recovered", True)
+
+        # かなの増加とページ全体の文字量の増加が同時に大きい場合は部分欠落も補う。
+        if (recovered - kept >= 100 and kept * 2 <= recovered
+                and kana - len(_KANA.findall(primary)) >= 20
+                and len("".join(alternative.split())) >= len("".join(primary.split())) * 1.5):
+            return alternative, PageExtraction(page_number, "pdfium", "partial_japanese_loss", True)
+
     if _looks_corrupt(primary):
         raise PDFLoadError(f"文字化けを解消できませんでした（page {page_number}）。")
-    return primary
+    return primary, PageExtraction(page_number, "pypdf", "primary_kept", True)

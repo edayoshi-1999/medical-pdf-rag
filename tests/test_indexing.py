@@ -39,7 +39,7 @@ def test_index_pdf_runs_pipeline_and_deletes_temporary_file(monkeypatch) -> None
         path = Path(path)
         temporary_paths.append(path)
         assert path.exists()
-        return [PageText(page_number=1, text="本文")]
+        return [PageText(page_number=1, text="本文")], []
 
     def fake_chunk(_pages):
         calls.append("chunk")
@@ -57,7 +57,7 @@ def test_index_pdf_runs_pipeline_and_deletes_temporary_file(monkeypatch) -> None
         return 42
 
     monkeypatch.setattr(indexing, "find_document_id_by_hash", fake_find)
-    monkeypatch.setattr(indexing, "load_pdf", fake_load)
+    monkeypatch.setattr(indexing, "load_pdf_with_report", fake_load)
     monkeypatch.setattr(indexing, "chunk_pages", fake_chunk)
     monkeypatch.setattr(indexing, "embed_texts", fake_embed)
     monkeypatch.setattr(indexing, "save_document_and_chunks", fake_save)
@@ -96,7 +96,7 @@ def test_index_pdf_reuses_existing_document_before_pdf_or_embedding(monkeypatch)
         "find_document_id_by_hash",
         lambda _connection, _file_hash: calls.append("find") or 7,
     )
-    monkeypatch.setattr(indexing, "load_pdf", lambda _path: calls.append("load"))
+    monkeypatch.setattr(indexing, "load_pdf_with_report", lambda _path: calls.append("load"))
     monkeypatch.setattr(indexing, "chunk_pages", lambda _pages: calls.append("chunk"))
     monkeypatch.setattr(
         indexing,
@@ -136,9 +136,9 @@ def test_index_pdf_rejects_pdf_without_chunks_before_embedding(monkeypatch) -> N
     def fake_load(path):
         path = Path(path)
         temporary_paths.append(path)
-        return [PageText(page_number=1, text="")]
+        return [PageText(page_number=1, text="")], []
 
-    monkeypatch.setattr(indexing, "load_pdf", fake_load)
+    monkeypatch.setattr(indexing, "load_pdf_with_report", fake_load)
     monkeypatch.setattr(indexing, "chunk_pages", lambda pages: [])
     monkeypatch.setattr(
         indexing,

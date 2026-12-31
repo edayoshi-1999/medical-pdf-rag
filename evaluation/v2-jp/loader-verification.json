@@ -1,5 +1,6 @@
 {
   "checked_on": "2026-12-31",
+  "loader_provenance": {"loader_version": 2, "pypdf_version": "6.18.0", "pdfium_version": "5.16.1", "pdfium_engine_version": "161.0.8216.0@sourcebuild-toolchained"},
   "versions": {"pypdf": "6.18.0", "pypdfium2": "5.16.1", "cryptography": "51.0.1", "poppler": "24.02.0"},
   "english_v1": [{"id": "A", "pages": 5, "chunks": 11, "pypdf_text_identical": true}, {"id": "B", "pages": 6, "chunks": 12, "pypdf_text_identical": true}, {"id": "C", "pages": 6, "chunks": 13, "pypdf_text_identical": true}, {"id": "D", "pages": 4, "chunks": 10, "pypdf_text_identical": true}, {"id": "E", "pages": 4, "chunks": 10, "pypdf_text_identical": true}],
   "copy_restricted_rejected": ["JP11"],
@@ -20,10 +21,10 @@
         "identity_h_without_to_unicode": 21
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 127}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 422, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 422, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 156}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 74}, "pdfium": {"jp_chars": 683, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 683, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 77}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 24}, "pdfium": {"jp_chars": 1473, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 1473, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 170}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 479, "decoding_artifacts": 10}, "poppler_layout": {"jp_chars": 479, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 127}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 422, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 422, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 156}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 74}, "pdfium": {"jp_chars": 683, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 683, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 77}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 24}, "pdfium": {"jp_chars": 1473, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 1473, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 170}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 479, "decoding_artifacts": 10}, "poppler_layout": {"jp_chars": 479, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true}
       ]
     },
     {
@@ -39,11 +40,11 @@
         "identity_h_without_to_unicode": 40
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 136}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 12}, "pdfium": {"jp_chars": 898, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 898, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 114}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 44}, "pdfium": {"jp_chars": 273, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 273, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 139}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 65}, "pdfium": {"jp_chars": 721, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 721, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 186}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 13}, "pdfium": {"jp_chars": 947, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 947, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 5, "pypdf": {"jp_chars": 0, "decoding_artifacts": 245}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 113, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 113, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 136}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 12}, "pdfium": {"jp_chars": 898, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 898, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 114}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 44}, "pdfium": {"jp_chars": 273, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 273, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 139}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 65}, "pdfium": {"jp_chars": 721, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 721, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 186}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 13}, "pdfium": {"jp_chars": 947, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 947, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 0, "decoding_artifacts": 245}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 113, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 113, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true}
       ]
     },
     {
@@ -60,12 +61,12 @@
         "identity_h_with_to_unicode": 12
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 25, "decoding_artifacts": 3}, "pypdf_layout": {"jp_chars": 25, "decoding_artifacts": 3}, "pdfium": {"jp_chars": 756, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 756, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 975, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 975, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 2, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 533, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 533, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 257, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 257, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 5, "pypdf": {"jp_chars": 2, "decoding_artifacts": 4}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 4}, "pdfium": {"jp_chars": 700, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 700, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 6, "pypdf": {"jp_chars": 2, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 566, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 566, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 25, "decoding_artifacts": 3}, "pypdf_layout": {"jp_chars": 25, "decoding_artifacts": 3}, "pdfium": {"jp_chars": 756, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 756, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 975, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 975, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 2, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 533, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 533, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 257, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 257, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 2, "decoding_artifacts": 4}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 4}, "pdfium": {"jp_chars": 700, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 700, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 2, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 2, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 566, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 566, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true}
       ]
     },
     {
@@ -81,12 +82,12 @@
         "identity_h_with_to_unicode": 4
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 728, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 728, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 726, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 726, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 2, "pypdf": {"jp_chars": 758, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 758, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 756, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 756, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 3, "pypdf": {"jp_chars": 771, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 771, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 769, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 769, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 4, "pypdf": {"jp_chars": 887, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 887, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 885, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 885, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 5, "pypdf": {"jp_chars": 632, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 632, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 630, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 630, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 6, "pypdf": {"jp_chars": 547, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 547, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 545, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 545, "decoding_artifacts": 0}, "selected": "pypdf"}
+        {"page": 1, "pypdf": {"jp_chars": 728, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 728, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 726, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 726, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 758, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 758, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 756, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 756, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 771, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 771, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 769, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 769, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 887, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 887, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 885, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 885, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 632, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 632, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 630, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 630, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 547, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 547, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 545, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 545, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true}
       ]
     },
     {
@@ -102,14 +103,14 @@
         "identity_h_without_to_unicode": 29
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 1, "decoding_artifacts": 40}, "pypdf_layout": {"jp_chars": 1, "decoding_artifacts": 1}, "pdfium": {"jp_chars": 781, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 781, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 53}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 4}, "pdfium": {"jp_chars": 555, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 555, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 22}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 508, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 508, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 172}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 3}, "pdfium": {"jp_chars": 88, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 88, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 5, "pypdf": {"jp_chars": 3, "decoding_artifacts": 32}, "pypdf_layout": {"jp_chars": 3, "decoding_artifacts": 6}, "pdfium": {"jp_chars": 817, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 817, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 27}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 2}, "pdfium": {"jp_chars": 783, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 783, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 7, "pypdf": {"jp_chars": 0, "decoding_artifacts": 355}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 464, "decoding_artifacts": 27}, "poppler_layout": {"jp_chars": 464, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 8, "pypdf": {"jp_chars": 0, "decoding_artifacts": 28}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 14, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 14, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 1, "decoding_artifacts": 40}, "pypdf_layout": {"jp_chars": 1, "decoding_artifacts": 1}, "pdfium": {"jp_chars": 781, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 781, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 53}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 4}, "pdfium": {"jp_chars": 555, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 555, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 22}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 508, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 508, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 172}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 3}, "pdfium": {"jp_chars": 88, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 88, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 3, "decoding_artifacts": 32}, "pypdf_layout": {"jp_chars": 3, "decoding_artifacts": 6}, "pdfium": {"jp_chars": 817, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 817, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 27}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 2}, "pdfium": {"jp_chars": 783, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 783, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 7, "pypdf": {"jp_chars": 0, "decoding_artifacts": 355}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 464, "decoding_artifacts": 27}, "poppler_layout": {"jp_chars": 464, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "corruption_reduced", "compared": true},
+        {"page": 8, "pypdf": {"jp_chars": 0, "decoding_artifacts": 28}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 14, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 14, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true}
       ]
     },
     {
@@ -125,15 +126,15 @@
         "identity_h_with_to_unicode": 35
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 838, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 838, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 838, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 838, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 2, "pypdf": {"jp_chars": 606, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 606, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 606, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 606, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 3, "pypdf": {"jp_chars": 356, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 356, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 356, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 356, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 4, "pypdf": {"jp_chars": 149, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 149, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 149, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 149, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 5, "pypdf": {"jp_chars": 265, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 265, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 265, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 265, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 6, "pypdf": {"jp_chars": 1037, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1037, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1037, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1037, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 7, "pypdf": {"jp_chars": 1081, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1081, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1081, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1081, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 8, "pypdf": {"jp_chars": 357, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 357, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 357, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 357, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 9, "pypdf": {"jp_chars": 30, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 30, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 30, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 30, "decoding_artifacts": 0}, "selected": "pypdf"}
+        {"page": 1, "pypdf": {"jp_chars": 838, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 838, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 838, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 838, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 606, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 606, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 606, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 606, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 356, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 356, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 356, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 356, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 149, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 149, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 149, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 149, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 265, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 265, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 265, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 265, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 1037, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1037, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1037, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1037, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 7, "pypdf": {"jp_chars": 1081, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1081, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1081, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1081, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 8, "pypdf": {"jp_chars": 357, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 357, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 357, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 357, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 9, "pypdf": {"jp_chars": 30, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 30, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 30, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 30, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true}
       ]
     },
     {
@@ -149,12 +150,12 @@
         "identity_h_with_to_unicode": 31
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 1036, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1036, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1036, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1036, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 2, "pypdf": {"jp_chars": 535, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 535, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 535, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 535, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 3, "pypdf": {"jp_chars": 743, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 743, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 743, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 743, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 4, "pypdf": {"jp_chars": 1448, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1448, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1448, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1448, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 5, "pypdf": {"jp_chars": 67, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 67, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 67, "decoding_artifacts": 10}, "poppler_layout": {"jp_chars": 67, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 6, "pypdf": {"jp_chars": 11, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 11, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 11, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 11, "decoding_artifacts": 0}, "selected": "pypdf"}
+        {"page": 1, "pypdf": {"jp_chars": 1036, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1036, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1036, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1036, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 535, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 535, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 535, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 535, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 743, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 743, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 743, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 743, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 1448, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1448, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1448, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1448, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 67, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 67, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 67, "decoding_artifacts": 10}, "poppler_layout": {"jp_chars": 67, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 11, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 11, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 11, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 11, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true}
       ]
     },
     {
@@ -170,15 +171,15 @@
         "identity_h_with_to_unicode": 62
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 1452, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1452, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1452, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1452, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 2, "pypdf": {"jp_chars": 399, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 399, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 399, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 399, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 3, "pypdf": {"jp_chars": 659, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 659, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 659, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 659, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 4, "pypdf": {"jp_chars": 438, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 438, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 438, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 438, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 5, "pypdf": {"jp_chars": 1244, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1244, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1244, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 1244, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 6, "pypdf": {"jp_chars": 509, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 509, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 509, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 509, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 7, "pypdf": {"jp_chars": 123, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 123, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 123, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 123, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 8, "pypdf": {"jp_chars": 1341, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1341, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1341, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1341, "decoding_artifacts": 0}, "selected": "pypdf"},
-        {"page": 9, "pypdf": {"jp_chars": 280, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 280, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 280, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 280, "decoding_artifacts": 0}, "selected": "pypdf"}
+        {"page": 1, "pypdf": {"jp_chars": 1452, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1452, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1452, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 1452, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 399, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 399, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 399, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 399, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 659, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 659, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 659, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 659, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 438, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 438, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 438, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 438, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 1244, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1244, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1244, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 1244, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 509, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 509, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 509, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 509, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 7, "pypdf": {"jp_chars": 123, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 123, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 123, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 123, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 8, "pypdf": {"jp_chars": 1341, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1341, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1341, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1341, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true},
+        {"page": 9, "pypdf": {"jp_chars": 280, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 280, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 280, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 280, "decoding_artifacts": 0}, "selected": "pypdf", "reason": "primary_kept", "compared": true}
       ]
     },
     {
@@ -195,12 +196,12 @@
         "identity_h_with_to_unicode": 1
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1030, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1030, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 842, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 842, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 483, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 483, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1793, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1793, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 5, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 248, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 248, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 19, "decoding_artifacts": 9}, "poppler_layout": {"jp_chars": 19, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1030, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1030, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 842, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 842, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 483, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 483, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1793, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 1793, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 248, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 248, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 19, "decoding_artifacts": 9}, "poppler_layout": {"jp_chars": 19, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true}
       ]
     },
     {
@@ -217,14 +218,14 @@
         "identity_h_with_to_unicode": 6
       },
       "pages": [
-        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1134, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 1134, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 2, "pypdf": {"jp_chars": 1, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1812, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 1812, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 855, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 855, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1795, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 1795, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 5, "pypdf": {"jp_chars": 5, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 168, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 168, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1124, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 1124, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 7, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 557, "decoding_artifacts": 14}, "poppler_layout": {"jp_chars": 557, "decoding_artifacts": 0}, "selected": "pdfium"},
-        {"page": 8, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 25, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 25, "decoding_artifacts": 0}, "selected": "pdfium"}
+        {"page": 1, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1134, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 1134, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 2, "pypdf": {"jp_chars": 1, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 1, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1812, "decoding_artifacts": 4}, "poppler_layout": {"jp_chars": 1812, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 3, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 855, "decoding_artifacts": 2}, "poppler_layout": {"jp_chars": 855, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 4, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1795, "decoding_artifacts": 1}, "poppler_layout": {"jp_chars": 1795, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 5, "pypdf": {"jp_chars": 5, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 168, "decoding_artifacts": 0}, "poppler_layout": {"jp_chars": 168, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 6, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 1124, "decoding_artifacts": 5}, "poppler_layout": {"jp_chars": 1124, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 7, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 557, "decoding_artifacts": 14}, "poppler_layout": {"jp_chars": 557, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true},
+        {"page": 8, "pypdf": {"jp_chars": 0, "decoding_artifacts": 0}, "pypdf_layout": {"jp_chars": 0, "decoding_artifacts": 0}, "pdfium": {"jp_chars": 25, "decoding_artifacts": 3}, "poppler_layout": {"jp_chars": 25, "decoding_artifacts": 0}, "selected": "pdfium", "reason": "japanese_recovered", "compared": true}
       ]
     }
   ]

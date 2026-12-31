@@ -22,7 +22,7 @@ from ..external.embeddings import embed_texts
 from ..models import IndexingResult
 from ..processing.chunking import chunk_pages
 from ..processing.figures import extract_figures
-from ..processing.pdf_loader import load_pdf
+from ..processing.pdf_loader import check_copy_permission, load_pdf_with_report
 from ..storage.figure_store import figures_indexed, save_pending_figures
 from ..storage.vector_store import (
     VectorStoreError,
@@ -89,17 +89,25 @@ def index_pdf(
         temporary_path = _write_temporary_pdf(pdf_bytes)
         chunks = []
         chunk_embeddings = None
+        unverified_pages = ()
         if existing_document_id is None:
-            chunks = chunk_pages(load_pdf(temporary_path))
+            pages, report = load_pdf_with_report(temporary_path)
+            unverified_pages = tuple(item.page_number for item in report if not item.compared)
+            chunks = chunk_pages(pages)
             if not chunks:
                 raise IndexingError("PDF contains no extractable text")
+        else:
+            check_copy_permission(temporary_path)
+
+        # 図の登録も依頼されたときは、両経路の権限検査を外部送信より先に終える。
+        extraction = extract_figures(temporary_path) if include_figures else None
+        if chunks:
             chunk_embeddings = embed_texts(
                 [chunk.text for chunk in chunks],
                 client=client,
                 model=embedding_model,
                 expected_dimensions=expected_dimensions,
             )
-        extraction = extract_figures(temporary_path) if include_figures else None
         figure_vectors: list[list[float]] = []
         if extraction is not None:
             search_texts = [figure.search_text for figure in extraction.figures]
@@ -144,6 +152,7 @@ def index_pdf(
             chunk_count=len(chunks) if inserted else 0,
             reused=not inserted,
             figure_count=figure_count,
+            unverified_pages=unverified_pages,
             excluded_image_count=len(exclusions),
             figure_exclusion_reasons=dict(Counter(exclusion.reason for exclusion in exclusions)),
         )
