@@ -4,10 +4,12 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 from hashlib import sha256
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
 from statistics import mean, median
+import subprocess
 import sys
 from time import perf_counter_ns
 import unicodedata
@@ -254,6 +256,34 @@ def run(connection, client, config: dict, prepared: tuple) -> dict:
     }
 
 
+def collect_provenance(repo: Path) -> dict:
+    """測定開始時のコードと依存関係の版を、作業ファイル名を含めず記録する。"""
+    git_sha = None
+    git_dirty = None
+    try:
+        git_sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=repo, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        git_dirty = bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=repo, text=True, stderr=subprocess.DEVNULL,
+        ).strip())
+    except (OSError, subprocess.CalledProcessError):
+        # Git情報を取得できない環境でも、未確認とクリーンを区別する。
+        pass
+
+    poppler = subprocess.check_output(
+        ["pdftotext", "-v"], stderr=subprocess.STDOUT, text=True,
+    ).splitlines()[0].removeprefix("pdftotext version ").strip()
+    return {
+        "git_sha": git_sha,
+        "git_dirty": git_dirty,
+        "tiktoken": version("tiktoken"),
+        "poppler": poppler,
+        "openai_sdk": version("openai"),
+    }
+
+
 def main() -> int:
     """ローカル事前検証か、明示的に許可された外部Embeddingを実行する。"""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -267,6 +297,7 @@ def main() -> int:
         parser.error("実測には --output が必要です")
     stage = "資料・質問・根拠の検証"
     reserved = False
+    completed = False
     try:
         raw = (ROOT / "baseline-config.json").read_bytes()
         config = json.loads(raw)
@@ -277,6 +308,8 @@ def main() -> int:
                 "questions": dict(Counter(x["status"] for x in prepared[2]["questions"].values())),
             }, ensure_ascii=False, indent=2))
             return 0
+        stage = "測定時の版の取得"
+        provenance = collect_provenance(ROOT.parents[1])
         stage = "出力先と接続先の確認"
         os.close(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
         reserved = True
@@ -287,9 +320,12 @@ def main() -> int:
             stage = "Embedding・登録・検索"
             with connection.transaction():
                 report = run(connection, client, config, prepared)
-            report["config_sha256"] = sha256(raw).hexdigest()
-            stage = "結果保存"
-            save_report(args.output, report)
+                report["config_sha256"] = sha256(raw).hexdigest()
+                report["provenance"] = provenance
+                stage = "結果保存"
+                save_report(args.output, report)
+                stage = "評価DBの確定"
+            completed = True
         print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
         return 0
     except EmbeddingError as error:
@@ -300,8 +336,11 @@ def main() -> int:
         print(f"{stage}で中断しました（{type(error).__name__}）。", file=sys.stderr)
         return 1
     finally:
-        if reserved and args.output.exists() and args.output.stat().st_size == 0:
-            args.output.unlink()
+        if reserved and not completed:
+            try:
+                args.output.unlink(missing_ok=True)
+            except OSError:
+                print("未完了の出力を削除できませんでした。", file=sys.stderr)
 
 
 if __name__ == "__main__":
