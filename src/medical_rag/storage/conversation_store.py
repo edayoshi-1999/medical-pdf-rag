@@ -13,7 +13,10 @@ def save_turn(
     turn_id: UUID,
     turn: ChatTurn,
 ) -> None:
-    """質問・回答・本文出典を一括保存する。同じターンIDで再試行できる。"""
+    """質問・回答・本文出典を一括保存する。
+
+    同じ会話IDとターンIDで再試行した場合、最初に確定した質問・回答・出典を正本とする。
+    """
 
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute(

@@ -5,11 +5,17 @@ Streamlit AppTestで未設定・誤入力・正入力・ログアウトを再現
 """
 
 from pathlib import Path
+from uuid import uuid4
 
 from streamlit.testing.v1 import AppTest
 
+from medical_rag.models import ChatTurn
 import medical_rag.ui.chat as chat
 import medical_rag.ui.sidebar as sidebar
+from medical_rag.ui.history import LoadedConversation, PendingTurn
+from medical_rag.ui.state import (
+    ACTIVE_KEY, LOADED_KEY, NEXT_SELECTION_KEY, PENDING_KEY, QUESTION_INPUT_KEY, SELECTION_KEY,
+)
 from medical_rag.ui.authentication import (
     AUTHENTICATED_STATE_KEY,
     LOGOUT_BUTTON_KEY,
@@ -64,10 +70,11 @@ def test_wrong_password_is_rejected_and_input_is_cleared(monkeypatch) -> None:
 
 
 def test_correct_password_opens_rag_ui_and_logout_closes_it(monkeypatch) -> None:
-    """正しい入力で認証状態になり、ログアウトするとゲートへ戻る。"""
+    """ログアウトするとゲートへ戻り、セッションの会話と未保存状態を破棄する。"""
 
     # Arrange: 有効な正解を設定し、未認証画面を表示する。
     monkeypatch.setenv("APP_ACCESS_PASSWORD", TEST_PASSWORD)
+    monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "0")
     # このテストは認証状態遷移だけを対象にし、DBの初回読み込みは実行しない。
     monkeypatch.setattr(sidebar, "load_documents_on_first_render", lambda: None)
     app = AppTest.from_file(APP_PATH).run()
@@ -83,6 +90,20 @@ def test_correct_password_opens_rag_ui_and_logout_closes_it(monkeypatch) -> None
     assert len(app.file_uploader) == 1
     assert app.button(key="ask_button").label == "Ask"
 
+    conversation_id, turn_id = uuid4(), uuid4()
+    turn = ChatTurn("表示済みの質問", "表示済みの回答", [])
+    chat_state = {
+        "messages": [turn],
+        SELECTION_KEY: conversation_id,
+        ACTIVE_KEY: conversation_id,
+        NEXT_SELECTION_KEY: conversation_id,
+        PENDING_KEY: PendingTurn(conversation_id, turn_id, turn),
+        LOADED_KEY: LoadedConversation(conversation_id, {turn_id: turn}),
+    }
+    for key, value in chat_state.items():
+        app.session_state[key] = value
+    app.text_input(key=QUESTION_INPUT_KEY).input("入力途中の質問")
+
     # Act 2: Sidebarのログアウトを押す。
     app.sidebar.button(key=LOGOUT_BUTTON_KEY).click().run()
 
@@ -91,6 +112,13 @@ def test_correct_password_opens_rag_ui_and_logout_closes_it(monkeypatch) -> None
     assert app.session_state[AUTHENTICATED_STATE_KEY] is False
     assert len(app.file_uploader) == 0
     assert app.text_input(key=PASSWORD_INPUT_STATE_KEY).label == "共通パスワード"
+    assert all(key not in app.session_state for key in (*chat_state, QUESTION_INPUT_KEY))
+
+    app.text_input(key=PASSWORD_INPUT_STATE_KEY).set_value(TEST_PASSWORD)
+    app.button[0].click().run()
+    assert not app.exception
+    assert app.text_input(key=QUESTION_INPUT_KEY).value == ""
+    assert any("まだ質問されていません" in item.value for item in app.caption)
 
 
 def test_password_with_non_ascii_characters_is_supported(monkeypatch) -> None:

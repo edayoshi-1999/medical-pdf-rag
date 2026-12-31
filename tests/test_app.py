@@ -100,9 +100,11 @@ def test_history_retries_without_generation_and_restores_in_new_session(monkeypa
         saved.setdefault(conversation_id, {})[turn_id] = turn
 
     monkeypatch.setattr(history, "save_turn", save)
-    monkeypatch.setattr(history, "list_conversations", lambda _connection: {
-        conversation_id: "最初の質問" for conversation_id in saved
-    })
+    def list_saved(_connection):
+        return {conversation_id: "最初の質問" for conversation_id in saved}
+
+    list_conversations = Mock(side_effect=list_saved)
+    monkeypatch.setattr(history, "list_conversations", list_conversations)
     monkeypatch.setattr(
         history, "load_conversation",
         lambda _connection, conversation_id: saved[conversation_id],
@@ -116,10 +118,19 @@ def test_history_retries_without_generation_and_restores_in_new_session(monkeypa
     assert not app.exception
     assert any("保存する回答" in item.value for item in app.markdown)
     assert any("まだ保存できていません" in item.value for item in app.warning)
+    assert any("未保存の会話は破棄" in item.value for item in app.caption)
+
+    # 読み込みが失敗しても、保存先が決まっている未保存ターンは再試行できる。
+    list_conversations.side_effect = psycopg.OperationalError
     app.button(key="history_save_retry").click().run()
     assert not app.exception
     assert attempts[0] == attempts[1]
     assert not app.warning
+    assert any("保存する回答" in item.value for item in app.markdown)
+    assert app.button(key="ask_button").disabled
+
+    list_conversations.side_effect = list_saved
+    app.button(key="history_reload").click().run()
     assert app.selectbox(key=history.SELECTION_KEY).value == attempts[0][0]
 
     # 同じ表題の別会話があっても選択肢が混同されない。
@@ -133,3 +144,61 @@ def test_history_retries_without_generation_and_restores_in_new_session(monkeypa
     assert any("sample.pdf / p.2" in item.label for item in reopened.expander)
     assert len(next(iter(saved[attempts[0][0]].values())).sources[0].content) == 503
     assert retrieve.call_count == generate.call_count == 1
+
+
+def test_history_read_failure_keeps_matching_cache_and_blocks_questions(monkeypatch) -> None:
+    """DB障害中は同じ会話だけをキャッシュで表示し、送信を止めて復旧後に再開する。"""
+
+    monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "1")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test")
+    monkeypatch.setattr(
+        history, "psycopg",
+        SimpleNamespace(connect=lambda _url: nullcontext(object()), Error=psycopg.Error),
+    )
+    first_id, second_id = uuid4(), uuid4()
+    conversations = {first_id: "会話A", second_id: "会話B"}
+    answers = {
+        first_id: {uuid4(): ChatTurn("質問A", "保存済みの回答A", [])},
+        second_id: {uuid4(): ChatTurn("質問B", "保存済みの回答B", [])},
+    }
+    list_history = Mock(return_value=conversations)
+    load_history = Mock(side_effect=lambda _connection, item: answers[item])
+    ask = Mock()
+    monkeypatch.setattr(history, "list_conversations", list_history)
+    monkeypatch.setattr(history, "load_conversation", load_history)
+    monkeypatch.setattr(chat, "handle_question", ask)
+
+    app = _open_authenticated_app(monkeypatch)
+    app.selectbox(key=history.SELECTION_KEY).select(first_id).run()
+    assert any("保存済みの回答A" in item.value for item in app.markdown)
+
+    # Askのイベントを受け取った再実行で接続が切れても、検索や保存を開始しない。
+    app.text_input(key="question_input").input("次の質問")
+    list_history.side_effect = psycopg.OperationalError
+    app.button(key="ask_button").click().run()
+    assert not app.exception
+    assert any("会話履歴を読み込めませんでした" in item.value for item in app.error)
+    assert any("保存済みの回答A" in item.value for item in app.markdown)
+    assert app.button(key="ask_button").disabled
+    ask.assert_not_called()
+
+    list_history.side_effect = None
+    app.button(key="history_reload").click().run()
+    assert app.selectbox(key=history.SELECTION_KEY).value == first_id
+    assert not app.button(key="ask_button").disabled
+
+    # 別の会話へ切り替える際、前の会話のキャッシュを新しい会話の内容として出さない。
+    load_history.side_effect = psycopg.OperationalError
+    app.selectbox(key=history.SELECTION_KEY).select(second_id).run()
+    assert not app.exception
+    assert not any("保存済みの回答A" in item.value for item in app.markdown)
+    assert not any("まだ質問されていません" in item.value for item in app.caption)
+    assert app.button(key="ask_button").disabled
+
+    load_history.side_effect = lambda _connection, item: answers[item]
+    app.button(key="history_reload").click().run()
+    assert app.selectbox(key=history.SELECTION_KEY).value == second_id
+    assert any("保存済みの回答B" in item.value for item in app.markdown)
+    app.text_input(key="question_input").input("復旧後の質問")
+    app.button(key="ask_button").click().run()
+    ask.assert_called_once_with("復旧後の質問")

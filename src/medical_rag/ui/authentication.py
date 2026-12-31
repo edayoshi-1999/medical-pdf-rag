@@ -14,6 +14,8 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
+from medical_rag.ui.state import PENDING_KEY, clear_chat_session
+
 
 ACCESS_PASSWORD_ENV = "APP_ACCESS_PASSWORD"
 AUTHENTICATED_STATE_KEY = "access_authenticated"
@@ -46,6 +48,8 @@ def render_access_gate() -> bool:
     if st.session_state.get(AUTHENTICATED_STATE_KEY, False):
         with st.sidebar:
             st.caption("デモアクセス認証済み")
+            if st.session_state.get(PENDING_KEY) is not None:
+                st.caption("ログアウトすると未保存の会話は破棄されます。")
             st.button("ログアウト", key=LOGOUT_BUTTON_KEY, on_click=_logout)
         return True
 
@@ -106,8 +110,9 @@ def _check_submitted_password() -> None:
 
 
 def _logout() -> None:
-    """現在のStreamlitセッションを未認証へ戻す。"""
+    """会話のセッション状態を破棄し、認証画面に戻す。"""
 
+    clear_chat_session()
     st.session_state[AUTHENTICATED_STATE_KEY] = False
     st.session_state.pop(AUTH_ERROR_STATE_KEY, None)
     st.session_state[PASSWORD_INPUT_STATE_KEY] = ""

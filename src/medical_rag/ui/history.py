@@ -15,12 +15,17 @@ from medical_rag.storage.conversation_store import (
     load_conversation,
     save_turn,
 )
+from medical_rag.ui.state import (
+    ACTIVE_KEY, LOADED_KEY, NEXT_SELECTION_KEY, PENDING_KEY, SELECTION_KEY,
+)
 
 
-SELECTION_KEY = "history_conversation"
-ACTIVE_KEY = "history_active_conversation"
-NEXT_SELECTION_KEY = "history_next_conversation"
-PENDING_KEY = "history_pending_turn"
+@dataclass(frozen=True)
+class LoadedConversation:
+    """DBから取得済みの会話をID付きで保持し、読み込み障害時の表示に使う。"""
+
+    conversation_id: UUID | None
+    turns: dict[UUID, ChatTurn]
 
 
 @dataclass(frozen=True)
@@ -38,28 +43,27 @@ def history_enabled() -> bool:
     return os.getenv("APP_CHAT_HISTORY_ENABLED") == "1"
 
 
-def render_history_sidebar() -> list[ChatTurn] | None:
-    """選択された会話を復元する。機能が無効ならセッション表示へ委ねる。"""
+def render_history_sidebar() -> tuple[list[ChatTurn] | None, bool]:
+    """表示するターンと、新しい質問を受け付けられるかを返す。"""
 
     if not history_enabled():
-        return None
+        return None, True
 
     pending = st.session_state.get(PENDING_KEY)
+    selected = st.session_state.get(SELECTION_KEY, st.session_state.get(ACTIVE_KEY))
+    next_selection = st.session_state.get(NEXT_SELECTION_KEY)
     turns: dict[UUID, ChatTurn] = {}
+    history_available = False
     with st.sidebar:
         st.subheader("保存済みの会話")
         try:
             with psycopg.connect(load_database_url()) as connection:
                 conversations = list_conversations(connection)
-                next_selection = st.session_state.get(NEXT_SELECTION_KEY)
                 if next_selection in conversations:
                     st.session_state[SELECTION_KEY] = next_selection
-                    del st.session_state[NEXT_SELECTION_KEY]
-                elif SELECTION_KEY not in st.session_state:
-                    # 一時的なDB障害でウィジェットが消えても、表示中の会話を復元する。
-                    active = st.session_state.get(ACTIVE_KEY)
-                    if active in conversations:
-                        st.session_state[SELECTION_KEY] = active
+                elif SELECTION_KEY not in st.session_state and selected in conversations:
+                    # 一時的なDB障害でウィジェットが消えても、選択していた会話へ戻す。
+                    st.session_state[SELECTION_KEY] = selected
                 # Streamlitは表示ラベルで選択肢を照合するため、同じ表題を区別する。
                 prefixes = Counter(item.hex[:8] for item in conversations)
                 labels = {}
@@ -75,15 +79,24 @@ def render_history_sidebar() -> list[ChatTurn] | None:
                     key=SELECTION_KEY,
                     disabled=pending is not None,
                 )
-                st.session_state[ACTIVE_KEY] = selected
                 if selected is not None:
                     turns = load_conversation(connection, selected)
         except (ConfigurationError, psycopg.Error):
-            st.error("会話履歴を読み込めませんでした。")
+            st.error("会話履歴を読み込めませんでした。再読み込みするまで新しい質問は送信できません。")
+            st.button("会話履歴を再読み込み", key="history_reload")
+            cached = st.session_state.get(LOADED_KEY)
+            if cached is not None and cached.conversation_id == (next_selection or selected):
+                turns = cached.turns
+        else:
+            history_available = True
+            st.session_state[LOADED_KEY] = LoadedConversation(selected, turns)
+            st.session_state.pop(NEXT_SELECTION_KEY, None)
 
+    st.session_state[ACTIVE_KEY] = selected
+    visible_turns = list(turns.values())
     if pending is not None and pending.turn_id not in turns:
-        turns[pending.turn_id] = pending.turn
-    return list(turns.values())
+        visible_turns.append(pending.turn)
+    return visible_turns, history_available
 
 
 def queue_turn(turn: ChatTurn) -> None:
@@ -105,6 +118,11 @@ def save_pending_turn() -> None:
         # 質問・接続情報を含み得るDB例外の代わりに、画面には固定文言を出す。
         return
 
+    # 保存直後に読み込みが失敗しても、確定した回答まで同じ会話として表示する。
+    cached = st.session_state.get(LOADED_KEY)
+    turns = cached.turns.copy() if cached and cached.conversation_id == pending.conversation_id else {}
+    turns.setdefault(pending.turn_id, pending.turn)
+    st.session_state[LOADED_KEY] = LoadedConversation(pending.conversation_id, turns)
     st.session_state[NEXT_SELECTION_KEY] = pending.conversation_id
     del st.session_state[PENDING_KEY]
 

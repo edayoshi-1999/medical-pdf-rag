@@ -10,6 +10,14 @@ import streamlit as st
 from medical_rag.models import AnswerResult, ChatTurn
 
 
+SELECTION_KEY = "history_conversation"
+ACTIVE_KEY = "history_active_conversation"
+NEXT_SELECTION_KEY = "history_next_conversation"
+PENDING_KEY = "history_pending_turn"
+LOADED_KEY = "history_loaded_conversation"
+QUESTION_INPUT_KEY = "question_input"
+
+
 def initialize_session_state() -> None:
     """この画面セッションで使う状態を、未初期化の場合だけ作成する。"""
 
@@ -34,3 +42,13 @@ def append_chat_turn(question: str, answer_result: AnswerResult) -> None:
             sources=answer_result.sources,
         )
     )
+
+
+def clear_chat_session() -> None:
+    """ログアウト時に会話の表示状態と未保存の入力をセッションから取り除く。"""
+
+    for key in (
+        "messages", QUESTION_INPUT_KEY, SELECTION_KEY, ACTIVE_KEY,
+        NEXT_SELECTION_KEY, PENDING_KEY, LOADED_KEY,
+    ):
+        st.session_state.pop(key, None)

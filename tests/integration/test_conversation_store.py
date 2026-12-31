@@ -43,7 +43,7 @@ def history_database():
 
 
 def test_conversation_restores_turns_and_ordered_sources_after_reconnect(history_database):
-    """再接続しても会話単位で復元でき、同じ保存操作を再試行しても重複しない。"""
+    """再接続後も会話単位で復元し、同じIDの再保存で最初の内容を維持する。"""
 
     database_url, schema = history_database
     first_id, second_id, turn_id, followup_id = (uuid4() for _ in range(4))
@@ -51,12 +51,14 @@ def test_conversation_restores_turns_and_ordered_sources_after_reconnect(history
     first = ChatTurn("最初の質問", "最初の回答", [
         source, replace(source, filename="b.pdf", page_number=2),
     ])
+    conflicting = ChatTurn("異なる質問", "異なる回答", [])
     followup = ChatTurn("次の質問", "出典がない回答", [])
     other = ChatTurn("別の会話", "別の回答", [])
 
     with psycopg.connect(database_url, options=f"-c search_path={schema}") as connection:
         save_turn(connection, first_id, turn_id, first)
         save_turn(connection, first_id, turn_id, first)
+        save_turn(connection, first_id, turn_id, conflicting)
         save_turn(connection, first_id, followup_id, followup)
         save_turn(connection, second_id, uuid4(), other)
 
