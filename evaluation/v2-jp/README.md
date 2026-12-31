@@ -89,3 +89,19 @@ PYTHONPATH=src .venv/bin/python -m medical_rag.evaluation.japanese_baseline \
 - 根拠完了は全必要事実について、どれか一つの代替出典の全区間を取得Chunkの和集合が覆う場合。事実Recallは照合可能な42問で、取得できた事実の割合の質問平均。根拠完了MRRは、全事実が揃った時点の順位の逆数の平均（未完了は0）。単一Chunkで全区間を覆えるかは事実ごとに判定する。
 - 対照6問は取得件数と、別時点などの近似出典ページが何位に出たかを記録する。Top 5には距離による棄却を加えていない。候補があるという結果は、回答生成時に棄却できるかを示さない。
 - 検索時間は検索関数の呼び出しから結果オブジェクトに変換するまで。質問Embeddingの時間は別に計測する。取得token数は重複する区間も含めたChunkのtoken数の合計。
+
+## Chunking・Top Kの比較実験
+
+[48条件の集計・分析・検証結果](../../docs/learning/japanese-chunking-top-k.html) ／ [全2,400件の初回結果](chunking-top-k-results.json) ／ [再測定の照合結果](chunking-top-k-reproducibility.json)
+
+```bash
+PYTHONPATH=src .venv/bin/python -m medical_rag.evaluation.japanese_experiment \
+  --check --pdf-dir /path/to/local-pdfs
+
+PYTHONPATH=src .venv/bin/python -m medical_rag.evaluation.japanese_experiment \
+  --real-api --pdf-dir /path/to/local-pdfs --output /tmp/ja-v2-chunking-top-k.json
+```
+
+空の評価専用DBと未使用の出力パスを指定する。原本の版と全ページの抽出結果をBaselineと照合し、12通りのChunkingを準備する。`--check` は検証とChunk数の表示。実APIを使う実験は固定50問のベクトルを各回1度作り、全条件で共有する。全12索引を別々に登録し、各索引の測定後にDB登録をロールバックしてからJSONを保存する。中断した結果は `comparable: false` と完了済み索引を記録する。再測定する場合は空の評価DBと別の出力パスを指定する。
+
+各質問の `top_20` は資料ID・ページ・ページ内Chunk番号・token数の配列。各Kに実際の `LIMIT` を適用し、`top_20` の先頭K件と同じ順位であることを確認する。各Kの `search_samples_ms` は質問Embeddingとウォームアップを除いた検索関数の時間を3回記録したもの。集計の中央値は各Kの全150試行から計算する。マシン、接続、反復条件の異なる初回Baselineの計時との直接比較は避け、今回の600/100・Top 5と比べる。

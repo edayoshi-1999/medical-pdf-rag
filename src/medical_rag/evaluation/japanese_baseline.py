@@ -130,7 +130,7 @@ def score(question: dict, facts: list[list], candidates: list[dict], positions: 
     })
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], top_k: int = 5) -> dict:
     """44問全体、照合済み正例、対照6問を別々の分母で集計する。"""
     positives = [r for r in rows if r["status"] != "control"]
     mapped = [r for r in positives if r["evidence"] is not None]
@@ -139,24 +139,24 @@ def summarize(rows: list[dict]) -> dict:
     return {
         "questions": len(rows), "statuses": dict(Counter(r["status"] for r in rows)),
         "positive_questions": len(positives), "mapped_questions": len(mapped),
-        "page_hit_rate_at_5": mean(r["page_first_rank"] is not None for r in positives),
-        "page_mrr_at_5": mean(r["page_reciprocal_rank"] for r in positives),
-        "page_fact_recall_at_5": mean(r["page_fact_recall"] for r in positives),
-        "page_all_facts_at_5": mean(r["page_all_facts"] for r in positives),
+        f"page_hit_rate_at_{top_k}": mean(r["page_first_rank"] is not None for r in positives),
+        f"page_mrr_at_{top_k}": mean(r["page_reciprocal_rank"] for r in positives),
+        f"page_fact_recall_at_{top_k}": mean(r["page_fact_recall"] for r in positives),
+        f"page_all_facts_at_{top_k}": mean(r["page_all_facts"] for r in positives),
         "complete_evidence_questions": complete,
-        "evidence_complete_rate_all_at_5": complete / len(positives),
-        "evidence_complete_rate_mapped_at_5": complete / len(mapped) if mapped else None,
-        "evidence_fact_recall_mapped_at_5": mean(
+        f"evidence_complete_rate_all_at_{top_k}": complete / len(positives),
+        f"evidence_complete_rate_mapped_at_{top_k}": complete / len(mapped) if mapped else None,
+        f"evidence_fact_recall_mapped_at_{top_k}": mean(
             sum(rank is not None for rank in r["evidence"]["fact_first_ranks"])
             / len(r["evidence"]["fact_first_ranks"]) for r in mapped
         ) if mapped else None,
-        "evidence_complete_mrr_mapped_at_5": mean(
+        f"evidence_complete_mrr_mapped_at_{top_k}": mean(
             1 / r["evidence"]["complete_rank"] if r["evidence"]["complete_rank"] else 0
             for r in mapped
         ) if mapped else None,
         "single_chunk_per_fact_questions": sum(r["evidence"]["single_chunk_per_fact"] for r in mapped),
         "control_questions": len(controls),
-        "controls_with_candidates": sum(bool(r["top_5"]) for r in controls),
+        "controls_with_candidates": sum(bool(r[f"top_{top_k}"]) for r in controls),
         "controls_with_near_miss_page": sum(bool(r["near_miss_page_ranks"]) for r in controls),
         "mean_returned_tokens": mean(r["returned_tokens"] for r in rows),
         "median_query_embedding_ms": median(r["query_embedding_ms"] for r in rows),
@@ -164,8 +164,8 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
-def prepare(pdf_dir: Path, config: dict) -> tuple:
-    """外部送信に入る前に、固定集合と全ページ・根拠・Chunkの対応を検証する。"""
+def load_inputs(pdf_dir: Path, config: dict) -> tuple:
+    """固定集合を読み、原本根拠をLoader出力のUTF-8位置に対応づける。"""
     manifest, questions, documents, audit = load_and_audit(pdf_dir)
     if (config["dataset_version"] != manifest["version"]
             or config["documents"] != list(documents) or len(questions) != 50
@@ -177,6 +177,11 @@ def prepare(pdf_dir: Path, config: dict) -> tuple:
         q["id"]: map_facts(q, audit["questions"][q["id"]], texts, coordinates)
         for q in questions if q["expected"]
     }
+    return manifest, questions, audit, facts, documents
+
+
+def build_chunks(documents: dict, config: dict) -> tuple[dict, dict]:
+    """各論文のChunkと、採点で使う元ページ上の位置を返す。"""
     positioned = {
         doc: list(chunk_pages_with_offsets(
             pages, config["chunk_size"], config["overlap"], config["encoding"]
@@ -188,17 +193,18 @@ def prepare(pdf_dir: Path, config: dict) -> tuple:
         (doc, item.chunk.page_number, item.chunk.chunk_index): (item.start_byte, item.end_byte)
         for doc, items in positioned.items() for item in items
     }
-    return manifest, questions, audit, facts, positioned, positions
+    return positioned, positions
 
 
-def run(connection, client, config: dict, prepared: tuple) -> dict:
-    """全資料を索引化して固定50問を1回ずつ検索し、本文を含まない結果を返す。"""
-    manifest, questions, audit, facts, positioned, positions = prepared
+def prepare(pdf_dir: Path, config: dict) -> tuple:
+    """固定集合とBaselineのChunkを全て送信前に検証する。"""
+    manifest, questions, audit, facts, documents = load_inputs(pdf_dir, config)
+    return manifest, questions, audit, facts, *build_chunks(documents, config)
+
+
+def index_documents(connection, client, config: dict, manifest: dict, positioned: dict) -> tuple:
+    """アプリの登録処理で一つの条件を索引化し、文書IDとAPI利用量を返す。"""
     model, dims = config["embedding_model"], config["dimensions"]
-
-    db_version, vector_version = connection.execute(
-        "SELECT current_setting('server_version'), extversion FROM pg_extension WHERE extname = 'vector'"
-    ).fetchone()
     ids = {}
     indexed_tokens = 0
     embedding_ms = 0
@@ -217,6 +223,21 @@ def run(connection, client, config: dict, prepared: tuple) -> dict:
         if not inserted:
             raise ValueError("既存の評価DBに上書きできません")
         ids[pk] = doc
+
+    return ids, indexed_tokens, embedding_ms
+
+
+def run(connection, client, config: dict, prepared: tuple) -> dict:
+    """全資料を索引化して固定50問を1回ずつ検索し、本文を含まない結果を返す。"""
+    manifest, questions, audit, facts, positioned, positions = prepared
+    model, dims = config["embedding_model"], config["dimensions"]
+
+    db_version, vector_version = connection.execute(
+        "SELECT current_setting('server_version'), extversion FROM pg_extension WHERE extname = 'vector'"
+    ).fetchone()
+    ids, indexed_tokens, embedding_ms = index_documents(
+        connection, client, config, manifest, positioned,
+    )
 
     rows = []
     query_tokens = 0
