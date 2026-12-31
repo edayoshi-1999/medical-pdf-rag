@@ -9,9 +9,11 @@ from .dataset import source_key
 LIMITS = {"text": ("page", 5, 3), "figure": ("figure", 3, 1)}
 
 
-def score(question: dict, candidates: list[dict], indexed: set[tuple]) -> dict:
+def score(
+    question: dict, candidates: list[dict], indexed: set[tuple], *, top_k: int | None = None,
+) -> dict:
     """取得順位を維持し、正解の重複だけをRecallから除く。対照には順位点を付けない。"""
-    candidates = candidates[:LIMITS[question["target"]][1]]
+    candidates = candidates[:LIMITS[question["target"]][1] if top_k is None else top_k]
     expected = question["expected"]
     if not expected:
         return {
