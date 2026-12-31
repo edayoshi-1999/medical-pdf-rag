@@ -5,6 +5,7 @@ from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
+import re
 import runpy
 
 import pytest
@@ -53,6 +54,10 @@ def test_facts_and_controls():
             assert set(q["checked_docs"]) == set(docs)
             assert bool(q["near_misses"]) == (q["tags"] == ["時点違い"])
             sources = q["near_misses"]
+            assert len(result["near_misses"]) == len(sources)
+            for source, diagnostic in zip(sources, result["near_misses"], strict=True):
+                assert diagnostic["reference"] == source["spans"]
+                assert isinstance(diagnostic["loader"], list)
         else:
             assert q["expected"] and result["status"] in {"mapped", "review"}
             assert q["answer"] == "".join(f["answer"] for f in q["expected"])
@@ -106,6 +111,34 @@ def test_location_and_control_character():
     assert inspect(span, "1-2", "1\x022") == "unmatched"
 
 
+@pytest.mark.parametrize(
+    ("actual", "diagnostic"),
+    [
+        ("条件値", [[0, 2], [2, 3]]),
+        ("条件条件値", "ambiguous"),
+        ("値条件", "reordered"),
+        ("条件", "unmatched"),
+    ],
+)
+def test_control_records_near_miss_diagnostics(actual, diagnostic):
+    """対照の出典候補の照合結果を残し、正例の根拠には加えない。"""
+    source = {"doc": "A", "page": 1, "spans": [[0, 2], [2, 3]]}
+    question = {"expected": [], "review_terms": ["値"], "near_misses": [source]}
+    result = VERIFY["audit_question"](question, {("A", 1): ("条件値", actual)})
+    assert result == {
+        "status": "control", "term_pages": {"A": [1]},
+        "near_misses": [{"reference": [[0, 2], [2, 3]], "loader": diagnostic}],
+    }
+
+
+def test_control_records_ambiguous_reference():
+    """原本側に同じ文字列が二つある場合も照合結果を捨てない。"""
+    source = {"doc": "A", "page": 1, "spans": [[2, 4]]}
+    question = {"expected": [], "review_terms": ["条件"], "near_misses": [source]}
+    result = VERIFY["audit_question"](question, {("A", 1): ("条件条件", "条件")})
+    assert result["near_misses"] == [{"reference": "ambiguous", "loader": [[0, 2]]}]
+
+
 def test_frozen_audit_does_not_hide_unmatched_evidence():
     """全候補の対応を検査し、英単語の制御文字2か所を厳密一致から除外する。"""
     review = set()
@@ -140,8 +173,10 @@ def test_wrong_pdf_fails_before_extraction(tmp_path):
 def test_learning_table_matches_reference_answers():
     """学習記録の質問、回答、各参照ページが採点データと一致することを保証する。"""
     learning = DATA.parents[1] / "docs" / "learning" / "japanese-evaluation-v2.html"
-    rows = [line for line in learning.read_text(encoding="utf-8").splitlines()
-            if '<th scope="row">j' in line]
+    rows = [
+        line for line in learning.read_text(encoding="utf-8").splitlines()
+        if re.search(r'<th scope="row">j[0-9]{2}</th>', line)
+    ]
     for q, row in zip(QUESTIONS, rows, strict=True):
         assert f'>{q["id"]}</th>' in row
         assert escape(q["question"]) in row and escape(q["answer"]) in row

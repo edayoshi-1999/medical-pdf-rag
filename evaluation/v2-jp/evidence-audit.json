@@ -1096,7 +1096,37 @@
         "JP10": [
           1
         ]
-      }
+      },
+      "near_misses": [
+        {
+          "reference": [
+            [
+              908,
+              967
+            ]
+          ],
+          "loader": [
+            [
+              908,
+              967
+            ]
+          ]
+        },
+        {
+          "reference": [
+            [
+              1232,
+              1272
+            ]
+          ],
+          "loader": [
+            [
+              1232,
+              1272
+            ]
+          ]
+        }
+      ]
     },
     "j46": {
       "status": "control",
@@ -1121,7 +1151,23 @@
           2,
           4
         ]
-      }
+      },
+      "near_misses": [
+        {
+          "reference": [
+            [
+              1300,
+              1419
+            ]
+          ],
+          "loader": [
+            [
+              1300,
+              1419
+            ]
+          ]
+        }
+      ]
     },
     "j47": {
       "status": "control",
@@ -1164,7 +1210,23 @@
           4,
           7
         ]
-      }
+      },
+      "near_misses": [
+        {
+          "reference": [
+            [
+              1098,
+              1310
+            ]
+          ],
+          "loader": [
+            [
+              1098,
+              1310
+            ]
+          ]
+        }
+      ]
     },
     "j48": {
       "status": "control",
@@ -1184,7 +1246,23 @@
           6,
           8
         ]
-      }
+      },
+      "near_misses": [
+        {
+          "reference": [
+            [
+              256,
+              452
+            ]
+          ],
+          "loader": [
+            [
+              256,
+              452
+            ]
+          ]
+        }
+      ]
     },
     "j49": {
       "status": "control",
@@ -1214,11 +1292,13 @@
         "JP12": [
           7
         ]
-      }
+      },
+      "near_misses": []
     },
     "j50": {
       "status": "control",
-      "term_pages": {}
+      "term_pages": {},
+      "near_misses": []
     }
   }
 }

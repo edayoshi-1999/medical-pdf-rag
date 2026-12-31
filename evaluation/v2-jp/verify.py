@@ -87,10 +87,14 @@ def audit_question(question: dict, pages: dict) -> dict:
         for (doc, page), (reference, _) in pages.items():
             if any(term in reference.casefold() for term in terms):
                 hits.setdefault(doc, []).append(page)
+        near_misses = []
         for source in question["near_misses"]:
-            reference, _ = pages[source["doc"], source["page"]]
-            locate(source, reference, reference)
-        return {"status": "control", "term_pages": hits}
+            reference, actual = pages[source["doc"], source["page"]]
+            near_misses.append({
+                "reference": locate(source, reference, reference),
+                "loader": inspect_difference(source, reference, actual),
+            })
+        return {"status": "control", "term_pages": hits, "near_misses": near_misses}
     facts = []
     for fact in question["expected"]:
         matches = []
