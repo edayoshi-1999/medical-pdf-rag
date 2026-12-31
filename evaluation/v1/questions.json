@@ -1,0 +1,414 @@
+[
+  {
+    "id": "t01",
+    "target": "text",
+    "question": "多発肺膿瘍の症例で、検査表の入院時と8週時のHbの推移を確認したい。",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 2,
+        "reason": "Hbの時系列を記載した表"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t02",
+    "target": "text",
+    "question": "寒冷凝集素の症例で、入院2日目の輸血量が記された箇所は？",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "輸血単位数の記述"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t03",
+    "target": "text",
+    "question": "肺膿瘍の症例で、胸水をドレナージできなかった理由はどこに書かれている？",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "胸水の量と処置の可否"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t04",
+    "target": "text",
+    "question": "肺膿瘍例の入院中の抗菌薬名と、8週間後の胸部写真の変化を確認したい。",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "開始した抗菌薬の名称"
+      },
+      {
+        "doc": "A",
+        "page": 4,
+        "reason": "8週時の胸部所見"
+      }
+    ],
+    "match_policy": "all"
+  },
+  {
+    "id": "t05",
+    "target": "text",
+    "question": "上行大動脈血栓の報告で、心エコーの左室駆出率と心内血栓の有無を示す段落は？",
+    "expected": [
+      {
+        "doc": "B",
+        "page": 2,
+        "reason": "造影心エコーの結果"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t06",
+    "target": "text",
+    "question": "上行大動脈血栓の報告のTable 2で、悪性腫瘍ごとの血栓部位を比較したい。",
+    "expected": [
+      {
+        "doc": "B",
+        "page": 5,
+        "reason": "既報症例の一覧"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t07",
+    "target": "text",
+    "question": "肺がんの血栓例で、全脳照射の期間と次に予定された薬剤名を確認したい。",
+    "expected": [
+      {
+        "doc": "B",
+        "page": 3,
+        "reason": "照射とその後の治療計画"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t08",
+    "target": "text",
+    "question": "大動脈血栓例の頭部MRIでの浮腫と、新たな血栓を示した血管造影CTの図説明を両方読みたい。",
+    "expected": [
+      {
+        "doc": "B",
+        "page": 2,
+        "reason": "頭部MRIの図説明"
+      },
+      {
+        "doc": "B",
+        "page": 4,
+        "reason": "初回CTとの比較図の説明"
+      }
+    ],
+    "match_policy": "all"
+  },
+  {
+    "id": "t09",
+    "target": "text",
+    "question": "心筋炎例の手術後、最初の化学療法と次のレジメンがそれぞれ中止された理由を知りたい。",
+    "expected": [
+      {
+        "doc": "C",
+        "page": 2,
+        "reason": "2種類の有害事象と変更経緯"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t10",
+    "target": "text",
+    "question": "劇症型心筋炎例で人工呼吸器を離脱した日と自宅退院日はどこにある？",
+    "expected": [
+      {
+        "doc": "C",
+        "page": 3,
+        "reason": "離脱・退院の病日"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t11",
+    "target": "text",
+    "question": "心筋炎の症例で、発熱から受診までの時系列と、心カテで測った心係数の値を確認したい。",
+    "expected": [
+      {
+        "doc": "C",
+        "page": 2,
+        "reason": "発熱日と受診日"
+      },
+      {
+        "doc": "C",
+        "page": 3,
+        "reason": "心カテーテル検査の測定値"
+      }
+    ],
+    "match_policy": "all"
+  },
+  {
+    "id": "t12",
+    "target": "text",
+    "question": "アテゾリズマブ投与から心筋炎発症までのTLCとNLRの変化を論じた箇所は？",
+    "expected": [
+      {
+        "doc": "C",
+        "page": 5,
+        "reason": "発症前のリンパ球と比率の推移"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t13",
+    "target": "text",
+    "question": "肺内神経鞘腫の報告で、NF2遺伝子とmerlinの関係を説明しているのはどこ？",
+    "expected": [
+      {
+        "doc": "D",
+        "page": 2,
+        "reason": "染色体と遺伝子産物の説明"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t14",
+    "target": "text",
+    "question": "神経鞘腫の術後、退院までの日数と半年・1年の再発の有無を追える箇所は？",
+    "expected": [
+      {
+        "doc": "D",
+        "page": 3,
+        "reason": "術後経過と再診時の記載"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t15",
+    "target": "text",
+    "question": "肺内神経鞘腫の文献で、PETで測った病変の寸法と、摘出組織の図説明が見たい。",
+    "expected": [
+      {
+        "doc": "D",
+        "page": 2,
+        "reason": "PETでの大きさ"
+      },
+      {
+        "doc": "D",
+        "page": 3,
+        "reason": "切除標本の組織像の説明"
+      }
+    ],
+    "match_policy": "all"
+  },
+  {
+    "id": "t16",
+    "target": "text",
+    "question": "肺の神経由来の腫瘍が肺腫瘍全体の何％かという引用値の出典ページは？",
+    "expected": [
+      {
+        "doc": "D",
+        "page": 2,
+        "reason": "頻度を記した導入部"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t17",
+    "target": "text",
+    "question": "眼窩転移の症例で、縦隔リンパ節の免疫染色とKi-67の記載を探して。",
+    "expected": [
+      {
+        "doc": "E",
+        "page": 2,
+        "reason": "マーカーと増殖指数"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t18",
+    "target": "text",
+    "question": "小細胞肺癌の外眼筋転移を左右別に比較した既報一覧の表はどこ？",
+    "expected": [
+      {
+        "doc": "E",
+        "page": 3,
+        "reason": "既報症例を整理した表"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "t19",
+    "target": "text",
+    "question": "眼窩転移の報告で左眼の減圧処置と、外眼筋を生検しなかった理由を確認したい。",
+    "expected": [
+      {
+        "doc": "E",
+        "page": 2,
+        "reason": "左眼に対する処置"
+      },
+      {
+        "doc": "E",
+        "page": 3,
+        "reason": "患者負担と方針に関する記述"
+      }
+    ],
+    "match_policy": "all"
+  },
+  {
+    "id": "t20",
+    "target": "text",
+    "question": "眼窩転移の症例で受診後の生存期間に触れているページを一つ見たい。",
+    "expected": [
+      {
+        "doc": "E",
+        "page": 1,
+        "reason": "抄録の転帰"
+      },
+      {
+        "doc": "E",
+        "page": 3,
+        "reason": "症例経過の結末"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f01",
+    "target": "figure",
+    "question": "肺膿瘍例の両側の液面が分かる胸部単純写真を見せて。",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "初診時胸部X線",
+        "label": "Fig. 1"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f02",
+    "target": "figure",
+    "question": "多発肺膿瘍の位置が矢印で示されたCT画像は？",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "肺膿瘍のCT",
+        "label": "Fig. 2"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f03",
+    "target": "figure",
+    "question": "上行大動脈血栓の症例で肺門リンパ節の針生検を染色した像を見せて。",
+    "expected": [
+      {
+        "doc": "B",
+        "page": 3,
+        "reason": "針吸引検体の染色パネル",
+        "label": "Fig. 3"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f04",
+    "target": "figure",
+    "question": "心筋生検でCD8とCD4を比較できる顕微鏡写真は？",
+    "expected": [
+      {
+        "doc": "C",
+        "page": 4,
+        "reason": "心筋の免疫染色",
+        "label": "Fig. 2"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f05",
+    "target": "figure",
+    "question": "肺内神経鞘腫を緑の線で囲ったFDG PET/CT画像が見たい。",
+    "expected": [
+      {
+        "doc": "D",
+        "page": 2,
+        "reason": "右肺の病変を囲った図",
+        "label": "Fig. 1"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "f06",
+    "target": "figure",
+    "question": "胸部レントゲン写真をどれか一つ見せて。",
+    "expected": [
+      {
+        "doc": "A",
+        "page": 3,
+        "reason": "肺膿瘍例の胸部単純写真",
+        "label": "Fig. 1"
+      },
+      {
+        "doc": "C",
+        "page": 3,
+        "reason": "心筋炎例の経時比較",
+        "label": "Fig. 1"
+      }
+    ],
+    "match_policy": "any"
+  },
+  {
+    "id": "n01",
+    "target": "text",
+    "question": "コーヒー豆の焙煎度を分類した表は？",
+    "expected": [],
+    "control_type": "unrelated",
+    "absence_reason": "5本にコーヒーの分類表なし"
+  },
+  {
+    "id": "n02",
+    "target": "text",
+    "question": "肺内神経鞘腫を切除した症例の術後10年目の再発状況は？",
+    "expected": [],
+    "control_type": "related",
+    "absence_reason": "この症例の追跡は1年まで"
+  },
+  {
+    "id": "n03",
+    "target": "figure",
+    "question": "月面探査車の組み立て図を見せて。",
+    "expected": [],
+    "control_type": "unrelated",
+    "absence_reason": "5本に宇宙探査の図なし"
+  },
+  {
+    "id": "n04",
+    "target": "figure",
+    "question": "上行大動脈の血栓を摘出した術中写真を見せて。",
+    "expected": [],
+    "control_type": "related",
+    "absence_reason": "血栓を示す画像はCTで、手術写真はない"
+  }
+]
