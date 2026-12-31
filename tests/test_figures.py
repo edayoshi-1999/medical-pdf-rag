@@ -217,3 +217,29 @@ def test_oversized_image_is_excluded_and_other_images_are_indexed(tmp_path, monk
 
     assert [item.label for item in result.figures] == ["Fig. 1"]
     assert result.exclusions == [figures.FigureExclusion(1, "image_size")]
+
+
+@pytest.mark.parametrize("caption_x, description, expected", [
+    (312, "Computed tomography at admission", ["Fig. 1", "Fig. 2"]),
+    (260, "Computed tomography at admission", ["Fig. 1"]),
+    (312, "Short label", ["Fig. 1"]),
+    (312, "Computed tomography at presentation showing multiple abnormalities", ["Fig. 1"]),
+])
+def test_caption_left_of_narrower_image(tmp_path, caption_x, description, expected):
+    """小さな左はみ出しを許容し、重なりが少ない行や右にも大きくはみ出す行を除く。"""
+    pdf = tmp_path / "caption-alignment.pdf"
+    pdf.write_bytes(make_pdf([(
+        [(60, 490, 215, 210, (230, 20, 20)), (330, 100, 185, 590, (20, 20, 230))],
+        [(60, 470, "Fig. 1 Chest radiograph"), (caption_x, 86, f"Fig. 2 {description}")],
+    )]))
+
+    result = figures.extract_figures(pdf)
+    assert [item.label for item in result.figures] == expected
+    if "Fig. 2" in expected:
+        right = result.figures[1]
+        assert right.caption == f"Fig. 2 {description}"
+        assert "Chest radiograph" not in right.search_text
+        with Image.open(BytesIO(right.image_bytes)) as image:
+            assert image.getpixel((12, 12))[2] > 200
+    else:
+        assert result.exclusions == [figures.FigureExclusion(1, "missing_caption")]
