@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 6B 会話と出典の永続化</title>
+  <style>
+    body { margin: 0; background: #f6f8fb; color: #223247; font: 1rem/1.75 system-ui, sans-serif; }
+    main { max-width: 780px; margin: auto; padding: 36px 20px 64px; }
+    h1, h2 { line-height: 1.35; }
+    section { margin: 30px 0; }
+    dt { margin-top: 12px; font-weight: 700; }
+    dd { margin-left: 0; }
+    .flow { border-left: 4px solid #306197; background: #e8f1fb; padding: 12px 16px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Day 6B 会話と出典の永続化</h1>
+
+  <section>
+    <h2>ゴールと範囲</h2>
+    <p>アプリを再起動しても、会話一覧から過去の質問・回答・出典を開けるようにする。質問時の検索と回答生成には、そのとき入力された質問を使う。話題の引き継ぎは保留とする。</p>
+  </section>
+
+  <section>
+    <h2>処理の流れ</h2>
+    <p class="flow">今回の質問 → 本文検索 → 回答生成 → 質問・回答・出典を PostgreSQL に保存<br>
+      会話一覧で履歴を選ぶ → PostgreSQL から読み出す → 質問・回答・出典を表示</p>
+    <p>現在は <code>st.session_state</code> に画面セッション中の履歴を置いている。永続化では PostgreSQL に記録し、後から画面を開いたときも同じ内容を取り出せるようにする。</p>
+  </section>
+
+  <section>
+    <h2>DB設計案</h2>
+    <dl>
+      <dt><code>conversations</code></dt>
+      <dd>会話一覧に表示する単位。最初の質問を一覧の表示名に使う。</dd>
+      <dt><code>messages</code></dt>
+      <dd>会話に属する質問と回答。どの会話に属するかを外部キーで表す。</dd>
+      <dt><code>message_sources</code></dt>
+      <dd>回答に紐づく出典。PDF名・ページ番号・抜粋・表示順など、回答を作った時点の表示情報を写しておく。PDFが後で変更されても、回答と当時の出典を一緒に確認できる。</dd>
+    </dl>
+    <p>質問・回答・出典を一つのトランザクションで保存する。途中で失敗したらその書き込みを取り消す。生成済みの回答は画面セッションに保持し、保存の再試行で同じ生成処理を呼ばずに済むようにする。</p>
+    <p>会話用のテーブルは追加の SQL ファイルで作る。既存環境のPDFやChunkを残したまま適用できる形にする。</p>
+    <p>種別は <code>source_kind</code> で表す。まず <code>text</code> を保存し、PDF名・ページ番号・表示順を各種別の共通項目にする。抜粋・Chunk番号・検索距離などは本文出典の詳細とし、画像出典を追加するときは種別の制約と画像用の詳細を追加できるようにする。</p>
+  </section>
+
+  <section>
+    <h2>履歴を見られる範囲</h2>
+    <p>現在の共通パスワードで分かるのは、ゲートを通過したかどうかまで。利用者ごとの識別情報がないため、同じDBの会話を一覧に出すと、ゲートを通過した全員に質問・回答・出典が表示される。</p>
+    <ul>
+      <li><strong>推奨。まず手元で有効化する。</strong> 開発用のDBで保存と復元を試す。公開デモでは設定を有効にするまで現在のセッション履歴を使う。</li>
+      <li><strong>公開デモでも共通の履歴を使う。</strong> ゲートを通過した全員で履歴を閲覧できる。共通のサンプルを見せたい場合に使える。</li>
+    </ul>
+    <p>確認済み。まずローカルで明示的に有効化する。公開デモでは既定の設定でセッション内だけに履歴を表示する。</p>
+  </section>
+
+  <section>
+    <h2>実装結果</h2>
+    <ul>
+      <li><code>sql/002_conversation_history.sql</code> が会話・メッセージ・出典のテーブルを作成する。</li>
+      <li><code>storage/conversation_store.py</code> が会話を保存し、質問順・出典順を保って復元する。</li>
+      <li><code>ui/chat.py</code> が生成結果を保存用のターンに渡し、<code>ui/history.py</code> が会話の選択と保存の再試行を扱う。</li>
+    </ul>
+    <p>たとえば「対象者は何人ですか？」への回答に <code>sample.pdf</code> の3ページ目が使われたら、回答と一緒にPDF名・ページ番号・抜粋を保存する。開き直すと、その時点の回答と出典が表示される。</p>
+  </section>
+
+  <section>
+    <h2>実装後の自己レビュー</h2>
+    <ul>
+      <li>履歴を読み出す処理は画面表示に使う。今回の質問だけをRetrievalとGenerationに渡す。</li>
+      <li>出典は回答に紐づけ、表示に使う最大500文字の本文と省略記号を保存する。PDF名・ページ番号・表示順は各種別の共通項目とした。現在の読取処理は <code>text</code> を復元する。画像を追加する段階で、DBの種別ごとの制約と画像の読取・表示を追加する。</li>
+      <li>保存の再試行では同じターンIDを使う。DBの一意制約で同じターンの重複を防ぎ、保存に失敗したときは生成済みの質問・回答・出典を画面セッションに保持する。未保存のままセッションを閉じると復元できない。</li>
+      <li>既定値は無効。有効にしたDBでは共通パスワードを通過した利用者で履歴を共有する。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>検証結果</h2>
+    <ul>
+      <li><code>.venv/bin/python -m pytest -m 'not integration and not real_api' -p no:cacheprovider</code>。62件成功。画面テストでは保存だけの再試行、出典の復元、同名の会話の選択を確認した。</li>
+      <li><code>RUN_DB_INTEGRATION=1 .venv/bin/python -m pytest tests/integration/test_conversation_store.py -p no:cacheprovider</code>。一時PostgreSQL 16で2件成功。SQLの再適用、再接続後の順序、再試行時の重複防止、保存失敗時のロールバックを確認した。</li>
+      <li>一時PostgreSQLへ書き込むStreamlit AppTestと、別プロセスで読み出すAppTestを実行した。新しい画面セッションで会話を選び、回答とPDF名・ページ番号・抜粋を確認した。検索・生成にはテスト用の応答を使った。</li>
+      <li>初回は開発環境のWSLからDockerに接続できなかった。Docker起動後に既存のローカルDBへ会話用SQLを適用し、履歴を有効にしたComposeアプリを起動した。5432番は別プロジェクトが使用中だったため、この検証では <code>POSTGRES_PORT=55433</code> を使用した。</li>
+      <li>DockerのPostgreSQL＋pgvectorで、実APIを使わないDB統合テスト8件が成功した。Chromeではサンプル専用DBとテスト用APIを使用し、PDF登録と質問後に会話1件・メッセージ2件・本文出典3件が保存されたことを確認した。Streamlitコンテナを再起動し、新しいブラウザで開いた回答・出典ラベル・抜粋は保存前と一致した。履歴の復元時にAPIへの追加リクエストは発生しなかった。</li>
+      <li>実OpenAI APIの再検証では、キー更新後にPDF登録と質問のEmbeddingが成功した。元の回答モデルでは <code>404 model_not_found</code> が返ったため、検証用コンテナで利用できることを確認した <code>gpt-5.4-nano</code> を指定した。Chromeで実APIによる回答と出典を保存し、コンテナ再起動後に新しいブラウザで開いた回答・出典ラベル3件・抜粋が保存前と一致した。専用DBではPDF1件、会話1件、メッセージ2件、本文出典3件を確認した。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>理解確認</h2>
+    <ol>
+      <li>回答が表示された直後にDB保存が失敗した場合、再試行時にはどの処理が動くか。</li>
+      <li>画像出典を追加するとき、本文出典と共有できる項目は何か。</li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>

@@ -59,6 +59,7 @@ def test_handle_question_reruns_after_adding_successful_turn(monkeypatch) -> Non
     """
 
     # Arrange: 外部API・DBとStreamlitの表示処理をfakeへ置き換える。
+    monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "0")
     fake_state = SimpleNamespace(indexed_documents=[object()], messages=[])
     rerun_called = False
 

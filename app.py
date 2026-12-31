@@ -16,6 +16,7 @@ from medical_rag.ui.chat import (
     render_indexing_status,
     render_question_area,
 )
+from medical_rag.ui.history import render_history_sidebar
 from medical_rag.ui.sidebar import render_indexing_sidebar
 from medical_rag.ui.state import initialize_session_state
 
@@ -35,10 +36,11 @@ def main() -> None:
     st.caption("学習用・技術検証用アプリです。診断や治療判断には使用しないでください。")
 
     render_indexing_sidebar()
+    turns = render_history_sidebar()
     st.header("PDFについて質問する")
     render_indexing_status()
     # 会話を時系列順に上から読み、履歴の直後で次の質問を入力できる配置にする。
-    render_conversation()
+    render_conversation(turns)
     render_question_area()
 
 

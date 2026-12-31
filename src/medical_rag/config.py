@@ -89,3 +89,10 @@ def _require_environment_value(name: str) -> str:
     if not value:
         raise ConfigurationError(f"{name} is not set")
     return value
+
+
+def load_database_url() -> str:
+    """履歴の読み書きに必要なDB設定を、OpenAI設定と独立して取得する。"""
+
+    load_dotenv()
+    return _require_environment_value("DATABASE_URL")
