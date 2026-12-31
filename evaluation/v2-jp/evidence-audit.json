@@ -1,0 +1,1224 @@
+{
+  "questions_sha256": "e5860daf88410047acfff4051fe1c3a229eb07b01f77757dba5a074a578f5a75",
+  "pages": {
+    "JP01/1": [
+      "pdfium",
+      "c04eb7e64986d601dcd475baae0d6e16460c9d714b034a4e74cc8c2be9436875"
+    ],
+    "JP01/2": [
+      "pdfium",
+      "128d1f1faec3a13cb1ee0a44a936cdb683f0d9173830932737e7c87b8ab37acd"
+    ],
+    "JP01/3": [
+      "pdfium",
+      "5caa9c98eb4fc2b9d8d9be9a6e1cd8edd74230549119cb8c6371b65d7fe594d8"
+    ],
+    "JP01/4": [
+      "pdfium",
+      "0acae0f0ce51deed00a7d35ef07e478565af6888cd2b9140a54741cb4245d7f5"
+    ],
+    "JP02/1": [
+      "pdfium",
+      "6ba4ee3effc1e4750baabc41e293b86d065ab70b51fa41406451e91c35833ca1"
+    ],
+    "JP02/2": [
+      "pdfium",
+      "20f2807d3eda3d96e9ae457666d09ba36da433290e232c9d93bb607b226e993c"
+    ],
+    "JP02/3": [
+      "pdfium",
+      "ea455f8b38024d55f1f6d0b5560a499aa589d0e7e0e59fbd209509b71ac8a8d4"
+    ],
+    "JP02/4": [
+      "pdfium",
+      "aca812ce3c91538121d2b5c1a45d0c7f972a8a3c39aa8b0d17931b0676e0a578"
+    ],
+    "JP02/5": [
+      "pdfium",
+      "c9fda68be7986ba2dfbf797131b7fb458467eb557a69f61c3d29f20e954ffd59"
+    ],
+    "JP03/1": [
+      "pdfium",
+      "e85f6a6dceeebd492f514e764581af611ef29b1d7979e4818b6008d516b0884d"
+    ],
+    "JP03/2": [
+      "pdfium",
+      "df1f5cc770b12e56107c895b6f0e4e01f9f2701a20747c3d16c913618af21685"
+    ],
+    "JP03/3": [
+      "pdfium",
+      "b09a427e59e6283ac0cc8458a39de76f594c036d374395151a70de2c5915dcff"
+    ],
+    "JP03/4": [
+      "pdfium",
+      "af06136131477e12f32d6f4ea11dfd9373d8e49b7abf4be75ab6484376ba47b3"
+    ],
+    "JP03/5": [
+      "pdfium",
+      "10d68fecb07bb1c6793cd436cffc9784c2ee43dc8fec917df1635917c4251d76"
+    ],
+    "JP03/6": [
+      "pdfium",
+      "22454dcf5213b660ad3b0a7971704b731ed7619ee8e26654c831df2ad482c8bb"
+    ],
+    "JP04/1": [
+      "pypdf",
+      "60f1fddce9498a0233ca5272ab76ada9c6e71de27edffceda65e0e93b8d2b79e"
+    ],
+    "JP04/2": [
+      "pypdf",
+      "8b96ecde0679e9ee27b5539d206f725bd8d799511f74d651c7d43e4920be81ea"
+    ],
+    "JP04/3": [
+      "pypdf",
+      "b9189f4e443264d01622681dba08086001374cfc0049cda4616353d0b85fba14"
+    ],
+    "JP04/4": [
+      "pypdf",
+      "7ecbbb3d85b7828830de937d69c7581b80795569b4d0a21927f1d91e422ebd5a"
+    ],
+    "JP04/5": [
+      "pypdf",
+      "ef882c915648cd50b96c04177c282a17041319969071e3dc15d4253db5e64f63"
+    ],
+    "JP04/6": [
+      "pypdf",
+      "495fe3b8ae116a85290a44150681a1ac57238db0a7acbe2130055521edf46a86"
+    ],
+    "JP05/1": [
+      "pdfium",
+      "c4b16b3a91898121b4a0814fb647f0a0ecf4c8105e57bad8db7247f7fe6f286a"
+    ],
+    "JP05/2": [
+      "pdfium",
+      "caa4873b9766bc7e5e1fffc09f7311196447681b141d031616971139b1d1fbc4"
+    ],
+    "JP05/3": [
+      "pdfium",
+      "a482d5c6ea363fd1b5214dd0138eda6e8c33c23d3c517443ef399cb87d76d4c3"
+    ],
+    "JP05/4": [
+      "pdfium",
+      "b3b67aaaa7f0ac791b04a49cff2f3d558fbd606e6fe1b4663ea9bffbfc306094"
+    ],
+    "JP05/5": [
+      "pdfium",
+      "82801fca50b20502a86ab92e6743165eb94d0d72e649749717255d0e90aaba49"
+    ],
+    "JP05/6": [
+      "pdfium",
+      "8a5fb085d80952403cf06cd16fd386b30404c119a85a526df1388de20d11cd79"
+    ],
+    "JP05/7": [
+      "pdfium",
+      "61bfdbbf0d5096b09506ab025e890aad65075fb82c8091765ab2405399771908"
+    ],
+    "JP05/8": [
+      "pdfium",
+      "5615666cde23df0c6cab2194d88e9a29fe7b949c00324fee48cf0902ec911938"
+    ],
+    "JP06/1": [
+      "pypdf",
+      "d3a9f9481407ea9b1a61655901fcd8a13a79481bc5bd1b1be89126e9f634f05d"
+    ],
+    "JP06/2": [
+      "pypdf",
+      "5426b69552a9e23914bb290509152c2c0d0dc326e87b47150035cbac4e88f826"
+    ],
+    "JP06/3": [
+      "pypdf",
+      "404a03e7c210e6230de8ba20c269ecc97ba9482b47c6162ef9e3d2833b45c543"
+    ],
+    "JP06/4": [
+      "pypdf",
+      "cacea36c16b587a7249dc083f426ebfcc75d17b64b8811876635f6ceb0b27e3a"
+    ],
+    "JP06/5": [
+      "pypdf",
+      "aec45483cf0440e0b0a7c466e0419a6e36e1e4a5fbee06047c91dabc8a6cfbfb"
+    ],
+    "JP06/6": [
+      "pypdf",
+      "35bf046915c0b4370f4a06435c28f578736c55fe18fd61cea3beb3433c5f9efc"
+    ],
+    "JP06/7": [
+      "pypdf",
+      "fb0cb751f7605ed78380d06ae9b813ba41b92071a6b97fd216c1e297f0c1c9bd"
+    ],
+    "JP06/8": [
+      "pypdf",
+      "255f3e40062926d3d6b1a510382657191c46e8f63d24deceb2d921d6750966f5"
+    ],
+    "JP06/9": [
+      "pypdf",
+      "ce987795b9218dac1c6f8409dbb30410b140a6c6ac4181ffcd041b21ca8ae57c"
+    ],
+    "JP07/1": [
+      "pypdf",
+      "80fe96a1388a7946b758ace13f2aa8507d262569e1ccc354849ab56fbfc4f48f"
+    ],
+    "JP07/2": [
+      "pypdf",
+      "58b7707c67fa4af6dead5a34cee2ef5c13a9f4917343f13d5ab98f03133c0da5"
+    ],
+    "JP07/3": [
+      "pypdf",
+      "4cc7ae66e710c4e25b40f6fee68754869ddb8be6ed77d5f7c08be92f95b615c5"
+    ],
+    "JP07/4": [
+      "pypdf",
+      "7f3c5e4ccaacf232aa051338f289d8f65ae609828ddb8f9f73c458b37075e0a9"
+    ],
+    "JP07/5": [
+      "pypdf",
+      "9cd71f0866e3455972225cc87817dfd6270c98468ef0bca5202a78cf9339c4e3"
+    ],
+    "JP07/6": [
+      "pypdf",
+      "4b3d5a233235473534c81bfbba9613bf854e5cbe374dbce5b0e685b1bc5f5b6f"
+    ],
+    "JP08/1": [
+      "pypdf",
+      "29877621d21a550fa90ad7f4fe3e795b30dc3ba13a3ae22602beb875e3dcdc10"
+    ],
+    "JP08/2": [
+      "pypdf",
+      "2ae54fa2d033189be5c0d0052d6c7323b9b7097772d9df631c96f89542f21a5f"
+    ],
+    "JP08/3": [
+      "pypdf",
+      "0ad1647c8d060d658e9a388a71fe390f233da79e39a0ec32a6d881e0ee194042"
+    ],
+    "JP08/4": [
+      "pypdf",
+      "1b07dd09d3be0d0471f43975a3cca96803dd5a5858437130b6ac58633e8b34df"
+    ],
+    "JP08/5": [
+      "pypdf",
+      "3679f843450d85034bebddc3e0c494a05f262cf7ba04f252c37868fe60a0ff5b"
+    ],
+    "JP08/6": [
+      "pypdf",
+      "310684411be08ee6efe6a55aaea41c1e49d23335f5670919fa22c5d994d2e00d"
+    ],
+    "JP08/7": [
+      "pypdf",
+      "95a9a065d89a3a904639d76535a349c60394ceba871644237b9b3f26f0b502d2"
+    ],
+    "JP08/8": [
+      "pypdf",
+      "195bcbb37c894b43c1e5b901e7638475b6d4868968c268634cdf749595e00d46"
+    ],
+    "JP08/9": [
+      "pypdf",
+      "bc564e4fb377b27e8823554e3df8ec05d84e46caba89c5fa33b88bfbd2f3887a"
+    ],
+    "JP10/1": [
+      "pdfium",
+      "ab26692a76031deb7b6cbfda0ca52e0fa796c41c2eb4259c0c86276f621c2856"
+    ],
+    "JP10/2": [
+      "pdfium",
+      "24864d6997de9aea3efb7e4f353598f3c67c7fea83668e452932dbf3f64633d5"
+    ],
+    "JP10/3": [
+      "pdfium",
+      "9050eed1edba66a85edde1abf223eefb7ef3fea47b2ae8cb343eb02630ca7eb5"
+    ],
+    "JP10/4": [
+      "pdfium",
+      "841d5a64b8bc45eed4bee81da0809ed6374f5cdd61385fd6c60827b193c98034"
+    ],
+    "JP10/5": [
+      "pdfium",
+      "f03eddff4130c8282d2737a1693630e12a71275eef04e85d81b9c59944d812d3"
+    ],
+    "JP10/6": [
+      "pdfium",
+      "a08ec255cf38d4c6c93c21b91ca6bbb813598e8e793476feb6a34254dd82937f"
+    ],
+    "JP12/1": [
+      "pdfium",
+      "e0c072479034e9cc5e4f0ec9f7c7d76d7f6d59e4512014a192ac798f97ceb01e"
+    ],
+    "JP12/2": [
+      "pdfium",
+      "87228f809099236d141af03490dc97c3b8b14430cfbb9d46068a589a7291eb4c"
+    ],
+    "JP12/3": [
+      "pdfium",
+      "c29f19173a2b2c2f562d40a1275c41ed1de2691e67ab93a6d060433ec6576cf4"
+    ],
+    "JP12/4": [
+      "pdfium",
+      "1215e17d45f146d01c8918e1846e978ab399132dd2289de41f26289b996254fc"
+    ],
+    "JP12/5": [
+      "pdfium",
+      "aa26c99a480abade8f0212f0ae606fcbedf5d2da27e7b3077c50a3e1d68239fe"
+    ],
+    "JP12/6": [
+      "pdfium",
+      "4a4bd32527bf7becac41b5fa93b9ae3e2f6eeba94afdc1f50bf7ca56df9f9608"
+    ],
+    "JP12/7": [
+      "pdfium",
+      "4c6c03183f0d1a9892714a1e63c15087d2f078a797ab937ab259fe7c7ac5c555"
+    ],
+    "JP12/8": [
+      "pdfium",
+      "78e9c393c73d40860875613f49cebc7d92f4335150e572284acd26ada5c983a6"
+    ]
+  },
+  "loader_version": 2,
+  "pypdf": "6.18.0",
+  "pdfium": "5.16.1",
+  "pdfium_engine": "161.0.8216.0@sourcebuild-toolchained",
+  "questions": {
+    "j01": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              505,
+              585
+            ]
+          ]
+        ]
+      ]
+    },
+    "j02": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              915,
+              924
+            ]
+          ]
+        ]
+      ]
+    },
+    "j03": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              124,
+              239
+            ]
+          ]
+        ]
+      ]
+    },
+    "j04": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              328,
+              373
+            ]
+          ]
+        ]
+      ]
+    },
+    "j05": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              641,
+              659
+            ]
+          ]
+        ]
+      ]
+    },
+    "j06": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              374,
+              436
+            ]
+          ]
+        ]
+      ]
+    },
+    "j07": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              252,
+              318
+            ]
+          ]
+        ]
+      ]
+    },
+    "j08": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              991,
+              1077
+            ]
+          ]
+        ]
+      ]
+    },
+    "j09": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              476,
+              548
+            ]
+          ]
+        ]
+      ]
+    },
+    "j10": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1269,
+              1349
+            ]
+          ]
+        ]
+      ]
+    },
+    "j11": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              896,
+              912
+            ]
+          ]
+        ]
+      ]
+    },
+    "j12": {
+      "status": "review",
+      "facts": [
+        [
+          {
+            "candidate": [
+              [
+                1838,
+                1905
+              ]
+            ],
+            "control_02": [
+              1865
+            ]
+          }
+        ]
+      ]
+    },
+    "j13": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              560,
+              606
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              896,
+              933
+            ]
+          ]
+        ]
+      ]
+    },
+    "j14": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              860,
+              874
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1158,
+              1202
+            ]
+          ]
+        ]
+      ]
+    },
+    "j15": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              23,
+              97
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              72,
+              97
+            ]
+          ]
+        ]
+      ]
+    },
+    "j16": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              401,
+              443
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              674,
+              748
+            ]
+          ]
+        ]
+      ]
+    },
+    "j17": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              143,
+              202
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              527,
+              597
+            ]
+          ]
+        ]
+      ]
+    },
+    "j18": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              162,
+              258
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              51
+            ]
+          ]
+        ]
+      ]
+    },
+    "j19": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1285,
+              1333
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              95,
+              123
+            ],
+            [
+              200,
+              240
+            ]
+          ]
+        ]
+      ]
+    },
+    "j20": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              373,
+              431
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1066,
+              1092
+            ]
+          ]
+        ]
+      ]
+    },
+    "j21": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              966,
+              1018
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1043,
+              1123
+            ]
+          ]
+        ]
+      ]
+    },
+    "j22": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              154,
+              185
+            ]
+          ],
+          [
+            [
+              256,
+              280
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              274,
+              311
+            ]
+          ]
+        ]
+      ]
+    },
+    "j23": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              440,
+              495
+            ]
+          ]
+        ]
+      ]
+    },
+    "j24": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              599,
+              682
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1300,
+              1370
+            ]
+          ]
+        ]
+      ]
+    },
+    "j25": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              524,
+              603
+            ]
+          ],
+          [
+            [
+              785,
+              853
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              674,
+              683
+            ],
+            [
+              724,
+              832
+            ]
+          ]
+        ]
+      ]
+    },
+    "j26": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              734,
+              780
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              121,
+              138
+            ],
+            [
+              474,
+              508
+            ]
+          ]
+        ]
+      ]
+    },
+    "j27": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              712,
+              753
+            ],
+            [
+              951,
+              998
+            ]
+          ]
+        ]
+      ]
+    },
+    "j28": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              373,
+              537
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1066,
+              1160
+            ]
+          ]
+        ]
+      ]
+    },
+    "j29": {
+      "status": "review",
+      "facts": [
+        [
+          {
+            "candidate": [
+              [
+                1239,
+                1360
+              ],
+              [
+                1360,
+                1396
+              ]
+            ],
+            "control_02": [
+              1329
+            ]
+          }
+        ],
+        [
+          {
+            "candidate": [
+              [
+                1239,
+                1360
+              ],
+              [
+                1360,
+                1396
+              ]
+            ],
+            "control_02": [
+              1329
+            ]
+          }
+        ]
+      ]
+    },
+    "j30": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              2350,
+              2382
+            ],
+            [
+              2382,
+              2418
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2350,
+              2382
+            ],
+            [
+              2382,
+              2418
+            ]
+          ]
+        ]
+      ]
+    },
+    "j31": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              908,
+              980
+            ]
+          ]
+        ]
+      ]
+    },
+    "j32": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              874,
+              911
+            ]
+          ]
+        ]
+      ]
+    },
+    "j33": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              338,
+              431
+            ]
+          ],
+          [
+            [
+              385,
+              417
+            ]
+          ]
+        ]
+      ]
+    },
+    "j34": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              420,
+              502
+            ]
+          ],
+          [
+            [
+              841,
+              866
+            ]
+          ]
+        ]
+      ]
+    },
+    "j35": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              549,
+              602
+            ]
+          ],
+          [
+            [
+              119,
+              234
+            ]
+          ]
+        ]
+      ]
+    },
+    "j36": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              552,
+              651
+            ]
+          ]
+        ]
+      ]
+    },
+    "j37": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1118,
+              1211
+            ]
+          ]
+        ]
+      ]
+    },
+    "j38": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1226,
+              1310
+            ]
+          ]
+        ]
+      ]
+    },
+    "j39": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1404,
+              1442
+            ]
+          ]
+        ]
+      ]
+    },
+    "j40": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              1054,
+              1079
+            ],
+            [
+              1158,
+              1202
+            ]
+          ],
+          [
+            [
+              382,
+              488
+            ]
+          ]
+        ]
+      ]
+    },
+    "j41": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              363,
+              385
+            ]
+          ],
+          [
+            [
+              863,
+              888
+            ]
+          ]
+        ]
+      ]
+    },
+    "j42": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              872,
+              927
+            ]
+          ]
+        ]
+      ]
+    },
+    "j43": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              903,
+              1064
+            ]
+          ],
+          [
+            [
+              580,
+              653
+            ]
+          ]
+        ]
+      ]
+    },
+    "j44": {
+      "status": "mapped",
+      "facts": [
+        [
+          [
+            [
+              187,
+              281
+            ]
+          ]
+        ]
+      ]
+    },
+    "j45": {
+      "status": "control",
+      "term_pages": {
+        "JP01": [
+          1,
+          2,
+          3
+        ],
+        "JP05": [
+          1
+        ],
+        "JP06": [
+          1,
+          2,
+          7
+        ],
+        "JP08": [
+          8
+        ],
+        "JP10": [
+          1
+        ]
+      }
+    },
+    "j46": {
+      "status": "control",
+      "term_pages": {
+        "JP01": [
+          3
+        ],
+        "JP02": [
+          2,
+          3
+        ],
+        "JP05": [
+          5
+        ],
+        "JP06": [
+          1
+        ],
+        "JP10": [
+          1
+        ],
+        "JP12": [
+          2,
+          4
+        ]
+      }
+    },
+    "j47": {
+      "status": "control",
+      "term_pages": {
+        "JP01": [
+          3
+        ],
+        "JP02": [
+          4
+        ],
+        "JP03": [
+          3,
+          4
+        ],
+        "JP04": [
+          3,
+          4,
+          6
+        ],
+        "JP06": [
+          1,
+          2,
+          6
+        ],
+        "JP07": [
+          2,
+          3,
+          4
+        ],
+        "JP08": [
+          1,
+          4,
+          5
+        ],
+        "JP10": [
+          2
+        ],
+        "JP12": [
+          2,
+          4,
+          7
+        ]
+      }
+    },
+    "j48": {
+      "status": "control",
+      "term_pages": {
+        "JP08": [
+          1
+        ],
+        "JP10": [
+          2
+        ],
+        "JP12": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8
+        ]
+      }
+    },
+    "j49": {
+      "status": "control",
+      "term_pages": {
+        "JP01": [
+          4
+        ],
+        "JP02": [
+          4,
+          5
+        ],
+        "JP03": [
+          6
+        ],
+        "JP04": [
+          1,
+          6
+        ],
+        "JP06": [
+          8
+        ],
+        "JP07": [
+          1,
+          5,
+          6
+        ],
+        "JP12": [
+          7
+        ]
+      }
+    },
+    "j50": {
+      "status": "control",
+      "term_pages": {}
+    }
+  }
+}

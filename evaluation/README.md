@@ -53,7 +53,11 @@ uv run python -m medical_rag.evaluation.text_experiment \
 
 `sql_ms` は質問Embeddingを除いた検索関数の実時間です。全順位取得で暖まった接続を使い、各kで順番をずらして3回測ります。pgvectorの実行に加え、DBからの本文転送とPythonでの結果変換を含みます。取得token数はChunk内の重複分を含み、モデルへ渡すプロンプト全体のtoken数とは異なります。
 
-## 日本語評価データセット v2（設計）
+## 日本語評価データセット v2（ローカル照合用）
+
+[50問・参考回答・出典の一覧](../docs/learning/japanese-evaluation-v2.html#questions) · [固定した質問と原本根拠](v2-jp/questions.json) · [照合の再現手順と採点基準](v2-jp/README.md)
+
+10本の日本語論文を対象に、根拠のある44問と資料だけでは回答できない6問を収録した。実APIを使う上記のコマンドはv1専用。v2ではローカルのPDFを使って根拠の位置と抽出結果を検証する。
 
 [公開候補の適性調査と50問の設計](../docs/learning/japanese-evaluation-v2.html)と[候補台帳](v2-jp/candidates.json)を参照してください。候補台帳は、抽出器の適性と資料ごとの利用条件を確認するための記録です。
 
