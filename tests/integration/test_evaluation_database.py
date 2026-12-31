@@ -14,11 +14,13 @@ from psycopg.conninfo import make_conninfo
 import pytest
 
 from medical_rag.application import indexing, retrieval
-from medical_rag.evaluation import database, runner
+from medical_rag.evaluation import database, japanese_baseline, runner
 from medical_rag.evaluation import __main__ as cli
 from medical_rag.evaluation import text_experiment
 from medical_rag.evaluation.dataset import Dataset
-from medical_rag.external.embeddings import EmbeddingResult
+from medical_rag.external.embeddings import EmbeddingError, EmbeddingResult
+from medical_rag.models import Chunk
+from medical_rag.processing.chunking import PositionedChunk
 
 pytestmark = pytest.mark.integration
 
@@ -166,3 +168,92 @@ def test_text_experiment_reindexes_and_rolls_back_each_setting(isolated, monkeyp
     assert small["chunk_count"] > large["chunk_count"]
     assert calls == [1, small["chunk_count"], large["chunk_count"]]
     assert all(c["summary"]["20"]["hit_rate"] == 1 for c in (small, large))
+
+
+@pytest.mark.parametrize(
+    ("failure", "stage", "embedding_calls"),
+    [
+        ("embedding", "Embeddingで中断", 2),
+        ("registration", "VectorStoreError", 2),
+        ("save", "結果保存で中断", 3),
+    ],
+)
+def test_japanese_cli_rolls_back_failed_runs(
+    isolated, monkeypatch, tmp_path, capsys, failure, stage, embedding_calls,
+):
+    """2本目以降の失敗で最初の登録も戻り、出力を残さず同じ評価DBを再利用できる。"""
+    normal = make_conninfo(isolated, options="-c default_transaction_read_only=on")
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", [
+        "baseline", "--pdf-dir", ".", "--real-api", "--output", str(output),
+    ])
+    monkeypatch.setattr(japanese_baseline, "load_dotenv", lambda: None)
+    monkeypatch.setattr(japanese_baseline, "load_database_url", lambda: normal)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setattr(japanese_baseline, "OpenAI", nullcontext)
+    monkeypatch.setattr(japanese_baseline, "collect_provenance", lambda *_: {})
+
+    docs = {doc: {"sha256": sha256(doc.encode()).hexdigest()} for doc in ("A", "B")}
+    manifest = {"documents": docs, "questions_sha256": "fixture"}
+    questions = [{
+        "id": "j01", "question": "テスト", "category": "single",
+        "expected": [{"any_of": [{"doc": "A", "page": 1}]}],
+    }]
+    audit = dict.fromkeys(("loader_version", "pypdf", "pdfium", "pdfium_engine", "pages"))
+    chunks = {
+        doc: [PositionedChunk(Chunk(page, i, "本文", 3), 0, 6) for i in range(3)]
+        for doc, page in [("A", 1), ("B", 0 if failure == "registration" else 1)]
+    }
+    positions = {
+        (doc, p.chunk.page_number, p.chunk.chunk_index): (0, 6)
+        for doc, items in chunks.items() for p in items
+    }
+    facts = {"j01": [[(("A", 1), [(0, 6)])]]}
+    monkeypatch.setattr(
+        japanese_baseline, "prepare",
+        lambda *_: (manifest, questions, audit, facts, chunks, positions),
+    )
+    calls = []
+
+    def embed(texts, *, client, model, expected_dimensions):
+        calls.append(len(texts))
+        if failure == "embedding" and len(calls) == 2:
+            raise EmbeddingError("2本目の障害")
+        return EmbeddingResult([[1.0] + [0.0] * (expected_dimensions - 1)] * len(texts), model, 0)
+
+    monkeypatch.setattr(japanese_baseline, "embed_texts", embed)
+    if failure == "save":
+        def fail_replace(path, target):
+            assert target == output and path.stat().st_size > 0
+            raise OSError("結果ファイルの置換に失敗")
+
+        monkeypatch.setattr(Path, "replace", fail_replace)
+
+    with psycopg.connect(normal) as connection:
+        before = connection.execute("SELECT id, file_hash FROM documents ORDER BY id").fetchall()
+    assert japanese_baseline.main() == 1
+    assert stage in capsys.readouterr().err
+    assert len(calls) == embedding_calls
+    assert list(tmp_path.iterdir()) == []
+    with database.evaluation_database(normal) as connection:
+        assert connection.execute("SELECT count(*) FROM documents").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM chunks").fetchone() == (0,)
+    with psycopg.connect(normal) as connection:
+        assert connection.execute("SELECT id, file_hash FROM documents ORDER BY id").fetchall() == before
+
+
+def test_japanese_cli_db_rejection_precedes_api(isolated, monkeypatch, tmp_path):
+    """評価クラスタのIDが異なる場合は、予約した出力を消してAPIへ進まない。"""
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", [
+        "baseline", "--pdf-dir", ".", "--real-api", "--output", str(output),
+    ])
+    monkeypatch.setattr(japanese_baseline, "load_dotenv", lambda: None)
+    monkeypatch.setattr(japanese_baseline, "load_database_url", lambda: isolated)
+    monkeypatch.setattr(japanese_baseline, "prepare", lambda *_: ())
+    monkeypatch.setattr(japanese_baseline, "collect_provenance", lambda *_: {})
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setenv("EVALUATION_DATABASE_ID", "invalid/db")
+    monkeypatch.setattr(japanese_baseline, "OpenAI", lambda: pytest.fail("API接続"))
+    assert japanese_baseline.main() == 1
+    assert not output.exists()

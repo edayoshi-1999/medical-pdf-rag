@@ -6,13 +6,13 @@ from html import escape
 import json
 from pathlib import Path
 import re
-import runpy
 
 import pytest
 
+from medical_rag.evaluation import japanese_evidence as verify
+
 
 DATA = Path(__file__).resolve().parents[1] / "evaluation" / "v2-jp"
-VERIFY = runpy.run_path(str(DATA / "verify.py"))
 QUESTIONS = json.loads((DATA / "questions.json").read_bytes())
 MANIFEST = json.loads((DATA / "manifest.json").read_bytes())
 AUDIT = json.loads((DATA / "evidence-audit.json").read_bytes())
@@ -90,21 +90,21 @@ def test_required_facts_and_alternative_pages():
         for n, length in [(1, 2), (2, 2), (3, 1)]
     ]
     q = {"expected": [{"any_of": [a, b]}, {"any_of": [c]}]}
-    assert VERIFY["audit_question"](q, pages)["status"] == "review"
+    assert verify.audit_question(q, pages)["status"] == "review"
     pages["A", 3] = ("値", "値")
-    assert VERIFY["audit_question"](q, pages)["status"] == "mapped"
+    assert verify.audit_question(q, pages)["status"] == "mapped"
 
 
 def test_location_and_control_character():
     """列の逆転、重複、符号欠落を検出し、制御文字のある候補を成功から外す。"""
-    locate = VERIFY["locate"]
+    locate = verify.locate
     source = {"location": "表", "spans": [[0, 2], [2, 4]]}
     assert locate(source, "時点−1", "−1時点") == "reordered"
     assert locate(source, "時点−1", "時点時点−1") == "ambiguous"
     assert locate(source, "時点−1", "時点1") == "unmatched"
     with pytest.raises(ValueError, match="範囲外"):
         locate(source, "時点", "時点")
-    inspect = VERIFY["inspect_difference"]
+    inspect = verify.inspect_difference
     span = {"spans": [[0, 3]]}
     assert inspect(span, "a-b", "a\x02b") == {"candidate": [[0, 3]], "control_02": [1]}
     assert inspect(span, "a-b", "a\x02c") == "unmatched"
@@ -124,7 +124,7 @@ def test_control_records_near_miss_diagnostics(actual, diagnostic):
     """対照の出典候補の照合結果を残し、正例の根拠には加えない。"""
     source = {"doc": "A", "page": 1, "spans": [[0, 2], [2, 3]]}
     question = {"expected": [], "review_terms": ["値"], "near_misses": [source]}
-    result = VERIFY["audit_question"](question, {("A", 1): ("条件値", actual)})
+    result = verify.audit_question(question, {("A", 1): ("条件値", actual)})
     assert result == {
         "status": "control", "term_pages": {"A": [1]},
         "near_misses": [{"reference": [[0, 2], [2, 3]], "loader": diagnostic}],
@@ -135,7 +135,7 @@ def test_control_records_ambiguous_reference():
     """原本側に同じ文字列が二つある場合も照合結果を捨てない。"""
     source = {"doc": "A", "page": 1, "spans": [[2, 4]]}
     question = {"expected": [], "review_terms": ["条件"], "near_misses": [source]}
-    result = VERIFY["audit_question"](question, {("A", 1): ("条件条件", "条件")})
+    result = verify.audit_question(question, {("A", 1): ("条件条件", "条件")})
     assert result["near_misses"] == [{"reference": "ambiguous", "loader": [[0, 2]]}]
 
 
@@ -167,7 +167,7 @@ def test_wrong_pdf_fails_before_extraction(tmp_path):
     path = tmp_path / "JP01.pdf"
     path.write_bytes(b"unrelated")
     with pytest.raises(ValueError, match="PDFの版"):
-        VERIFY["read_reference"](path, MANIFEST["documents"]["JP01"])
+        verify.read_reference(path, MANIFEST["documents"]["JP01"])
 
 
 def test_learning_table_matches_reference_answers():

@@ -60,3 +60,32 @@ diff -u evaluation/v2-jp/evidence-audit.json /tmp/ja-v2-audit.json
 ### 表記だけを変える補助実験
 
 固定50問のj41を対にする。質問「伝導障害が先行した劇症型心筋炎で、図2Cの第3病日のECGではどの程度のAVブロックになっていたか。」の `ECG` を「心電図」、`AVブロック` を「房室ブロック」に置換する。両方にj41の同じ根拠を使う。索引・Embeddingモデル・Top Kを揃え、最初の根拠Chunkの順位と根拠取得の成否を対で記録する。補助実験の結果は固定50問の集計に加えない。
+
+## 日本語検索Baselineの実行
+
+[学習記録と測定結果](../../docs/learning/japanese-retrieval-baseline.html) ／ [実験条件](baseline-config.json) ／ [初回の全50問の結果](baseline.json)
+
+固定版の全10本・50問を対象に、アプリと同じLoader・分割処理・pgvector検索関数を使う。資料のSHA-256とコピー権限を検証した後、分割時のバイト位置を使って正解範囲を各Chunkに対応づける。
+
+```bash
+PYTHONPATH=src .venv/bin/python -m medical_rag.evaluation.japanese_baseline \
+  --pdf-dir /path/to/local-pdfs --check
+
+PYTHONPATH=src .venv/bin/python -m medical_rag.evaluation.japanese_baseline \
+  --pdf-dir /path/to/local-pdfs --real-api --output /tmp/ja-v2-baseline.json
+```
+
+実測ではtext-embedding-3-smallに1536次元を指定し、各資料の全本文Chunkと50問の質問文を送る。明示的な送信指示を受け、対象資料の利用条件を確認してから実行する。PostgreSQLの準備は[評価専用DBの手順](../README.md#入力とdb)を使う。通常DBの識別用に実際の `DATABASE_URL`、評価用に `EVALUATION_DATABASE_URL` と `EVALUATION_DATABASE_ID` が必要。まだ存在しない出力ファイルを指定する。再計測では空の評価DBを用意する。
+
+### 実行来歴と失敗時の再実行
+
+- 新しい結果の `provenance` には、測定前のGit SHA、作業ツリーに変更があるか（未追跡ファイルを含む）、tiktoken・Poppler・OpenAI SDKのバージョンを記録する。取得できないGit情報は `null`。初回の `baseline.json` は当時の記録を保存している。
+- Embedding、DB登録、検索、結果ファイル保存のいずれかが失敗した場合、今回の評価DB登録をロールバックし、CLIが確保した結果ファイルを削除する。原因を直した後、空状態を維持している同じ評価DBと出力パスを再利用できる。APIの利用量はロールバックの対象外。
+- 結果ファイルを書き切った後にDBを確定する。CLIがDB確定の失敗を検知した場合も結果ファイルを削除する。プロセスの強制終了や確定時の通信断で終了状態が分からない場合、残った結果を成功扱いせず、空の評価DBと新しい出力パスで計測する。CLIの正常終了を確認してから結果を使う。
+
+### 指標
+
+- ページHit Rateは、一つ以上の必要事実について、代替根拠のいずれかのページが返った質問の割合。MRRは最初の該当ページの順位の逆数の平均。ページでの事実Recallは、代替ページを返せた事実の割合を質問ごとに計算して平均する。ページの全事実一致率も記録する。
+- 根拠完了は全必要事実について、どれか一つの代替出典の全区間を取得Chunkの和集合が覆う場合。事実Recallは照合可能な42問で、取得できた事実の割合の質問平均。根拠完了MRRは、全事実が揃った時点の順位の逆数の平均（未完了は0）。単一Chunkで全区間を覆えるかは事実ごとに判定する。
+- 対照6問は取得件数と、別時点などの近似出典ページが何位に出たかを記録する。Top 5には距離による棄却を加えていない。候補があるという結果は、回答生成時に棄却できるかを示さない。
+- 検索時間は検索関数の呼び出しから結果オブジェクトに変換するまで。質問Embeddingの時間は別に計測する。取得token数は重複する区間も含めたChunkのtoken数の合計。
