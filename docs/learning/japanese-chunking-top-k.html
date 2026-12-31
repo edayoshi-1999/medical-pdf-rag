@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日本語のChunking・Top K比較</title>
+  <style>
+    body { max-width: 74rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.65 system-ui, sans-serif; color: #172634; }
+    h2, a { color: #075e63; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .35rem .65rem; border: 1px solid #bac9d2; text-align: left; }
+    thead { background: #eef6f6; }
+    .scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>日本語のChunking・Top K比較</h1>
+  <h2>設計</h2>
+  <p>固定の10本・50問とtext-embedding-3-small（1536次元）を使い、300・600・900・1200 token、overlap 0・50・100 token、Top 3・5・10・20の48条件を測る。評価対象は本文検索。PR #11の600/100・Top 5を保存し、同じ条件も今回の測定に含める。</p>
+  <p>PDF抽出、正解範囲の対応、質問のEmbeddingは一度行う。分割の12条件ごとに索引を作り、その索引に対してTop Kの4条件を測る。質問ベクトルを共有すると、索引と取得件数による違いを同じ質問ベクトルで比較できる。索引の登録を条件ごとにロールバックし、条件の終了後に結果を保存する。</p>
+  <p>根拠取得率、ページHit、MRR、Recall、取得token数、検索時間を測る。時間計測はTop 20で一度検索した後に、各Kを実際のLIMITで複数回検索して計る。順位・採点はTop 20の先頭K件と一致することを検証する。根拠完了率と取得token数を併記し、初回測定や探索データで見えた差を記録する。</p>
+</main>
+</body>
+</html>
