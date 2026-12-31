@@ -2,11 +2,14 @@
 
 from contextlib import contextmanager
 from copy import deepcopy
+from hashlib import sha256
+import json
 from types import SimpleNamespace
 
 import pytest
 
 from medical_rag.evaluation import japanese_experiment as experiment
+from medical_rag.evaluation.japanese_evidence import ROOT
 
 
 def test_limits_and_evidence_use_same_order(monkeypatch):
@@ -105,3 +108,24 @@ def test_question_embeddings_and_checkpoint_are_shared(monkeypatch, fail_last):
         assert [r["comparable"] for r in saved] == [False, True]
     assert not state
     assert calls == [["質問"]]
+
+
+def test_recorded_comparison_covers_every_fixed_condition_and_question():
+    """保存した2回分の実験が同じBaselineと固定48条件に対応することを保証する。"""
+    baseline = (ROOT / "baseline.json").read_bytes()
+    first = json.loads((ROOT / "chunking-top-k-results.json").read_bytes())
+    repeat = json.loads((ROOT / "chunking-top-k-reproducibility.json").read_bytes())
+    ids = [q["id"] for q in json.loads((ROOT / "questions.json").read_bytes())]
+    assert first["baseline_sha256"] == sha256(baseline).hexdigest()
+    assert first["comparable"] and first["planned_conditions"] == 48
+    assert first["provenance"] == repeat["provenance"]
+    assert list(first["query_embedding_ms"]) == ids
+    settings = []
+    for index in first["indexes"]:
+        assert [q["id"] for q in index["questions"]] == ids
+        for k, summary in index["summary"].items():
+            settings.append((index["chunk_size"], index["overlap"], int(k)))
+            completions = sum(q["by_k"][k]["status"] == "evidence_found" for q in index["questions"])
+            assert summary["complete_evidence_questions"] == completions
+    assert settings == [(*split, k) for split in experiment.SPLITS for k in experiment.TOP_K]
+    assert settings == [(r["chunk_size"], r["overlap"], r["top_k"]) for r in repeat["conditions"]]

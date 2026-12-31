@@ -20,6 +20,83 @@
   <p>固定の10本・50問とtext-embedding-3-small（1536次元）を使い、300・600・900・1200 token、overlap 0・50・100 token、Top 3・5・10・20の48条件を測る。評価対象は本文検索。PR #11の600/100・Top 5を保存し、同じ条件も今回の測定に含める。</p>
   <p>PDF抽出、正解範囲の対応、質問のEmbeddingは一度行う。分割の12条件ごとに索引を作り、その索引に対してTop Kの4条件を測る。質問ベクトルを共有すると、索引と取得件数による違いを同じ質問ベクトルで比較できる。索引の登録を条件ごとにロールバックし、条件の終了後に結果を保存する。</p>
   <p>根拠取得率、ページHit、MRR、Recall、取得token数、検索時間を測る。時間計測はTop 20で一度検索した後に、各Kを実際のLIMITで複数回検索して計る。順位・採点はTop 20の先頭K件と一致することを検証する。根拠完了率と取得token数を併記し、初回測定や探索データで見えた差を記録する。</p>
+  <h2 id="results">初回実測</h2>
+  <p>OpenAIへの入力は索引12回、質問ベクトル50件で、論文Chunkは1,231,688 token、質問は3,014 token。pgvector 0.8.6で48条件・延べ2,400問を評価した。検索時間は各索引・各Kにつき50問×3回の中央値。取得tokenは50問平均で、重複分と対照質問の候補を含む。</p>
+  <ul>
+    <li><strong>現行の平均取得token以内では600/0・Top 5が最良</strong>。根拠22/44問から25/44問（+6.82ポイント）、2,749から2,677 token（−2.6%）。j05、j08、j37が新たに根拠完了し、失った問いはなかった。</li>
+    <li><strong>約4%のtoken増を許容するなら1200/0・Top 3と300/0・Top 10</strong>。両方が29/44問（65.91%）。1200/0・Top 3は約2,857 tokenで照合済み根拠完了MRRが0.4603。j04は改善し、j43は根拠完了から外れた。300/0・Top 10は約2,861 tokenでページHitは42/44。根拠完了の質問集合は一致しない。</li>
+    <li><strong>最大41/44問</strong>を達成した4条件のうち最もtokenが少なかった900/0・Top 20でも、平均14,713 token（現行の約5.35倍）。根拠が必要な全区間は正解表で固定しており、ここでの値は回答生成の正解率を表さない。</li>
+  </ul>
+  <p>英語v1由来の300/100・Top 10は27/44問・2,873 token、900/50・Top 10は33/44問・7,376 token。日本語では300/0・Top 10が前者を上回った。最適条件の候補は今回の50問で選んだため、新しい評価集合で確認してから通常設定へ適用する判断に使う。</p>
+  <div class="scroll" role="region" aria-label="全48条件の比較結果" tabindex="0">
+  <table>
+    <thead><tr><th>サイズ/Overlap</th><th>K</th><th>Chunk数</th><th>ページHit</th><th>ページMRR</th><th>ページ事実Recall</th><th>根拠完了（全正例）</th><th>根拠完了（照合済み）</th><th>根拠完了MRR</th><th>平均取得token</th><th>検索ms</th></tr></thead>
+    <tbody>
+        <tr><th scope="row">600/100</th><td>3</td><td>206</td><td>77.27%</td><td>0.5871</td><td>72.73%</td><td>19/44</td><td>19/42</td><td>0.2778</td><td>1,646</td><td>1.57</td></tr>
+        <tr><th scope="row">600/100</th><td>5</td><td>206</td><td>86.36%</td><td>0.6098</td><td>80.68%</td><td>22/44</td><td>22/42</td><td>0.2956</td><td>2,749</td><td>1.59</td></tr>
+        <tr><th scope="row">600/100</th><td>10</td><td>206</td><td>93.18%</td><td>0.6184</td><td>90.91%</td><td>29/44</td><td>29/42</td><td>0.3171</td><td>5,419</td><td>1.62</td></tr>
+        <tr><th scope="row">600/100</th><td>20</td><td>206</td><td>97.73%</td><td>0.6222</td><td>96.59%</td><td>37/44</td><td>37/42</td><td>0.3321</td><td>10,743</td><td>1.70</td></tr>
+        <tr><th scope="row">300/0</th><td>3</td><td>351</td><td>81.82%</td><td>0.6553</td><td>75.00%</td><td>15/44</td><td>15/42</td><td>0.2579</td><td>878</td><td>2.15</td></tr>
+        <tr><th scope="row">300/0</th><td>5</td><td>351</td><td>86.36%</td><td>0.6644</td><td>81.82%</td><td>18/44</td><td>18/42</td><td>0.2734</td><td>1,432</td><td>2.15</td></tr>
+        <tr><th scope="row">300/0</th><td>10</td><td>351</td><td>95.45%</td><td>0.6765</td><td>93.18%</td><td>29/44</td><td>29/42</td><td>0.3109</td><td>2,861</td><td>2.22</td></tr>
+        <tr><th scope="row">300/0</th><td>20</td><td>351</td><td>97.73%</td><td>0.6783</td><td>96.59%</td><td>36/44</td><td>36/42</td><td>0.3225</td><td>5,680</td><td>2.21</td></tr>
+        <tr><th scope="row">300/50</th><td>3</td><td>390</td><td>79.55%</td><td>0.6932</td><td>75.00%</td><td>13/44</td><td>13/42</td><td>0.2341</td><td>864</td><td>2.16</td></tr>
+        <tr><th scope="row">300/50</th><td>5</td><td>390</td><td>88.64%</td><td>0.7136</td><td>85.23%</td><td>19/44</td><td>19/42</td><td>0.2663</td><td>1,436</td><td>2.19</td></tr>
+        <tr><th scope="row">300/50</th><td>10</td><td>390</td><td>93.18%</td><td>0.7193</td><td>90.91%</td><td>27/44</td><td>27/42</td><td>0.2900</td><td>2,874</td><td>2.24</td></tr>
+        <tr><th scope="row">300/50</th><td>20</td><td>390</td><td>97.73%</td><td>0.7228</td><td>96.59%</td><td>32/44</td><td>32/42</td><td>0.2982</td><td>5,731</td><td>2.27</td></tr>
+        <tr><th scope="row">300/100</th><td>3</td><td>473</td><td>79.55%</td><td>0.6667</td><td>75.00%</td><td>14/44</td><td>14/42</td><td>0.2619</td><td>871</td><td>2.81</td></tr>
+        <tr><th scope="row">300/100</th><td>5</td><td>473</td><td>86.36%</td><td>0.6814</td><td>81.82%</td><td>19/44</td><td>19/42</td><td>0.2881</td><td>1,434</td><td>2.75</td></tr>
+        <tr><th scope="row">300/100</th><td>10</td><td>473</td><td>90.91%</td><td>0.6885</td><td>88.64%</td><td>27/44</td><td>27/42</td><td>0.3167</td><td>2,873</td><td>2.77</td></tr>
+        <tr><th scope="row">300/100</th><td>20</td><td>473</td><td>100.00%</td><td>0.6957</td><td>98.86%</td><td>36/44</td><td>36/42</td><td>0.3314</td><td>5,757</td><td>2.79</td></tr>
+        <tr><th scope="row">600/0</th><td>3</td><td>191</td><td>77.27%</td><td>0.6364</td><td>70.45%</td><td>16/44</td><td>16/42</td><td>0.3056</td><td>1,582</td><td>1.65</td></tr>
+        <tr><th scope="row">600/0</th><td>5</td><td>191</td><td>88.64%</td><td>0.6614</td><td>82.95%</td><td>25/44</td><td>25/42</td><td>0.3532</td><td>2,677</td><td>1.74</td></tr>
+        <tr><th scope="row">600/0</th><td>10</td><td>191</td><td>97.73%</td><td>0.6746</td><td>94.32%</td><td>30/44</td><td>30/42</td><td>0.3701</td><td>5,311</td><td>1.65</td></tr>
+        <tr><th scope="row">600/0</th><td>20</td><td>191</td><td>100.00%</td><td>0.6758</td><td>98.86%</td><td>38/44</td><td>38/42</td><td>0.3847</td><td>10,558</td><td>1.76</td></tr>
+        <tr><th scope="row">600/50</th><td>3</td><td>201</td><td>79.55%</td><td>0.6250</td><td>72.73%</td><td>13/44</td><td>13/42</td><td>0.2222</td><td>1,625</td><td>1.69</td></tr>
+        <tr><th scope="row">600/50</th><td>5</td><td>201</td><td>86.36%</td><td>0.6409</td><td>82.95%</td><td>19/44</td><td>19/42</td><td>0.2556</td><td>2,669</td><td>1.71</td></tr>
+        <tr><th scope="row">600/50</th><td>10</td><td>201</td><td>97.73%</td><td>0.6567</td><td>95.45%</td><td>27/44</td><td>27/42</td><td>0.2819</td><td>5,362</td><td>1.70</td></tr>
+        <tr><th scope="row">600/50</th><td>20</td><td>201</td><td>100.00%</td><td>0.6588</td><td>98.86%</td><td>37/44</td><td>37/42</td><td>0.3001</td><td>10,522</td><td>1.79</td></tr>
+        <tr><th scope="row">900/0</th><td>3</td><td>141</td><td>65.91%</td><td>0.5606</td><td>63.64%</td><td>21/44</td><td>21/42</td><td>0.3294</td><td>2,273</td><td>1.45</td></tr>
+        <tr><th scope="row">900/0</th><td>5</td><td>141</td><td>79.55%</td><td>0.5913</td><td>77.27%</td><td>28/44</td><td>28/42</td><td>0.3675</td><td>3,764</td><td>1.45</td></tr>
+        <tr><th scope="row">900/0</th><td>10</td><td>141</td><td>97.73%</td><td>0.6158</td><td>95.45%</td><td>35/44</td><td>35/42</td><td>0.3915</td><td>7,405</td><td>1.51</td></tr>
+        <tr><th scope="row">900/0</th><td>20</td><td>141</td><td>100.00%</td><td>0.6175</td><td>98.86%</td><td>41/44</td><td>41/42</td><td>0.4008</td><td>14,713</td><td>1.60</td></tr>
+        <tr><th scope="row">900/50</th><td>3</td><td>142</td><td>77.27%</td><td>0.5682</td><td>76.14%</td><td>22/44</td><td>22/42</td><td>0.3056</td><td>2,214</td><td>1.80</td></tr>
+        <tr><th scope="row">900/50</th><td>5</td><td>142</td><td>86.36%</td><td>0.5909</td><td>84.09%</td><td>26/44</td><td>26/42</td><td>0.3282</td><td>3,718</td><td>1.87</td></tr>
+        <tr><th scope="row">900/50</th><td>10</td><td>142</td><td>97.73%</td><td>0.6056</td><td>95.45%</td><td>33/44</td><td>33/42</td><td>0.3517</td><td>7,376</td><td>1.82</td></tr>
+        <tr><th scope="row">900/50</th><td>20</td><td>142</td><td>100.00%</td><td>0.6071</td><td>98.86%</td><td>39/44</td><td>39/42</td><td>0.3608</td><td>14,504</td><td>1.89</td></tr>
+        <tr><th scope="row">900/100</th><td>3</td><td>145</td><td>75.00%</td><td>0.5606</td><td>71.59%</td><td>18/44</td><td>18/42</td><td>0.2857</td><td>2,243</td><td>1.57</td></tr>
+        <tr><th scope="row">900/100</th><td>5</td><td>145</td><td>86.36%</td><td>0.5856</td><td>84.09%</td><td>25/44</td><td>25/42</td><td>0.3238</td><td>3,786</td><td>1.61</td></tr>
+        <tr><th scope="row">900/100</th><td>10</td><td>145</td><td>97.73%</td><td>0.5997</td><td>95.45%</td><td>33/44</td><td>33/42</td><td>0.3515</td><td>7,578</td><td>1.59</td></tr>
+        <tr><th scope="row">900/100</th><td>20</td><td>145</td><td>100.00%</td><td>0.6014</td><td>98.86%</td><td>40/44</td><td>40/42</td><td>0.3625</td><td>14,896</td><td>1.65</td></tr>
+        <tr><th scope="row">1200/0</th><td>3</td><td>115</td><td>84.09%</td><td>0.6250</td><td>80.68%</td><td>29/44</td><td>29/42</td><td>0.4603</td><td>2,857</td><td>1.51</td></tr>
+        <tr><th scope="row">1200/0</th><td>5</td><td>115</td><td>90.91%</td><td>0.6409</td><td>88.64%</td><td>33/44</td><td>33/42</td><td>0.4829</td><td>4,694</td><td>1.48</td></tr>
+        <tr><th scope="row">1200/0</th><td>10</td><td>115</td><td>100.00%</td><td>0.6540</td><td>98.86%</td><td>38/44</td><td>38/42</td><td>0.4988</td><td>9,340</td><td>1.55</td></tr>
+        <tr><th scope="row">1200/0</th><td>20</td><td>115</td><td>100.00%</td><td>0.6540</td><td>98.86%</td><td>41/44</td><td>41/42</td><td>0.5041</td><td>17,873</td><td>1.69</td></tr>
+        <tr><th scope="row">1200/50</th><td>3</td><td>115</td><td>77.27%</td><td>0.6136</td><td>75.00%</td><td>26/44</td><td>26/42</td><td>0.4563</td><td>2,766</td><td>1.48</td></tr>
+        <tr><th scope="row">1200/50</th><td>5</td><td>115</td><td>90.91%</td><td>0.6443</td><td>88.64%</td><td>32/44</td><td>32/42</td><td>0.4897</td><td>4,693</td><td>1.44</td></tr>
+        <tr><th scope="row">1200/50</th><td>10</td><td>115</td><td>100.00%</td><td>0.6580</td><td>98.86%</td><td>37/44</td><td>37/42</td><td>0.5064</td><td>9,095</td><td>1.52</td></tr>
+        <tr><th scope="row">1200/50</th><td>20</td><td>115</td><td>100.00%</td><td>0.6580</td><td>98.86%</td><td>41/44</td><td>41/42</td><td>0.5135</td><td>17,999</td><td>1.65</td></tr>
+        <tr><th scope="row">1200/100</th><td>3</td><td>115</td><td>79.55%</td><td>0.6477</td><td>76.14%</td><td>26/44</td><td>26/42</td><td>0.4365</td><td>2,810</td><td>2.65</td></tr>
+        <tr><th scope="row">1200/100</th><td>5</td><td>115</td><td>93.18%</td><td>0.6795</td><td>90.91%</td><td>35/44</td><td>35/42</td><td>0.4841</td><td>4,678</td><td>2.74</td></tr>
+        <tr><th scope="row">1200/100</th><td>10</td><td>115</td><td>100.00%</td><td>0.6891</td><td>97.73%</td><td>39/44</td><td>39/42</td><td>0.4965</td><td>9,264</td><td>2.67</td></tr>
+        <tr><th scope="row">1200/100</th><td>20</td><td>115</td><td>100.00%</td><td>0.6891</td><td>98.86%</td><td>41/44</td><td>41/42</td><td>0.5003</td><td>18,045</td><td>2.72</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>j12・j29は制御文字で照合不能のまま扱い、対照6問は正例の分母から除いた。全候補の位置と各問の採点・3回分の検索時間はJSONに収録した。<a href="../../evaluation/v2-jp/chunking-top-k-results.json">全2,400件の初回結果</a></p>
+  <h2>検証・自己レビュー</h2>
+  <ul>
+    <li>原本ハッシュ・質問ハッシュ・Loaderの67ページをPR #11の記録と照合した。現行条件のTop 5は50問すべてが初回Baselineと同じ順位・採点だった。</li>
+    <li>2026-12-31に同じGitコミット <code>c9b0e104fd6265bc3a5acc4fc82d045b4cea90b6</code>（作業ツリーに変更なし）で独立に2回実行した。再測定では延べ2,400件中2,338件で取得順位が一致し、採点または取得tokenに差があったのは10件。集計に差が出た条件は計時を除いて6件だった。両回のAPI利用token数は一致した。<a href="../../evaluation/v2-jp/chunking-top-k-reproducibility.json">再測定の条件別集計と差分</a></li>
+    <li>全12索引の終了後、評価DBのdocumentsとchunksが0件であることを確認した。論文や質問の本文は結果に含めず、ID、位置、採点、実験条件と来歴を保存した。</li>
+    <li>取得Chunkが覆うバイトを個別に集計して、区間の和集合による採点と両回の全4,800件で照合した。各KのTop 20の先頭との一致は、両方の実測で本番の検索関数を使って検証した。通常テスト157件、評価DBの結合テスト15件に合格した。<a href="../../evaluation/v2-jp/README.md#chunkingtop-kの比較実験">再現手順</a></li>
+  </ul>
+  <h2>理解確認</h2>
+  <ul>
+    <li>48条件の比較で、索引が12回、質問Embeddingが50件で済むのはなぜか。</li>
+    <li>1200/0・Top 3と300/0・Top 10の根拠完了数が同じ場合、次にどの指標と失敗例を見るか。</li>
+    <li>Top 20で根拠取得が増えても、実アプリの設定を決める前に取得token数を確認するのはなぜか。</li>
+  </ul>
 </main>
 </body>
 </html>
