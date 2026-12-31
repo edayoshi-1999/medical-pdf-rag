@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from stat import S_IMODE
 import sys
 from types import SimpleNamespace
 
@@ -87,16 +88,39 @@ def test_figures_and_controls():
 
 
 def test_figure_failure_keeps_text(monkeypatch):
-    """図だけが落ちたとき本文を採点し、図は0点扱いせず未採点にする。"""
-    result = SimpleNamespace(chunks=[], figures=[], figure_search_failed=True)
+    """本文の得点を保持し、図障害のある質問を実行エラーと時間集計で区別する。"""
+    chunk = SimpleNamespace(document_id=1, page_number=2, chunk_index=0, distance=0.1)
+    result = SimpleNamespace(chunks=[chunk], figures=[], figure_search_failed=True)
     monkeypatch.setattr(runner, "retrieve_with_figures", lambda *a, **kw: result)
     settings = SimpleNamespace(openai_embedding_model="test", embedding_dimensions=1536)
-    rows = [runner._query(q, None, None, settings, {}, {}, set())
+    rows = [runner._query(q, None, None, settings, {1: "A"}, {}, {("A", 2, None)})
             for q in QUESTIONS if q["id"] in ("t01", "f01")]
+    for row in rows:
+        row["elapsed_ms"] = 100
     metrics = summarize(rows)
-    assert metrics["errors"] == 2
-    assert metrics["page_mrr_at_5"] == 0
+    assert metrics["questions_with_errors"] == metrics["figure_search_failed_questions"] == 2
+    assert (metrics["text"]["scored"], metrics["text"]["unscored"]) == (1, 0)
+    assert (metrics["figure"]["scored"], metrics["figure"]["unscored"]) == (0, 1)
+    assert metrics["page_mrr_at_5"] == 1
     assert metrics["figure_mrr_at_3"] is None
+    assert metrics["median_ms_without_errors"] is None
+    healthy_text = {k: v for k, v in rows[0].items() if k != "error"}
+    healthy_text["elapsed_ms"] = 10
+    search_error = dict(rows[0], scored=False, error="search_failed")
+    del search_error["hit"]
+    metrics = summarize([*rows, healthy_text, search_error])
+    assert metrics["questions_with_errors"] == 3
+    assert metrics["figure_search_failed_questions"] == 2
+    assert metrics["median_ms_without_errors"] == 10
+
+
+def test_report_replacement_stays_private(tmp_path):
+    """途中結果を置換してもJSONは所有者だけが読み書きできる。"""
+    output = tmp_path / "report.json"
+    cli.save_report(output, {"step": 1})
+    cli.save_report(output, {"step": 2})
+    assert json.loads(output.read_text()) == {"step": 2}
+    assert S_IMODE(output.stat().st_mode) == 0o600
 
 
 def test_permission_before_registration(tmp_path, monkeypatch):

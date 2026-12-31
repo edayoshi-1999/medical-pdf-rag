@@ -43,16 +43,24 @@ def score(question: dict, candidates: list[dict], indexed: set[tuple]) -> dict:
 
 def summarize(rows: list[dict]) -> dict:
     """正解あり、対照、通信障害の分母を分け、各問を同じ重みで集計する。"""
-    summary = {"questions": len(rows), "errors": sum("error" in row for row in rows)}
+    summary = {
+        "questions": len(rows),
+        "questions_with_errors": sum("error" in row for row in rows),
+        "figure_search_failed_questions": sum(
+            row.get("error") == "figure_search_failed" for row in rows
+        ),
+    }
     times = [r["elapsed_ms"] for r in rows if "error" not in r]
-    summary["median_ms"] = median(times) if times else None
+    summary["median_ms_without_errors"] = median(times) if times else None
     for target, (unit, k, small) in LIMITS.items():
         group = [r for r in rows if r["target"] == target]
         answers = [r for r in group if r["expected"] and "hit" in r]
         controls = [r for r in group if "control_type" in r and "candidate_count" in r]
+        scored = sum(r["scored"] for r in group)
         summary[target] = {
             "total": len(group),
-            "errors": sum(not r.get("scored", False) for r in group),
+            "scored": scored,
+            "unscored": len(group) - scored,
             "positives": len(answers),
             "hits": sum(r["hit"] for r in answers),
             "more_than_k": sum(len(r["expected"]) > k for r in answers),

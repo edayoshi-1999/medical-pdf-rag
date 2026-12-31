@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import psycopg
 from psycopg import sql
@@ -40,6 +41,35 @@ def test_reject_alias_and_unknown_identity(isolated, monkeypatch):
     monkeypatch.setenv("EVALUATION_DATABASE_ID", "unknown/db")
     with pytest.raises(ValueError), database.evaluation_database(isolated):
         pytest.fail("異なる接続先を使用")
+
+
+def test_cli_lock_rejects_second_connection_until_first_closes(
+    isolated, monkeypatch, tmp_path, capsys,
+):
+    """読取トランザクション終了後も別接続を拒否し、切断後には再取得できる。"""
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", [
+        "evaluation", "--dataset", ".", "--pdf-dir", ".", "--real-api", "--output", str(output),
+    ])
+    monkeypatch.setattr(cli, "load_dataset", lambda *_: object())
+    monkeypatch.setattr(cli, "load_settings", lambda: SimpleNamespace(database_url=isolated))
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "1")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setattr(cli, "OpenAI", lambda: pytest.fail("ロック中にAPI利用へ進みました"))
+    monkeypatch.setattr(cli, "run", lambda *a: pytest.fail("ロック中に登録へ進みました"))
+
+    with database.evaluation_database(isolated) as first:
+        first.execute("SELECT 1")
+        first.commit()
+        with pytest.raises(ValueError, match="評価DBが使用中"):
+            with database.evaluation_database(isolated):
+                pytest.fail("ロック中に接続が許可されました")
+        assert cli.main() == 1
+        assert "専用DBの識別と空状態の確認で中断" in capsys.readouterr().err
+        assert not output.exists()
+
+    with database.evaluation_database(isolated) as next_connection:
+        assert next_connection.execute("SELECT 1").fetchone() == (1,)
 
 
 @pytest.mark.parametrize("table", database.TABLES)

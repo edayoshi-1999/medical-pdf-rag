@@ -20,3 +20,13 @@ uv run python -m medical_rag.evaluation \
 ```
 
 未使用の出力パスを指定します。結果は質問ごとに保存します。途中で停止した場合や処理エラーを含む場合は `comparable: false` となります。CLIは出典と距離を保存し、根拠の目視欄を未確認にします。目視ではPDFと取得したDB上の本文を照合し、状態・Chunk番号・理由を記録します。リポジトリに置いた初回結果は出典識別子、数値、自作の分析メモだけを含む共有用の記録です。
+
+評価CLIはDBセッションが終了するまでadvisory lockを保持します。同じロックを使う別の評価CLIは登録やAPI利用の前に停止します。ほかのDBクライアントによる書き込みには効かないため、実行中は評価DBを専用にしてください。
+
+## 集計の読み方
+
+- `questions_with_errors` は、検索処理のどこかでエラーがあった質問数です。その内数の `figure_search_failed_questions` は、本文を取得できて図検索だけが失敗した質問数です。
+- `text.scored` と `figure.scored` は、各対象で採点または対照集計ができた質問数です。結果を集計できなかった質問は同じ対象の `unscored` に入ります。順位指標の分母は `positives` です。
+- 図だけが失敗した場合、本文対象の質問は採点を続け、図対象の質問は未採点とします。どちらの場合も実行は比較対象外になり、該当質問の所要時間は `median_ms_without_errors` の計算から除外します。
+
+初回測定の `baseline.json` は測定時のキーを保持しています。全体の `errors` は現行の `questions_with_errors`、対象別の `errors` は `unscored`、`median_ms` は `median_ms_without_errors` に対応します。初回測定はエラー0件でした。

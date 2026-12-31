@@ -115,6 +115,8 @@ def run(dataset: Dataset, connection, client, settings, save) -> dict:
     for question in dataset.questions:
         rows.append(_query(question, connection, client, settings, documents, images, indexed))
         report["summary"] = summarize(rows)
-        report["comparable"] = len(rows) == report["planned"] and not report["summary"]["errors"]
+        report["comparable"] = (
+            len(rows) == report["planned"] and report["summary"]["questions_with_errors"] == 0
+        )
         save(report)
     return report
