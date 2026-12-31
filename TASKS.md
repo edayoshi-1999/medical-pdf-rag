@@ -177,17 +177,31 @@ LLMによる回答生成（Generation）
 - [x] 回答を表示する
 - [x] filename、page number、Chunk抜粋をSourceとして表示する
 - [x] 現在の会話を`st.session_state`で管理する
-- [ ] 会話ログ用の`conversations`、`messages`、`message_sources`テーブルを設計する（Day 6Bへ延期）
-- [ ] User質問とAssistant回答をPostgreSQLへ永続保存する（Day 6Bへ延期）
-- [ ] Assistant回答にRetrievedChunk由来のSourceを`message_sources`で紐付けて保存する（Day 6Bへ延期）
-- [ ] PostgreSQLから過去の会話一覧とメッセージを取得し、アプリ再起動後も再表示できるようにする（Day 6Bへ延期）
-- [ ] 会話ログの永続化は画面再表示を目的とし、過去ログをPromptへ渡すConversation memoryとは分ける（Day 6Bで確認）
+- [x] 会話と出典のDB永続化をDay 6Bで実装する
 - [x] Indexing中・質問中・エラー時の表示を作る
 - [ ] 例外のcauseは、整備したログ基盤へ記録し、画面には安全な概要だけを表示する
 - [x] StreamlitコードにRAGの中核ロジックを混在させない
 - [ ] UIの主要操作を手動確認する
 - [x] 設計HTMLと実装後レビューHTMLへ結果を記録する
 - [ ] 理解確認クイズに回答する
+
+### Day 6B: 会話とSourceのDB永続化
+
+学習すること: 永続化、親子テーブル、外部キー、会話ログとConversation memoryの違い
+
+- [x] 会話DBのデータモデルと、共通パスワード環境での利用範囲を設計する
+- [x] `conversations`、`messages`、`message_sources`の責務と関係を決める
+- [x] DB migrationを追加し、既存schemaへの適用・更新方法を確認する
+- [x] User質問とAssistant回答を保存する
+- [x] Sourceのfilename・page・excerpt等を回答メッセージへ紐付けて保存する
+- [x] 会話一覧・会話詳細の取得と、画面再表示を実装する
+- [x] DB保存失敗時に会話表示・再試行がどうなるかを設計する
+- [x] Unit TestとPostgreSQL Integration Testを作成する
+- [x] アプリ再起動後の会話・Source復元を確認する（一時PostgreSQLと別プロセスのStreamlit AppTest）
+- [x] 設計・実装結果を[学習記録HTML](docs/learning/conversation-persistence.html)へ記録する
+- [ ] 理解確認クイズに回答する
+
+会話ログは画面再表示のために保存する。MVPでは過去の会話を自動的にLLM Promptへ渡すConversation memoryを追加しない。
 
 ### Day 6A後: アプリケーションログの最小基盤
 

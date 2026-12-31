@@ -8,6 +8,7 @@ Application層へ委譲する。
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 import streamlit as st
 from openai import OpenAI
@@ -17,10 +18,11 @@ from medical_rag.application.retrieval import retrieve
 from medical_rag.config import ConfigurationError, load_settings
 from medical_rag.external.embeddings import EmbeddingError
 from medical_rag.external.openai_generation import GenerationError
-from medical_rag.models import RetrievedChunk
+from medical_rag.models import ChatTurn, RetrievedChunk
 from medical_rag.storage.vector_store import VectorStoreError, connect_database
 from medical_rag.ui.feedback import show_safe_error
-from medical_rag.ui.state import append_chat_turn
+from medical_rag.ui.history import history_enabled, queue_turn, render_save_retry
+from medical_rag.ui.state import QUESTION_INPUT_KEY, append_chat_turn
 
 
 def render_indexing_status() -> None:
@@ -33,11 +35,15 @@ def render_indexing_status() -> None:
         st.info(f"現在、{count}件のDocumentを検索対象にしています（全Document検索）。")
 
 
-def render_question_area() -> None:
-    """質問入力とAskボタンを描画し、押下時だけ質問処理を開始する。"""
+def render_question_area(*, history_available: bool = True) -> None:
+    """質問欄を表示し、履歴が利用可能な状態で押されたAskだけを処理する。"""
 
-    question = st.text_input("質問", key="question_input")
-    if st.button("Ask", key="ask_button", type="primary"):
+    if render_save_retry():
+        return
+    question = st.text_input("質問", key=QUESTION_INPUT_KEY, disabled=not history_available)
+    asked = st.button("Ask", key="ask_button", type="primary", disabled=not history_available)
+    # 押下と同じ再実行で読み込み障害が発生した場合も、検索や保存を開始しない。
+    if history_available and asked:
         handle_question(question)
 
 
@@ -71,7 +77,14 @@ def handle_question(question: str) -> None:
                     client=client,
                     model=settings.openai_chat_model,
                 )
-        append_chat_turn(question, answer_result)
+        if history_enabled():
+            sources = [
+                replace(source, content=source_excerpt(source.content))
+                for source in answer_result.sources
+            ]
+            queue_turn(ChatTurn(question, answer_result.answer, sources))
+        else:
+            append_chat_turn(question, answer_result)
         # 会話履歴はこの関数より前に描画済みであるため、追加したターンを
         # 画面へ反映するためにスクリプト全体を再実行する。
         st.rerun()
@@ -87,17 +100,22 @@ def handle_question(question: str) -> None:
         show_safe_error("質問処理中にエラーが発生しました。")
 
 
-def render_conversation() -> None:
-    """session_stateに保存した会話を質問・回答・Sourceに分けて描画する。"""
+def render_conversation(
+    turns: list[ChatTurn] | None = None, *, show_empty: bool = True
+) -> None:
+    """選択したDB履歴、またはセッション中の会話を描画する。"""
 
-    if not st.session_state.messages:
-        st.caption("まだ質問されていません。")
+    if turns is None:
+        turns = st.session_state.messages
+    if not turns:
+        if show_empty:
+            st.caption("まだ質問されていません。")
         return
 
     st.header("会話履歴")
     # 見出しと最初の質問を視覚的に分け、履歴の開始位置を明確にする。
     st.divider()
-    for turn in st.session_state.messages:
+    for turn in turns:
         st.markdown("### 質問")
         st.write(turn.question)
         st.markdown("### 回答")

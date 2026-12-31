@@ -38,6 +38,7 @@ services:
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
       # 面接デモ用ゲート。未設定の場合、アプリはRAG画面を表示せずfail closedとなる。
       APP_ACCESS_PASSWORD: ${APP_ACCESS_PASSWORD:-}
+      APP_CHAT_HISTORY_ENABLED: ${APP_CHAT_HISTORY_ENABLED:-0}
       # Compose network内のDBホスト名はlocalhostではなくサービス名のdb。
       # PasswordにURL記号を使う場合は、接続URL用のpercent-encodingが必要。
       DATABASE_URL: postgresql://${POSTGRES_USER:-medical_rag}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-medical_rag}

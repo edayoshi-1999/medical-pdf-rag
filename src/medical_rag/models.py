@@ -129,7 +129,7 @@ class IndexingResult:
 
 @dataclass(frozen=True)
 class ChatTurn:
-    """現在のStreamlitセッションに表示する質問・回答・Sourceの1組。"""
+    """会話履歴に表示する質問・回答・Sourceの1組。"""
 
     question: str
     answer: str

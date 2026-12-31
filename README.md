@@ -12,7 +12,7 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。会話DB永続化とDocument単位の検索絞り込みは後続課題です。RAGの各処理は、理解しながら小さく実装しています。
+現在はDay 6までのRAG CoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。ローカルでは設定を有効にすると、会話と出典をPostgreSQLへ保存できます。RAGの各処理は、理解しながら小さく実装しています。
 
 ## Motivation
 
@@ -65,6 +65,18 @@ docker compose up -d --build app
 このbind mountはローカル開発用Composeだけの設定です。RailwayはDockerfileからイメージを作るため、ホスト側ソースのmountを使いません。
 
 画面では、サイドバーからPDFを選択してIndexingし、「登録済みPDF一覧を更新」でDBに登録されたPDFを確認できます。質問時は登録済みの全Documentを検索し、回答とRetrievedChunk由来のSourceを別々に表示します。
+
+### ローカルで会話履歴を有効にする
+
+新規のCompose DBでは初期化時に会話用のSQLが実行されます。既存のCompose DBには、起動したDBに対して次のSQLを適用してください。
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/002_conversation_history.sql
+```
+
+ローカルの `.env` に `APP_CHAT_HISTORY_ENABLED=1` を設定し、Composeでは `docker compose up -d --force-recreate app`、uv/venvではStreamlitの再起動で反映します。サイドバーの「保存済みの会話」から開き直せます。「新しい会話」を選んで質問すると別の履歴に保存されます。
+
+既定値は `0` です。有効にした環境では、共通パスワードを通過した利用者全員が同じDBの履歴を閲覧できます。[会話永続化の学習記録](docs/learning/conversation-persistence.html)
 
 Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html)、パスワードゲートの設計・実装・自己レビューは[アクセスゲートの学習記録](docs/learning/google-login-auth.html)を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
 
