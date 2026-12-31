@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figure検索・画像出典表示の設計</title>
+  <style>
+    body { max-width: 55rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.75 system-ui, sans-serif; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .55rem; border: 1px solid #aaa; text-align: left; vertical-align: top; }
+    figure { margin: 1rem 0; }
+    pre { padding: .75rem; overflow-x: auto; border: 1px solid #aaa; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Figure検索・画像出典表示の設計</h1>
+  <p>設計レビュー用。対象は <a href="../../TASKS.md#phase-4-figure検索mvp">Phase 4</a>。</p>
+
+  <h2>目的と範囲</h2>
+  <p>テキストPDFに埋め込まれた図を、PDFに実際に書かれたキャプションと同じページの周辺本文で検索する。質問に対して、関連図の候補を画像・PDF名・ページ番号・図番号・キャプション付きで表示する。例えば「吸気で横隔膜はどう動く？」と尋ねたとき、周辺本文に「吸気時に横隔膜が下がる」とある図が候補になり、画像と掲載箇所を確認できる。</p>
+  <p>最初は画像とキャプションを一対一で確認できるテキストPDFを扱う。OCR、ベクター描画だけの図、パネル分割、画像Embedding、Vision LLM、画像を用いた回答生成、検索方式の比較は対象外とする。本文検索のHit Rate@k・MRRはPhase 5で扱う。</p>
+
+  <h2>RAGの中での位置</h2>
+  <figure>
+    <figcaption>登録時は図と検索用テキストを対応付け、質問時は質問ベクトルを二つの検索で共有する。</figcaption>
+    <pre>PDF登録
+  PDF ─┬→ ページ本文 → Chunk → テキストEmbedding → chunks
+       └→ 画像・キャプション・周辺本文 → search_text → テキストEmbedding → figures
+
+質問
+  質問 → テキストEmbedding（1回）─┬→ Chunk検索 → LLM → 回答・本文出典
+                                 └→ Figure検索 → 関連Figure候補を回答の下へ</pre>
+  </figure>
+  <p><code>search_text</code>はキャプションと近くの本文を連結した文字列。キャプションが「図2 呼吸運動」のように短いとき、近くの本文が質問と図を結ぶ手掛かりになる。検索順位は質問とこの文字列のベクトルのコサイン距離で決める。画像は表示用に保存し、Embedding APIや回答生成には画像を送らない。</p>
+
+  <h2>現状と設計案</h2>
+  <table>
+    <thead><tr><th scope="col">工程</th><th scope="col">現在</th><th scope="col">追加する責務</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">PDF登録</th><td><code>processing/pdf_loader.py</code> はページ本文を返す。<code>application/indexing.py</code> は同じハッシュのPDFを検出すると早期に返る。元PDFは一時ファイルから削除される。</td><td>Figure抽出を別モジュールに置く。登録済みPDFは同じファイルの再アップロードでFigureを追加する。</td></tr>
+      <tr><th scope="row">検索</th><td><code>application/retrieval.py</code> が質問をEmbeddingして、<code>storage/vector_store.py</code> でChunkを検索する。</td><td>既存の本文検索の入口を維持し、チャット用の検索フローで一つの質問ベクトルを共有する。Figure取得には独立した検索処理を置く。</td></tr>
+      <tr><th scope="row">表示と履歴</th><td><code>ui/chat.py</code> が回答と本文出典を表示する。<code>storage/conversation_store.py</code> は <code>source_kind = 'text'</code> の行を保存・復元する。</td><td>回答の下に「関連Figure候補」を表示する。履歴を有効にした環境では、当時表示した図の順序と出典情報を保存する。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1. 図と文章の対応付け</h3>
+  <p><code>page.images</code> で画像本体を取得し、画像の描画命令と座標変換からページ上の配置を調べる。画像と文字を同じ座標系で比べ、「図」「Fig.」「Figure」と番号で始まるキャプション候補について、水平方向の重なりで同じ列かを確認し、上下関係と縦方向の距離で絞る。画像側とキャプション側の両方から一対一に確定できた組だけを登録する。位置が不明な候補、キャプションなしの装飾、複数の埋め込み画像を共有キャプションでまとめた図は除外する。</p>
+  <p>周辺本文は同じページ・同じ列でキャプションに近い本文を短く採り、他の図のキャプションを除く。取得できる本文がなければキャプションだけで登録する。画像と図番号の対応を目視で確認できないページは保留し、ページ全文を各画像に割り当てる方法は採らない。単純なサンプルでも誤対応が出る場合は、レイアウト取得方法を見直してから保存・検索へ進む。</p>
+  <p>座標を取る方法は抽出の検証で決める。現行の <code>pypdf</code> では文字位置が原本とずれる例があったため、<code>visitor_text</code> の座標だけで対応を確定する方式は採用しない。画像の配置とテキストブロックの領域を取得できる手段を人工PDFと日本語PDFで確認する。別ライブラリを候補にする場合は、公開・配布形態とのライセンスの適合を確認してから採用する。<a href="https://pypdf.readthedocs.io/en/6.21.1/user/extract-images.html">pypdfの画像抽出</a> · <a href="https://pypdf.readthedocs.io/en/6.21.0/modules/PageObject.html">pypdfのページAPIと位置取得用のコールバック</a></p>
+
+  <h3>2. 画像の保存と既存PDFへの追加</h3>
+  <p>少数PDFのMVPではPostgreSQLの <code>bytea</code> に画像を保存する。図の画像と検索用データを同じトランザクションで確定でき、アプリ再起動後にも参照できる。<code>figures</code> の項目は <code>id</code>、<code>document_id</code>、<code>page_number</code>、<code>figure_index</code>、印刷上の図番号、画像バイト列と形式、キャプション、周辺本文、<code>search_text</code>、<code>embedding</code> を予定する。<code>figure_index</code> はページ内の表示順で、<code>(document_id, page_number, figure_index)</code> で一意にする。履歴は位置や印刷上の図番号に依存せず、不変の <code>figures.id</code> を参照する。将来の再抽出ではページ・図番号・画像ハッシュなどで同一性を照合し、別の図に既存IDを割り当てない。</p>
+  <p>保存上限は画像1点あたり2 MiB、PDFあたり20 MiBを暫定値とし、実際に保存する画像バイト列で判定する。上限超過や未対応形式を除外した場合は登録結果に件数を示す。実装後は画像バイト列の合計とテーブル・インデックスを含むDB容量を計測する。資料を増やす段階では、Supabase Storageに画像を置いてDBに参照を持つ案を再検討する。取り込みはローカルで有効化して始める。</p>
+  <p>既存DBには追加マイグレーションを適用する。Figure処理の完了を文書単位で記録し、図が0件でも正常終了なら処理済みとする。処理済みPDFの再アップロードでは図を再抽出・上書きしない。未処理の同一ハッシュのPDFでは既存の文書とChunkを使い、Figureだけを追加する。</p>
+  <p>PDF解析・Embeddingは行ロックの外で行う。DB保存時は対象の文書行を <code>SELECT … FOR UPDATE</code> でロックし、取得後に処理済み状態を再確認する。別の登録が先に完了していれば準備した結果を破棄する。この方式では同時に同じPDFを送ると外部Embedding処理は重複しうる。Figure保存と完了状態の更新は同一トランザクションで確定し、途中で失敗した場合は両方をロールバックして再試行できる。新規PDFでは既存のハッシュ一意制約で文書の作成を競合させ、作成できた側が文書・Chunk・Figureを一括で確定する。</p>
+
+  <h3>3. 表示と会話履歴</h3>
+  <p>距離順に最大3件を「関連Figure候補」として表示する。LLMへの回答根拠は本文Chunkで、Figure候補は閲覧用とする。距離が同じ場合は図IDで順序を固定し、順位を確定してから上位の画像を取得する。図と無関係な質問でも近い順に候補が出うるため、無関係な質問の結果も確認して絞り込みの必要性を判断する。初期段階の距離しきい値は設けない。対象図が0件なら表示欄を出さない。Figureの検索・画像取得に失敗した場合は警告を表示し、本文による回答は続ける。本文検索とFigure検索のトランザクションは独立させる。</p>
+  <p>履歴では既存の <code>message_sources</code> に <code>source_kind = 'figure'</code> を追加する。本文出典の後にFigure候補を検索順で保存し、種別ごとのDB制約を設ける。PDF名・ページ・図番号・キャプションは保存時の値を保持する。画像本体は <code>figure_id</code> 経由で参照する。この列は <code>NULL</code> 許可の外部キーとし、<code>ON DELETE SET NULL</code> で元の図を削除しても履歴行と保存時の情報を残す。削除後は保持した出典情報と画像が利用できない旨を表示する。旧履歴は本文出典付きで復元する。質問・回答・出典は同一トランザクションで保存し、同一ターンIDの再試行では最初に確定した出典と順序を維持する。</p>
+
+  <h2>実装順と確認条件</h2>
+  <ol>
+    <li><strong>抽出の確認。</strong> 人工PDFと利用許可のある日本語PDFで座標と原本を照合する。単一図、二列に別々の図があるページ、キャプションの上置き・下置きで正しい図に対応することを確認する。装飾画像、キャプション競合、複数画像がキャプションを共有する図では誤登録しないことを確認する。</li>
+    <li><strong>登録とDB。</strong> 追加マイグレーションを旧スキーマへ適用する。外部Embeddingをスタブ化し、既存Chunkを再登録せずに図を追加できること、処理済みPDFの再送や同時登録で図IDが変わらず件数も増えないこと、0件で完了できること、途中失敗後に再試行できること、容量上限と実際の保存量を確認する。</li>
+    <li><strong>検索と表示。</strong> 質問のEmbeddingが1回で、LLMが受け取る根拠はChunkのみであることを確認する。正解図を <code>PDF・ページ・図番号</code> で手作業で指定した質問を最低5問用意し、各問のTop 3と成否を記録する。外れた場合は抽出漏れ、キャプション誤対応、順位のどこで外れたかを記録する。図と無関係な質問で候補がどう表示されるかを確認し、Figure側のDB読み出しに失敗しても本文回答と本文出典を表示・保存できることを検証する。</li>
+    <li><strong>会話保存と通し確認。</strong> DockerのPostgreSQL/pgvectorで旧履歴の復元、本文出典とFigure候補の混在順、同一ターン再試行時の件数と順序、図の削除後の出典表示を検証する。StreamlitでPDF登録から画像表示まで進め、アプリ再起動後に画像付き履歴を開けることを確認する。実APIでの確認は通常のテストと分け、送信してよい資料で明示的に実施する。</li>
+  </ol>
+
+  <h2>設計レビューでの合意と先行検証</h2>
+  <p>図とキャプションの一対一対応、<code>bytea</code> と同一PDFの再アップロード、履歴復元と削除後の出典保持に合意した。レビューを受けて、図IDの扱い、確定時のロック、履歴の外部キー、抽出・障害時の検証条件を追記した。<a href="https://github.com/edayoshi-1999/medical-pdf-rag/pull/2">設計PR #2</a></p>
+  <ul>
+    <li><strong>人工PDF。</strong> 3ページの人工PDFを一時作成し、<code>pypdf 6.18.0</code> で画像の描画座標を取得できた。一方、2ページ目の右キャプションの既知の座標 <code>(330, 580)</code> に対して <code>visitor_text</code> は <code>(0, 0)</code> を返した。<code>pdftotext -bbox-layout</code> も右キャプションの横位置を <code>330</code> と認識した。この差を抽出方法の選定条件にした。</li>
+    <li><strong>日本語の公開論文。</strong> PDFの2〜3ページ目を <code>pdftoppm</code> で表示し、画像の描画位置とキャプションを目視で照らし合わせた。2ページ目の図1・図2は各2枚の画像を一つのキャプションで説明しており、MVPの除外例になる。同ページの図3と3ページ目の図4・図5は画像1枚とキャプション1つの例だった。両ページで取得した画像7点のバイト列は合計約2.40 MiB、最大は約0.49 MiB。これは保存候補のサイズの参考値で、DBでの消費量は実装後に計測する。図の自動対応精度は未検証。<a href="https://www.jstage.jst.go.jp/article/jsda/8/3/8_115/_article/-char/ja">青池 亨「デジタルアーカイブからの情報抽出技術」</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></li>
+    <li><strong>外部キー。</strong> Docker上のPostgreSQLの一時テーブルで、図を削除すると外部キーだけが <code>NULL</code> になり、図番号・キャプションと本文出典に続く表示順が残ることを確認した。検証はロールバックした。</li>
+  </ul>
+
+  <h2>指定された医学論文での受け入れテスト</h2>
+  <p>人工PDFの自動テストを維持し、実装後は主論文から登録・検索・表示を通して確認する。対応図が足りない場合は追加論文を使い、複数の画像オブジェクトを結合する必要がある図は除外テストとして確認する。1枚の埋め込み画像に印刷上の複数パネルが収まる場合は、キャプションが一対一に対応する図全体を扱い、個別パネルの切り出しは行わない。以下のページ番号はPDFの先頭を1とする。<a href="https://github.com/edayoshi-1999/medical-pdf-rag/pull/2#issuecomment-8240741976">追加レビューコメント</a></p>
+  <table>
+    <thead><tr><th scope="col">資料</th><th scope="col">原本確認と期待する結果</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">主対象<br><a href="https://www.jstage.jst.go.jp/article/jjsa/77/12/77_2920/_pdf">肺腺癌が併存した肺孤立性扁平上皮性乳頭腫の1例</a></th><td>原本の図は5点、埋め込み画像は6点（マスクを除く）。PDF 1ページ目のFig. 1、2ページ目のFig. 3、3ページ目のFig. 4・5を登録候補とする。Fig. 4と5はそれぞれ1枚の画像にまとまっている。2ページ目のFig. 2は別画像2枚でキャプションを共有するため、除外を確認する。</td></tr>
+      <tr><th scope="row">追加対象<br><a href="https://www.jstage.jst.go.jp/article/haigan/61/7/61_979/_pdf">CTにて石灰化を認めた腸型の特徴を有する肺腺がんの1例</a></th><td>原本の図は3点。2ページ目のCTを含むFigure 1は別画像の組み合わせで、除外を確認する。4ページ目のFigure 2と5ページ目のFigure 3は各1画像の候補。今回の環境では <code>pypdf</code> で日本語文字を取り出せず、<code>pdftotext -layout</code> では確認できた。抽出手段を比較する際の再現例とする。</td></tr>
+      <tr><th scope="row">複数パネルの追加確認<br><a href="https://www.jstage.jst.go.jp/article/jacsurg/34/7/34_751/_pdf">自己免疫性肺胞蛋白症に肺腺扁平上皮癌を合併し抗酸菌症も同時に疑われた一例</a></th><td>原本の図は4点。PDF 2ページ目のFig. 1は1画像、同じページのFig. 2は別画像4枚で一つのキャプションを共有する。Fig. 1を登録し、Fig. 2の部分画像を個別の候補として出さないことを確認する。</td></tr>
+    </tbody>
+  </table>
+  <p>検索前に質問と期待する図を固定する。主論文では「胸部X線の図はどれ？」はFig. 1、「気管支鏡の図はどれ？」はFig. 3、「肺腺癌のH&amp;E染色像が載っている図はどれ？」はFig. 4、「HPV免疫染色像の図はどれ？」はFig. 5を期待する。追加論文の「気管支鏡所見の図はどれ？」はFigure 2を期待する。主論文のCT所見を尋ねる質問は対象外のFig. 2を返さないことを確認し、対応する図の候補がない場合はどう表示されたかも記録する。</p>
+  <p>論文ごとに原本の図数、対象にできる正解図数、抽出数、正対応数、誤対応数、除外数と理由を集計する。元PDFと抽出画像を目視で比較し、日本語本文・キャプション・図番号・PDFページ番号、各質問の期待図と実際のTop 3を記録する。0件の場合は、文字抽出・画像取得・対応判定・保存のどこで止まったかを報告する。再アップロード後に図IDと件数が変わらないこと、コンテナ再起動後に保存済み履歴で同じ画像・出典情報を開けることも確認する。</p>
+  <p>今回の事前確認では公開ページの閲覧とローカルでの確認を行い、PDF、図画像、本文をGitHubや外部APIへ送信していない。実装後も各発行元の利用条件を確認し、許可なくPDFや抽出画像を再配布しない。外部APIへの送信可否が確認できない資料は、本文と検索用テキストの取得、画像表示、保存・復元をローカルで確認し、検索経路の検証には固定Embeddingを用いる。実Embeddingを使う順位確認は、送信してよい資料で別途実施し、実測結果と残存課題をこのページに追記する。<a href="https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/ja">J-STAGEの閲覧者向け利用条件</a></p>
+
+  <h2>実装結果・検証・理解確認</h2>
+  <p>設計レビュー後、変更ファイル、実際のデータフロー、設計からの差分、検証コマンドと結果、理解確認をこのページに追記する。</p>
+</main>
+</body>
+</html>
