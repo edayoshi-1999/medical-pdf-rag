@@ -30,3 +30,18 @@ uv run python -m medical_rag.evaluation \
 - 図だけが失敗した場合、本文対象の質問は採点を続け、図対象の質問は未採点とします。どちらの場合も実行は比較対象外になり、該当質問の所要時間は `median_ms_without_errors` の計算から除外します。
 
 初回測定の `baseline.json` は測定時のキーを保持しています。全体の `errors` は現行の `questions_with_errors`、対象別の `errors` は `unscored`、`median_ms` は `median_ms_without_errors` に対応します。初回測定はエラー0件でした。
+
+## 本文のTop K・Chunking比較
+
+同じ資料と接続設定で、次のコマンドを実行します。実験は本文22問を使い、図8問は本文の分母から外します。Chunkサイズ4通り・overlap 3通りを専用DBの同一接続で順に測ります。条件ごとの書き込みはロールバックし、質問Embeddingは全条件で共用します。
+
+```bash
+uv run python -m medical_rag.evaluation.text_experiment \
+  --dataset evaluation/v1 --pdf-dir /path/to/evaluation-pdfs \
+  --evidence evaluation/text-experiment/evidence.json \
+  --output /tmp/text-experiment-new.json --real-api
+```
+
+出力先は未使用のパスにします。[根拠範囲](text-experiment/evidence.json)は抽出したページの空白を正規化した文字列の版と、その中の0始まり・終端を含まない文字位置で記録しています。`evidence_ranks` の各行は検索順位（1始まり）、資料ID、PDFページ（1始まり）、ページ内Chunk番号（0始まり）の順です。
+
+`sql_ms` は質問Embeddingを除いた検索関数の実時間です。全順位取得で暖まった接続を使い、各kで順番をずらして3回測ります。pgvectorの実行に加え、DBからの本文転送とPythonでの結果変換を含みます。取得token数はChunk内の重複分を含み、モデルへ渡すプロンプト全体のtoken数とは異なります。

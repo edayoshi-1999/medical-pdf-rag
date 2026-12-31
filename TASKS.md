@@ -295,12 +295,12 @@ Query Embedding
 
 ### Day 11: パラメータ比較
 
-- [ ] chunk size 300、600、1000を比較する
-- [ ] overlap 0、50、100を比較する
-- [ ] Top-k 3、5、必要に応じて10を比較する
-- [ ] Hit Rate@kとMRRを比較表にまとめる
-- [ ] 結果から初期設定を決定する
-- [ ] パラメータ変更がRetrievalへ与えた影響を説明する
+- [x] chunk size 300、600、900、1200を比較する
+- [x] overlap 0、50、100を比較する
+- [x] Top K 3、5、10、20を比較する
+- [x] [Hit Rate・MRR・Recallとコストを比較する](docs/learning/retrieval-evaluation.html#text-experiment-results)
+- [ ] 候補を新しい固定質問で比較し、結果からアプリの初期設定を決定する
+- [x] パラメータ変更がRetrievalへ与えた影響を説明する
 
 ### Day 12: Failure Analysis
 
@@ -310,7 +310,7 @@ Query Embedding
 - [x] 代表例のretrieved textをローカルで目視確認し、根拠の有無を記録する
 - [x] similarity / distanceを表示する
 - [x] 失敗理由の仮説を記録する
-- [ ] 測定を基にChunkingの比較実験を行う
+- [x] 測定を基にChunkingの比較実験を行う
 
 ## Phase 6: ドキュメントとポートフォリオ
 
