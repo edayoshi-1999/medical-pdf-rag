@@ -3,7 +3,6 @@
 from collections import Counter
 from datetime import datetime, timezone
 import math
-from statistics import median
 import subprocess
 from time import perf_counter
 
@@ -11,7 +10,7 @@ from ..application.indexing import index_pdf
 from ..application.retrieval import retrieve_with_figures
 from ..processing.chunking import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
 from .dataset import Dataset, source_key
-from .scoring import score, summarize
+from .scoring import LIMITS, score, summarize
 
 
 def _inventory(connection, dataset: Dataset):
@@ -46,6 +45,8 @@ def _candidates(result, target, documents, images):
             })
     if not all(math.isfinite(item["distance"]) for item in candidates):
         raise ValueError("距離が不正です")
+    if len(candidates) > LIMITS[target][1]:
+        raise ValueError("検索上限と評価条件が一致しません")
     return candidates
 
 
@@ -57,7 +58,7 @@ def _query(q, connection, client, settings, documents, images, indexed):
         result = retrieve_with_figures(
             q["question"], connection=connection, client=client,
             model=settings.openai_embedding_model, expected_dimensions=settings.embedding_dimensions,
-            top_k=5,
+            top_k=LIMITS["text"][1],
         )
     except Exception:
         row["error"] = "search_failed"
@@ -92,7 +93,7 @@ def run(dataset: Dataset, connection, client, settings, save) -> dict:
         "dataset": dataset.version, "digest": dataset.digest, "hashes": dataset.hashes,
         "model": settings.openai_embedding_model, "dimensions": settings.embedding_dimensions,
         "chunk_size": DEFAULT_CHUNK_SIZE, "overlap": DEFAULT_CHUNK_OVERLAP,
-        "text_k": 5, "figure_k": 3, "planned": len(dataset.questions),
+        "text_k": LIMITS["text"][1], "figure_k": LIMITS["figure"][1], "planned": len(dataset.questions),
         "comparable": False, "questions": [],
     }
     start = perf_counter()

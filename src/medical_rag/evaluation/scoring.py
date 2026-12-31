@@ -5,8 +5,13 @@ from statistics import mean, median
 from .dataset import source_key
 
 
+# 集計と検索条件の記録で、主指標・補助指標の打ち切り順位を共有する。
+LIMITS = {"text": ("page", 5, 3), "figure": ("figure", 3, 1)}
+
+
 def score(question: dict, candidates: list[dict], indexed: set[tuple]) -> dict:
     """取得順位を維持し、正解の重複だけをRecallから除く。対照には順位点を付けない。"""
+    candidates = candidates[:LIMITS[question["target"]][1]]
     expected = question["expected"]
     if not expected:
         return {
@@ -41,7 +46,7 @@ def summarize(rows: list[dict]) -> dict:
     summary = {"questions": len(rows), "errors": sum("error" in row for row in rows)}
     times = [r["elapsed_ms"] for r in rows if "error" not in r]
     summary["median_ms"] = median(times) if times else None
-    for target, unit, k, small in (("text", "page", 5, 3), ("figure", "figure", 3, 1)):
+    for target, (unit, k, small) in LIMITS.items():
         group = [r for r in rows if r["target"] == target]
         answers = [r for r in group if r["expected"] and "hit" in r]
         controls = [r for r in group if "control_type" in r and "candidate_count" in r]

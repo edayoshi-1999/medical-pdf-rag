@@ -22,7 +22,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def isolated(monkeypatch):
+def isolated():
     """評価用の使い捨てクラスタでだけ実行し、DB変更は各検査の最後に戻す。"""
     if os.getenv("RUN_EVALUATION_INTEGRATION") != "1":
         pytest.skip("専用の評価DBを明示したときだけ実行する")

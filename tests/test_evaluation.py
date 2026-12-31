@@ -9,7 +9,7 @@ import pytest
 
 from medical_rag.evaluation import __main__ as cli
 from medical_rag.evaluation import runner
-from medical_rag.evaluation.dataset import source_key, validate_questions, load_dataset
+from medical_rag.evaluation.dataset import load_dataset, validate_questions
 from medical_rag.evaluation.scoring import score, summarize
 
 DATA = Path("evaluation/v1")
@@ -51,9 +51,9 @@ def test_manual_example():
     rows = []
     for expected, retrieved in [("A2 A4", "B2 A2 A2 C1 A3"), ("B1", "A1 A2 C1 C2 B2")]:
         q = dict(expected=pages(expected), target="text", match_policy="any")
-        rows.append(dict(**q, scored=True, elapsed_ms=1, **{
-            k: v for k, v in score(q, pages(retrieved), set()).items() if k != "match_policy"
-        }))
+        row = dict(**q, scored=True, elapsed_ms=1)
+        row.update(score(q, pages(retrieved), set()))
+        rows.append(row)
     summary = summarize(rows)
     assert summary["page_hit_rate_at_5"] == 0.5
     assert summary["page_mrr_at_5"] == summary["page_recall_at_5"] == 0.25
@@ -64,7 +64,7 @@ def test_manual_example():
 @pytest.mark.parametrize("policy,met", [("all", False), ("any", True)])
 def test_multiple_answers(policy, met):
     """複数正解の要求は達成判定だけを変え、順位点は同じになる。"""
-    q = dict(expected=pages("A2 A4"), match_policy=policy)
+    q = dict(target="text", expected=pages("A2 A4"), match_policy=policy)
     result = score(q, pages("B1 B2 B3 B4 A2"), {("A", 4, None)})
     assert (result["hit"], result["rr"], result["recall"]) == (1, 0.2, 0.5)
     assert result["sources_satisfied"] is met
@@ -135,3 +135,12 @@ def test_failure_does_not_leak(monkeypatch, capsys):
                                     "--output", "out", "--real-api"])
     assert cli.main() == 1
     assert "非公開の疑似値" not in capsys.readouterr().err
+
+
+def test_beyond_cutoff():
+    """本文6位と図4位の正解は主指標に加点しない。"""
+    for target, k in (("text", 5), ("figure", 3)):
+        q = next(q for q in QUESTIONS if q["target"] == target)
+        correct = q["expected"][0]
+        outside = [{**correct, "doc": "Z"}] * k + [correct]
+        assert score(q, outside, set())["hit"] == 0

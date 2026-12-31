@@ -17,15 +17,16 @@ from .runner import run
 
 def save_report(output: Path, report: dict) -> None:
     """ローカルの実行結果は所有者だけが読めるファイルに書き切ってから置換する。"""
-    with NamedTemporaryFile(dir=output.parent, mode="w", encoding="utf-8", delete=False) as f:
-        temp = Path(f.name)
-        try:
+    temp = None
+    try:
+        with NamedTemporaryFile(dir=output.parent, mode="w", encoding="utf-8", delete=False) as f:
+            temp = Path(f.name)
             json.dump(report, f, ensure_ascii=False, indent=2, allow_nan=False)
             f.write("\n")
-        except Exception:
+        temp.replace(output)
+    finally:
+        if temp is not None:
             temp.unlink(missing_ok=True)
-            raise
-    temp.replace(output)
 
 
 def main() -> int:
@@ -39,6 +40,7 @@ def main() -> int:
     if not args.real_api:
         parser.error("実測には --real-api が必要です")
     stage = "資料と質問の検証"
+    reserved = False
     try:
         dataset = load_dataset(args.dataset, args.pdf_dir)
         stage = "アプリ設定の確認"
@@ -46,8 +48,8 @@ def main() -> int:
         if not figure_search_enabled() or os.getenv("OPENAI_BASE_URL"):
             raise ValueError("初回測定の設定を確認してください")
         stage = "出力先の確保"
-        with args.output.open("xb"):
-            pass
+        os.close(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+        reserved = True
         stage = "専用DBの識別と空状態の確認"
         with evaluation_database(settings.database_url) as connection:
             stage = "資料登録と検索"
@@ -59,6 +61,9 @@ def main() -> int:
     except Exception:
         print(f"{stage}で中断しました。設定と入力を確認してください。", file=sys.stderr)
         return 1
+    finally:
+        if reserved and args.output.exists() and args.output.stat().st_size == 0:
+            args.output.unlink()
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ Query Embedding
 | Day 6B | ローカル向け実装済み | 明示的に有効化すると、会話とSourceをPostgreSQLに保存し、会話一覧から復元できる。 |
 | Railway + Supabase | ユーザー確認済み | 利用者による設定・画面操作で一通り問題がないことを確認済み。今回はクラウドへ再接続して検証していない。容量・バックアップ条件は別途確認が必要。 |
 | Figure検索MVP | ローカル向け実装済み | キャプションと周辺本文を使った検索、画像表示、会話履歴の復元を実装した。[検証結果](docs/learning/figure-retrieval.html) |
-| Retrieval評価基盤 | 設計レビュー中 | [本文・Figureの採点方針と検証計画](docs/learning/retrieval-evaluation.html) |
+| Retrieval評価基盤 | 初回測定済み | [本文・Figureの測定結果と失敗分析](docs/learning/retrieval-evaluation.html) |
 
 次は現行の検索品質を測定し、失敗例を調べてから本文検索の比較実験へ進む。既存ログ・統合確認の残作業も追跡する。
 
@@ -273,25 +273,25 @@ Query Embedding
 
 学習すること: Ground Truth、Relevant page、評価データの作り方
 
-- [ ] 評価対象PDFを決める
-- [ ] 20〜50問程度の質問を作成する
-- [ ] 質問ごとにRelevant pageを設定する
-- [ ] Chunk IDではなくページ番号をGround Truthにする
-- [ ] 可能な限り信頼できる医学資料を使う
-- [ ] 質問と正解ページの根拠を確認する
+- [x] 評価対象PDFを決める
+- [x] 20〜50問程度の質問を作成する
+- [x] 質問ごとにRelevant pageを設定する
+- [x] Chunk IDではなくページ番号をGround Truthにする
+- [x] 可能な限り信頼できる医学資料を使う
+- [x] 質問と正解ページの根拠を確認する
 
 ### Day 10: 評価指標
 
 学習すること: Hit@k、Hit Rate@k、MRR、Recall@k
 
-- [ ] Hit@kを実装する
-- [ ] Hit Rate@kを実装する
-- [ ] MRRを実装する
-- [ ] Recall@kを実装する
-- [ ] relevant pageが1つの場合をテストする
-- [ ] relevant pageが複数の場合をテストする
-- [ ] 正解が検索結果にない場合をテストする
-- [ ] 評価結果をJSONまたはCSVへ保存する
+- [x] Hit@kを実装する
+- [x] Hit Rate@kを実装する
+- [x] MRRを実装する
+- [x] Recall@kを実装する
+- [x] relevant pageが1つの場合をテストする
+- [x] relevant pageが複数の場合をテストする
+- [x] 正解が検索結果にない場合をテストする
+- [x] 評価結果をJSONまたはCSVへ保存する
 
 ### Day 11: パラメータ比較
 
@@ -304,13 +304,13 @@ Query Embedding
 
 ### Day 12: Failure Analysis
 
-- [ ] 検索に失敗した質問を抽出する
-- [ ] expected pageを表示する
-- [ ] retrieved pagesを表示する
-- [ ] retrieved textを表示する
-- [ ] similarity / distanceを表示する
-- [ ] 失敗理由の仮説を記録する
-- [ ] 必要に応じてChunkingや評価データを見直す
+- [x] 検索に失敗した質問を抽出する
+- [x] expected pageを表示する
+- [x] retrieved pagesを表示する
+- [x] 代表例のretrieved textをローカルで目視確認し、根拠の有無を記録する
+- [x] similarity / distanceを表示する
+- [x] 失敗理由の仮説を記録する
+- [ ] 測定を基にChunkingの比較実験を行う
 
 ## Phase 6: ドキュメントとポートフォリオ
 

@@ -119,6 +119,10 @@ PY
 
 このPDFはRAGの手動動作確認用の人工的な医学資料であり、実際の診断や治療判断には使用しません。
 
+## 検索品質評価
+
+[評価CLIの再実行手順](evaluation/README.md)と[5本30問の初回測定・失敗分析](docs/learning/retrieval-evaluation.html#baseline)を参照してください。
+
 ## Medical Safety Notice
 
 このアプリは学習用・技術検証用です。診断、治療判断、医療機器、実臨床での意思決定を目的としません。生成された回答を医学的なGround Truthとして無条件に信頼しないでください。

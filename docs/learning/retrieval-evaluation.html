@@ -127,7 +127,7 @@
   </ol>
   <h3>実行例（実装予定）</h3>
   <pre><code>python -m medical_rag.evaluation --dataset evaluation/v1 \
-  --output /tmp/rag-baseline.json --real-api</code></pre>
+  --pdf-dir /path/to/evaluation-pdfs --output /tmp/rag-baseline.json --real-api</code></pre>
   <h3>登録前の確認と中断条件</h3>
   <ol>
     <li><code>--real-api</code> を省いた場合は外部送信前に終了する。公開資料も入手元の利用条件と外部APIへの送信許諾を資料ごとに確認し、確認日・条件の参照先を資料一覧に残す。送信できると確認できない資料があれば登録前に中断し、資料を選び直して評価版を更新する。</li>
@@ -161,6 +161,37 @@
   <h2>PR #5 実装前の方針</h2>
   <p>論文ごとの送信条件を明確にするため、原本にCC BY 4.0の表示がある5本で初版を作る。英語の本文と図の説明に日本語で質問する。質問と正解を先にコミットし、検索結果を見た後の採点基準の変更を防ぐ。</p>
   <p>登録と検索は現行アプリの関数を共用する。検索結果のDB内IDを資料ハッシュから資料記号に戻し、順位を保って採点する。正解ページの本文と取得Chunkの照合はローカルで行う。これにより検索範囲に根拠がなかった場合と、索引自体に根拠がなかった場合を切り分ける。</p>
+  <h2 id="baseline">PR #5の実装結果と初回測定</h2>
+  <p><a href="../../evaluation/README.md">再実行手順</a> ／ <a href="../../evaluation/v1/documents.json">資料一覧とライセンス</a> ／ <a href="../../evaluation/v1/questions.json">30問と正解</a> ／ <a href="../../evaluation/v1/baseline.json">全問の順位・距離・分析記録</a></p>
+  <p>評価CLIは <code>dataset.py</code> で原本の版・質問・送信条件を検証し、<code>database.py</code> で専用クラスタの識別と空状態を確認する。<code>runner.py</code> がアプリの登録・検索を順に実行し、<code>scoring.py</code> が出典と順位から採点する。本文や画像はレポートに保存せず、根拠確認に必要な出典とChunk番号を残す。</p>
+  <p>2026-12-31に <code>8c71776</code> で測定。質問固定コミットは <code>13a044a</code>。公開医学論文5本・本文56 Chunk・図7件。<code>text-embedding-3-small</code>、1536次元、Chunk 600 token、overlap 100。30問すべて処理成功。登録約6.04秒、検索中央値248.1 ms。検索時間には質問Embedding、本文と図の検索、画像取得を含む。</p>
+  <table>
+    <thead><tr><th>対象</th><th>Hit Rate</th><th>MRR</th><th>Recall</th><th>補助指標</th></tr></thead>
+    <tbody>
+      <tr><td>本文ページ @5</td><td>17/20 (85.0%)</td><td>0.635</td><td>0.850</td><td>Hit Rate@3 16/20 (80.0%)</td></tr>
+      <tr><td>図 @3</td><td>5/6 (83.3%)</td><td>0.750</td><td>0.750</td><td>Hit Rate@1 4/6 (66.7%)</td></tr>
+    </tbody>
+  </table>
+  <p>対照は本文2/2問に各5件、図2/2問に各3件の候補が出た。先頭距離は無関係／関連ありの順に本文0.855／0.523、図0.826／0.612。関連ありの対照では無関係な対照より距離が小さかった。閾値の性能を判断するには追加の対照が必要になる。</p>
+  <h3>失敗箇所の確認</h3>
+  <table>
+    <thead><tr><th>質問</th><th>観測できた原因</th></tr></thead>
+    <tbody>
+      <tr><td>f02</td><td>原本Aの3ページに肺膿瘍CTのFig. 2がある。索引に存在せず、同ページで画像1件が <code>missing_caption</code> に分類された。上下に並ぶ画像と下方のキャプションの対応を再現する抽出テストの候補。</td></tr>
+      <tr><td>t05、t09、t18</td><td>本文の検索漏れ3問。根拠はそれぞれB2 Chunk 1（心エコー）、C2 Chunk 0（薬剤中止理由）、E3 Chunk 1–2（比較表）にある。上位は同じ論文の他ページや類似症例が占めた。専門語や表の見出しが検索を補えるかを比較できる。</td></tr>
+      <tr><td>t08、t11</td><td>ページは取得できたが、一部根拠が上位Chunkになかった。t08の浮腫の説明はB2 Chunk 1、t11の時系列はC2 Chunk 0にある。同じページの他のChunkが返ったため、ページHitとRecallは成功となる。</td></tr>
+      <tr><td>f06</td><td>胸部写真A3 Fig. 1は2位で、1件あれば足りる要件を満たした。もう一方のC3 Fig. 1は登録済みで圏外。Hitは1、Recallは0.5。</td></tr>
+    </tbody>
+  </table>
+  <p>本文6問の取得済み正解ページ10件で原本と実際のChunkを照合し、十分8件・不足2件を記録した。残りの目視欄は未確認とした。診断・治療の妥当性や生成回答の正確性は今回の測定範囲外。</p>
+  <h3>検証と自己レビュー</h3>
+  <ul>
+    <li>一時pgvectorで <code>pytest -o addopts= -q -m "not real_api"</code> を実行し、124件成功。実API統合テスト1件を除外し、実APIの検索は評価CLIとAppTestで別途検証した。</li>
+    <li>データ固定後、疑似Embeddingで5本30問を通し、実Embeddingの結果は返却順から独立に再計算した。</li>
+    <li>同じ索引を使いStreamlitの質問処理と表示を AppTest で確認した。t01、t08の本文とf03の図はCLIと同順。距離は再実行で一致し、先行試行のt01では最大約0.000056の差があった。生成はスタブを使った。</li>
+    <li>設計時の候補資料を変更し、外部処理の条件を確認できるCC BY 4.0の5本を使用した。通常DBと同じクラスタ全体を拒否し、専用ロールを使用した。共有用の結果にはPDF・本文抜粋・画像・接続情報を含めていない。</li>
+    <li>同じ実測結果を切り詰めると本文@3から@5で追加で届いたのはt06のみ。次の比較では、Chunkの切り方でt08・t11の根拠が得られるか、専門語や表見出しでt05・t09・t18の順位が改善するかを追う。f02は検索順位を変える前に図の抽出を検証する。</li>
+  </ul>
 </main>
 </body>
 </html>

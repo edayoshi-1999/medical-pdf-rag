@@ -1,0 +1,22 @@
+# 検索評価の再実行
+
+初回の評価では、公開医学論文5本を登録し、日本語30問を現行の検索で測定しました。[全30問の結果](v1/baseline.json)と[測定結果・失敗分析](../docs/learning/retrieval-evaluation.html#baseline)を参照してください。資料一覧と質問は最初の検索前に固定しています。[資料一覧](v1/documents.json) · [質問と正解](v1/questions.json)
+
+## 入力とDB
+
+1. 資料一覧のURLからPDFを取得し、Git管理外のディレクトリに `A.pdf` から `E.pdf` として保存します。各PDFのライセンスは原本で確認済みです。実行時はSHA-256とページ数を照合します。
+2. 通常アプリとは別の使い捨てPostgreSQLクラスタを用意し、管理者として評価用DBに `sql/001_init.sql` から `003_figures.sql` までを順に適用します。評価専用のログインロールに `pg_control_system()` の実行権限、対象6テーブルのSELECT、`documents`・`chunks`・`figures` のINSERT、`documents` のUPDATE、対象シーケンスのUSAGEを付与します。
+3. 準備した評価DBで `SELECT system_identifier, current_database() FROM pg_catalog.pg_control_system();` を実行します。クラスタ識別子とDB名をスラッシュで連結して `EVALUATION_DATABASE_ID` に設定します。評価用の接続情報は `EVALUATION_DATABASE_URL` に設定します。
+4. 通常アプリの実際の接続先を `DATABASE_URL` に設定します。CLIは通常DBに読み取り専用のトランザクションで接続し、クラスタを識別します。通常ロールで識別権限がない場合は管理者に確認してください。両接続のクラスタが同じ場合、識別できない場合、評価DBにデータが残っている場合は中断します。測定し直すときは、新しく用意した空の評価DBを使います。
+
+## 実行
+
+アプリと同じEmbeddingモデル・次元を設定し、Figure検索を有効にします。次のコマンドは、PDFから抽出した本文と図の検索用テキストおよび質問をOpenAIのEmbedding APIに送ります。認証情報は環境変数かGit管理外の `.env` に設定してください。
+
+```bash
+uv run python -m medical_rag.evaluation \
+  --dataset evaluation/v1 --pdf-dir /path/to/evaluation-pdfs \
+  --output /tmp/rag-baseline-new.json --real-api
+```
+
+未使用の出力パスを指定します。結果は質問ごとに保存します。途中で停止した場合や処理エラーを含む場合は `comparable: false` となります。CLIは出典と距離を保存し、根拠の目視欄を未確認にします。目視ではPDFと取得したDB上の本文を照合し、状態・Chunk番号・理由を記録します。リポジトリに置いた初回結果は出典識別子、数値、自作の分析メモだけを含む共有用の記録です。
