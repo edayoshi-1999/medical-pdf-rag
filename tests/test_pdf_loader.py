@@ -2,10 +2,14 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfWriter
+from pypdf.constants import UserAccessPermissions
 from pypdf.generic import DictionaryObject, NameObject, StreamObject
 
+from medical_rag.application import indexing
 from medical_rag.models import PageText
-from medical_rag.processing.pdf_loader import PDFLoadError, load_pdf
+from medical_rag.processing.figures import extract_figures
+from medical_rag.processing import pdf_loader
+from medical_rag.processing.pdf_loader import PDFCopyRestrictedError, PDFLoadError, load_pdf
 
 
 def _write_text_pdf(path: Path) -> None:
@@ -63,7 +67,15 @@ def test_load_pdf_reports_page_when_extraction_fails(
             raise ValueError("invalid content stream")
 
     class FakeReader:
+        is_encrypted = False
+
         def __init__(self, _path: Path) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
             pass
 
         pages = [BrokenPage()]
@@ -73,3 +85,68 @@ def test_load_pdf_reports_page_when_extraction_fails(
     # 実行・検証: ページ番号を含むアプリ固有例外が伝わることを確認する。
     with pytest.raises(PDFLoadError, match="page 1"):
         load_pdf(pdf_path)
+
+
+def test_page_selection_recovers_japanese_without_replacing_sound_text(monkeypatch):
+    """置換文字がなくても大きな和文欠落を補い、英文と和文の可読ページは維持する。"""
+    primary = ["Latin-looking broken codes.", "A valid English abstract.", "日本語の症例を記載した。", ""]
+    restored = "日本語医学論文の本文を復元した。測定値は二つの時点で比較した。"
+    alternative = [restored, "A valid English abstract. 図1", "日本語の症例を記載した。段落の改行が異なる。", ""]
+    monkeypatch.setattr(pdf_loader, "_read_pypdf", lambda _path: primary)
+    monkeypatch.setattr(pdf_loader, "_read_pdfium", lambda _path: alternative)
+    assert load_pdf("sample.pdf") == [
+        PageText(1, restored), PageText(2, primary[1]), PageText(3, primary[2]), PageText(4, ""),
+    ]
+
+
+def test_corruption_in_both_extractors_is_rejected(monkeypatch):
+    """両方とも制御文字が密集するページをEmbeddingへ流さない。"""
+    monkeypatch.setattr(pdf_loader, "_read_pypdf", lambda _path: ["valid", "\x06" * 20])
+    monkeypatch.setattr(pdf_loader, "_read_pdfium", lambda _path: ["valid", "\ufffd" * 20])
+    with pytest.raises(PDFLoadError, match="page 2"):
+        load_pdf("sample.pdf")
+
+
+def test_pdfium_failure_preserves_existing_readable_pages(monkeypatch):
+    """比較器が失敗しても、可読なpypdfの出力が通常の機能から使える。"""
+    def fail(_path):
+        raise pdf_loader.pdfium.PdfiumError("比較器エラー")
+
+    monkeypatch.setattr(pdf_loader, "_read_pdfium", fail)
+    monkeypatch.setattr(pdf_loader, "_read_pypdf", lambda _path: ["Readable page"])
+    assert load_pdf("sample.pdf") == [PageText(1, "Readable page")]
+    monkeypatch.setattr(pdf_loader, "_read_pypdf", lambda _path: ["\x06" * 20])
+    with pytest.raises(PDFLoadError, match="文字化け"):
+        load_pdf("sample.pdf")
+
+
+@pytest.mark.parametrize("allow_copy", [True, False])
+def test_encrypted_pdf_uses_standard_permissions(tmp_path, monkeypatch, allow_copy):
+    """公開閲覧できるAES PDFでも、本文とFigureの両入口でコピー制限を尊重する。"""
+    source = tmp_path / "source.pdf"
+    _write_text_pdf(source)
+    output = tmp_path / "aes.pdf"
+    permissions = UserAccessPermissions(0xFFFFFFFC)
+    if not allow_copy:
+        permissions &= ~UserAccessPermissions.EXTRACT
+    writer = PdfWriter()
+    writer.append(source)
+    assert len(writer.pages) == 2
+    writer.pdf_header = "%PDF-1.7"
+    writer.encrypt("", "synthetic-owner", algorithm="AES-256", permissions_flag=permissions)
+    writer.write(output)
+    if allow_copy:
+        assert load_pdf(output) == [PageText(1, "Medical text"), PageText(2, "")]
+        assert extract_figures(output).figures == []
+    else:
+        with pytest.raises(PDFCopyRestrictedError):
+            load_pdf(output)
+        with pytest.raises(PDFCopyRestrictedError):
+            extract_figures(output)
+        monkeypatch.setattr(indexing, "find_document_id_by_hash", lambda *_args: None)
+        monkeypatch.setattr(indexing, "embed_texts", lambda *_args, **_kwargs: pytest.fail("コピー制限のあるPDFを送信"))
+        with pytest.raises(PDFCopyRestrictedError):
+            indexing.index_pdf(
+                output.name, output.read_bytes(), connection=None, client=None,
+                embedding_model="offline", include_figures=True,
+            )

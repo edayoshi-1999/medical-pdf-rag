@@ -1,51 +1,115 @@
-"""PDFをページ単位のPageTextへ変換するモジュール。
+"""PDFからページ単位の本文を取得し、和文が欠落するページを補う。"""
 
-このモジュールの責務はPDFからテキストを抽出することまでである。
-Chunking、Embedding、DB保存、UI表示は後続のモジュールが担当する。
-"""
-
+from contextlib import closing
+import logging
 from pathlib import Path
+import re
 
 from pypdf import PdfReader
+from pypdf.constants import UserAccessPermissions
+import pypdfium2 as pdfium
+from pypdfium2 import raw
 
 from ..models import PageText
+from .pdfium_runtime import PDFIUM_LOCK
+
+
+_LOG = logging.getLogger(__name__)
+_JAPANESE = re.compile(r"[\u3041-\u3096\u30a1-\u30fa\u3400-\u9fff]")
+_KANA = re.compile(r"[\u3041-\u3096\u30a1-\u30fa]")
+_INVALID_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\uf8ff\ufffd]")
 
 
 class PDFLoadError(RuntimeError):
-    """PDFの読み込みまたはページのテキスト抽出に失敗したことを表す例外。"""
+    """PDFの読み取りや品質確認に失敗したことを表す例外。"""
+
+
+class PDFCopyRestrictedError(PDFLoadError):
+    """コピーを許可していないPDFを外部APIや索引へ流さないための例外。"""
 
 
 def load_pdf(path: str | Path) -> list[PageText]:
-    """PDFの全ページからテキストを抽出し、PageTextのリストを返す。
+    """pypdfとPDFiumの本文を照合し、1始まりのページ番号と本文を返す。
 
-    Args:
-        path: 読み込むPDFファイルのパス。文字列とPathの両方を受け付ける。
-
-    Returns:
-        PDFのページ順に並んだPageTextのリスト。抽出結果がNoneのページは
-        空文字として保持し、ページ番号は1始まりにする。
-
-    Raises:
-        PDFLoadError: PDFを読み込めない場合、または特定ページの抽出に
-            失敗した場合。ページ抽出の失敗時は問題のページ番号を含める。
+    ページの順序・空ページを維持する。Unicodeへの変換で和文が失われた場合は
+    同じページのPDFium出力を使う。コピー不可のPDFは抽出の前に拒否する。
     """
-
     pdf_path = Path(path)
+    primary = _read_pypdf(pdf_path)
     try:
-        reader = PdfReader(pdf_path)
+        alternative = _read_pdfium(pdf_path)
+    except PDFCopyRestrictedError:
+        raise
+    except (pdfium.PdfiumError, OSError, ValueError) as error:
+        # 比較器が読めないときは従来の可読本文を使う。明らかな化けは黙って登録しない。
+        _LOG.warning("PDFiumによる本文の比較ができませんでした。")
+        if any(_looks_corrupt(text) for text in primary):
+            raise PDFLoadError("PDFの文字化けを解消できませんでした。") from error
+        return [PageText(i, text) for i, text in enumerate(primary, 1)]
+
+    if len(primary) != len(alternative):
+        raise PDFLoadError("本文抽出器間でPDFのページ数が一致しません。")
+    return [
+        PageText(i, _select_text(main, other, i))
+        for i, (main, other) in enumerate(zip(primary, alternative, strict=True), 1)
+    ]
+
+
+def _read_pypdf(path: Path) -> list[str]:
+    """通常のパーサーで閲覧できるPDFを開き、コピー権限を確認して抽出する。"""
+    try:
+        reader = PdfReader(path)
     except Exception as error:
-        raise PDFLoadError(f"Failed to read PDF: {pdf_path}") from error
+        raise PDFLoadError("PDFを開けませんでした。") from error
+    with reader:
+        if reader.is_encrypted and (
+            reader.are_permissions_valid is not True
+            or not (reader.user_access_permissions or 0) & UserAccessPermissions.EXTRACT
+        ):
+            raise PDFCopyRestrictedError("PDFのコピー権限を確認できませんでした。")
 
-    # reader.pagesのindexは0始まりだが、Source表示に合わせて1始まりに変換する。
-    pages: list[PageText] = []
-    for page_number, page in enumerate(reader.pages, start=1):
-        try:
-            text = page.extract_text()
-        except Exception as error:
-            raise PDFLoadError(
-                f"Failed to extract text from page {page_number}: {pdf_path}"
-            ) from error
+        pages = []
+        for number, page in enumerate(reader.pages, 1):
+            try:
+                pages.append(page.extract_text() or "")
+            except Exception as error:
+                raise PDFLoadError(f"Failed to extract text from page {number}") from error
+        return pages
 
-        pages.append(PageText(page_number=page_number, text=text or ""))
 
-    return pages
+def _read_pdfium(path: Path) -> list[str]:
+    """描画エンジンの文字レイヤーを、Figure処理と同じ排他制御の下で読む。"""
+    texts = []
+    with PDFIUM_LOCK, pdfium.PdfDocument(path) as document:
+        if not raw.FPDF_GetDocPermissions(document) & UserAccessPermissions.EXTRACT:
+            raise PDFCopyRestrictedError("PDFはコピーを許可していません。")
+        for page in document:
+            with closing(page), closing(page.get_textpage()) as text_page:
+                texts.append(text_page.get_text_bounded().replace("\r\n", "\n"))
+    return texts
+
+
+def _looks_corrupt(text: str) -> bool:
+    """置換文字や非表示文字が密集する本文を判定する。少数の混入では拒否しない。"""
+    bad = len(_INVALID_TEXT.findall(text))
+    return bad >= 8 and bad * 20 >= len("".join(text.split()))
+
+
+def _select_text(primary: str, alternative: str, page_number: int) -> str:
+    """ページ全体の言語を決めつけず、同じページで回復した和文を比較する。"""
+    if alternative.strip() and not _looks_corrupt(alternative):
+        recovered = len(_JAPANESE.findall(alternative))
+        kept = len(_JAPANESE.findall(primary))
+        # 図や英文のページも自然な入力。少量のCJK文字が増えただけでは切り替えない。
+        kana = len(_KANA.findall(alternative))
+        primary_bad = len(_INVALID_TEXT.findall(primary))
+        fewer_bad_chars = (
+            primary_bad >= 8 and len(_INVALID_TEXT.findall(alternative)) * 2 <= primary_bad
+        )
+        if not primary.strip() or (
+            recovered - kept >= 12 and kept * 3 < recovered and (kana >= 4 or fewer_bad_chars)
+        ):
+            return alternative
+    if _looks_corrupt(primary):
+        raise PDFLoadError(f"文字化けを解消できませんでした（page {page_number}）。")
+    return primary
