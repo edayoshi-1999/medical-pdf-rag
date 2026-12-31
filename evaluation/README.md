@@ -52,3 +52,7 @@ uv run python -m medical_rag.evaluation.text_experiment \
 両指標は事前指定の文字範囲を取得できたかを示します。回答の正確さや根拠を適切に使ったかは、生成結果を別途確認する必要があります。
 
 `sql_ms` は質問Embeddingを除いた検索関数の実時間です。全順位取得で暖まった接続を使い、各kで順番をずらして3回測ります。pgvectorの実行に加え、DBからの本文転送とPythonでの結果変換を含みます。取得token数はChunk内の重複分を含み、モデルへ渡すプロンプト全体のtoken数とは異なります。
+
+## 日本語評価データセット v2（設計）
+
+[公開候補の適性調査と50問の設計](../docs/learning/japanese-evaluation-v2.html)と[候補台帳](v2-jp/candidates.json)を参照してください。候補台帳は、抽出器の適性と資料ごとの利用条件を確認するための記録です。

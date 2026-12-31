@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日本語医学論文 v2の資料調査と評価設計</title>
+  <style>
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.75 system-ui, sans-serif; color: #172634; }
+    h2 { border-top: 1px solid #bccbd4; padding-top: 1rem; }
+    a, h2 { color: #075e63; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #b8c7cf; padding: .55rem; text-align: left; vertical-align: top; }
+    thead th, aside { background: #eef6f6; }
+    aside { padding: .85rem; }
+    .scroll { overflow-x: auto; }
+    .candidate-table { min-width: 58rem; }
+    .candidate-table tbody th { min-width: 13rem; }
+    td code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>日本語医学論文 v2の資料調査と評価設計</h1>
+  <p>2026-12-31 ／ 評価設計 ／ <a href="../../evaluation/v2-jp/candidates.json">12候補のSHA-256・出典・抽出結果</a></p>
+  <aside>第一候補はJP01〜08・JP10・JP12の10本。67 PDFページ。現行の本文ローダーで可読だったのはJP04・06・07の3本。残り7本は原本を読めても、現行の方法で本文索引を作るには抽出方式または依存関係の確認が要る。採用候補は、外部APIに送れる資料の一覧とは別に管理する。</aside>
+
+  <h2>調査方法</h2>
+  <ol>
+    <li>指定された12件でJ-STAGEの記事ページとPDFを確認した。PDFの実体を取得できた11件はファイル先頭、ファイル長、<code>SHA-256</code>、PDFページ数を記録した。JP09は認証案内を返したため、HTMLのハッシュをPDFとして扱わない。</li>
+    <li>マージ済みPR #7を含む <code>33b7ffe</code> の <code>load_pdf()</code>、<code>chunk_pages()</code>、<code>extract_figures()</code> をコピー可能な10本に実行した。pypdf 6.18.0、pypdfium2 5.16.1。PDFiumのテキストとPoppler 24.02.0の <code>pdftotext -layout</code> を比較し、代表ページの原本を表示して段組み、表、図、医学用語、英数字を照合した。</li>
+    <li>日本語字数は漢字・ひらがな・カタカナを概算で数えた。<code>U+FFFD</code> の件数だけでは文字化けを検出できない。今回pypdfが誤抽出した5本は置換文字0件でも、和文がほぼ消えていた。Chunk件数も可読性の証拠に使わない。</li>
+    <li>図は現在のFigure抽出で得た件数と、原本の番号付き図の件数を比較した。画像オブジェクト数は図の数と異なる。表は本文抽出時のセル文字と並びを目視確認した。現在のアプリは表を行列に復元する処理を持たない。確認は代表ページと取得結果の比較で、全ページの全セルを採点したものではない。</li>
+  </ol>
+
+  <h2>候補別の判定</h2>
+  <p>ページはPDFファイル内の1始まり。図の列は「現行抽出件数 / 原本の番号付き図」。本文用の数字は論文全体の日本語字数で、依存関係エラーは点数0として扱わない。</p>
+  <div class="scroll" role="region" aria-label="12文献の比較表" tabindex="0">
+  <table class="candidate-table">
+    <thead><tr><th>論文</th><th>ページ数</th><th>本文と読み取り順</th><th>表・データの確認点</th><th>図</th><th>外部API送信</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/haigan/55/1/55_20/_article/-char/ja/">JP01 肺炎型肺腺癌に対して左肺全摘を行い症状改善を得た1例</a><br>呼吸器・肺炎型の原発肺癌</th><td>4</td><td>本文抽出器の比較が必要。現行 0字／PDFium 3,070字。pypdfは全頁で日本語0字。p.2–3の二段組と検査表はPDFiumとPopplerで可読。PDFiumのテキスト列では表題が本文見出しより先に出る。</td><td>p.2 Table 1。呼吸機能・腫瘍マーカーの項目、値、単位を同じ欄で照合。</td><td>2 / 2</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/jjsre/44/4/44_290/_article/-char/ja/">JP02 肺炎様の多発浸潤影を呈した前立腺癌肺転移の1例</a><br>呼吸器・前立腺癌の肺転移</th><td>5</td><td>本文抽出器の比較が必要。現行 0字／PDFium 2,969字。pypdfは全頁で日本語0字。PDFiumとPopplerで可読。p.2の全幅画像・英文説明の後に二段組本文が続く。</td><td>番号付き表は確認せず。p.2–3のCTと病理のラベル、肺の原発と転移の識別。</td><td>5 / 5</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/shinzo/50/11/50_1222/_article/-char/ja/">JP03 伝導障害が左室収縮不全より先行した劇症型心筋炎の1例</a><br>循環器・劇症型心筋炎</th><td>6</td><td>本文抽出器の比較が必要。現行 31字／PDFium 3,808字。pypdfの日本語は全体で31字。PDFiumとPopplerで可読。p.3–6は二段組本文と大きな複合図が混在。</td><td>番号付き表は確認せず。p.3–4の図ラベル・導出と、本文の時系列を分けて扱う。</td><td>0 / 4</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/shinzo/46/12/46_1601/_article/-char/ja/">JP04 ステロイドが著効した急性好酸球性心筋炎の1例</a><br>循環器・急性好酸球性心筋炎</th><td>6</td><td>現行で本文可読。現行 4,357字／PDFium 4,357字。二段組の日本語はpypdfで可読。p.3でBNP、STなどの英字を確認。図と説明が横並びの配置を含む。</td><td>p.5 図4に経過グラフと数値の列。本文に転記されないグラフ内の数値は本文問題の正解から外す。</td><td>0 / 5</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/nisshoshi/114/6/114_1023/_article/-char/ja/">JP05 自己免疫性膵炎に併発したPanIN-3の1例</a><br>消化器・自己免疫性膵炎とPanIN-3</th><td>8</td><td>本文抽出器の比較が必要。現行 4字／PDFium 4,021字。pypdfの日本語は全体で4字。PDFiumとPopplerで可読。p.4は表と図主体で和文が少なく、p.5は小画像オブジェクトが多数混在する。</td><td>p.4 Table 1。項目・値・単位が横に並ぶ。複数欄と指数、μを原本と照合する。</td><td>5 / 5</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/jjgs/50/11/50_2016.0230/_article/-char/ja/">JP06 膵癌との鑑別が困難であった慢性膵炎経過中に発生した腫瘤形成性自己免疫性膵炎の1例</a><br>消化器・腫瘤形成性自己免疫性膵炎</th><td>9</td><td>現行で本文可読。現行 4,739字／PDFium 4,739字。本文はpypdfで可読。p.7でIgG4とmg/dlを確認。本文中の表参照が表本体より先に出るため、表見出しと行の対応を検査する。</td><td>p.7 Table 1。年齢、期間、IgG4/IgG、病理診断の列を確認。</td><td>9 / 9</td><td><a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ja">BY-NC・条件確認待ち</a></td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/jspr/36/2/36_131/_article/-char/ja/">JP07 非典型的な臨床経過をしめした抗N-methyl-d-aspartate（NMDA）受容体脳炎の1例</a><br>神経・抗NMDA受容体脳炎</th><td>6</td><td>現行で本文可読。現行 3,859字／PDFium 3,859字。二段組の日本語はpypdfで可読。p.3のALT、LDH、分母にμlを含む数値を確認。p.4の左上の表は右列本文と同じ高さにあり、行だけの読み取りでは混ぜやすい。</td><td>p.3 Table 1、p.4 Table 2。検査値と既報／自験例の列をそれぞれ評価できる。</td><td>2 / 2</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/clinicalneurol/66/9/66_cn-002181/_article/-char/ja/">JP08 時間感覚や視覚の変容，幻視など特徴的な症状を呈した抗N-methyl-D-aspartate（NMDA）受容体脳炎の1例</a><br>神経・抗NMDA受容体脳炎と知覚症状</th><td>9</td><td>現行ローダーで依存関係不足。PDFium 6,478字。現行venvではpypdfがAES用依存関係の不足で停止。コピー可の公開PDFをPDFiumとPopplerで読むと日本語が可読。二段組と英語の長い図説明が混在。</td><td>番号付き表は確認せず。p.6–7の図にパネルやグラフ・表形式の所見があり、本文とは分ける。</td><td>4 / 6</td><td><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ja">BY-NC-ND・条件確認待ち</a></td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/rinketsu/57/7/57_864/_article/-char/ja/">JP09 血球貪食症候群に対し早期ステロイド介入が著効した国内発症デング感染症</a><br>血液・デング感染症と血球貪食症候群</th><td>未確認</td><td>本候補から除外。未確認。書誌ページは認証あり。PDFのURLも認証案内HTMLを返した。</td><td>PDFのページ数・ハッシュ・抽出品質は未確認。</td><td>未確認</td><td>認証あり</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/jjrs/14/5/14_25-011/_article/-char/ja/">JP10 免疫チェックポイント阻害薬での治療後に血球貪食症候群をきたした胸膜中皮腫の1例</a><br>血液・免疫療法後の血球貪食症候群</th><td>6</td><td>本文抽出器の比較が必要。現行 0字／PDFium 4,429字。pypdfでは全頁の日本語が欠落する一方、p.2の英数字には可読部分が残る。二段組本文はPDFiumとPopplerで可読。</td><td>p.2 Table 1。Day −27とDay 0が二つの欄で反復する。CRPなどの列と日付を目視で照合。p.5のフローチャートはFigure登録されなかった。</td><td>2 / 3</td><td>送信許諾未確認</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/jjrm/52/4/52_4_749/_article/-char/ja/">JP11 劇症型心筋炎4例の臨床的特徴と治療的転帰について</a><br>循環器・劇症型心筋炎4例</th><td>6</td><td>本候補から除外。未確認。公開PDFは取得できたが、埋め込み権限がcopy:no。抽出検証対象から外した。</td><td>Table/Figureの本文抽出は未確認。</td><td>未確認</td><td>コピー制限あり</td></tr>
+      <tr><th scope="row"><a href="https://www.jstage.jst.go.jp/article/rigaku/51/3/51_12466/_article/-char/ja/">JP12 回復期リハビリテーション病棟に入退棟した低栄養リスクを有する脳卒中患者における栄養状態の推移の実態と日常生活動作改善度への影響</a><br>リハビリ・脳卒中後の栄養とADL</th><td>8</td><td>現行ローダーで依存関係不足。PDFium 7,543字。現行venvではpypdfがAES用依存関係の不足で停止。コピー可の公開PDFをPDFiumとPopplerで読むと日本語が可読。p.4・6の二段組と、全幅の表が混在。</td><td>p.5 表1、p.6 表2。群別列、負号、95%信頼区間の上下限、p値、FIM・VIFを確認。</td><td>2 / 2</td><td><a href="https://creativecommons.org/licenses/by/4.0/deed.ja">BY 4.0・送信候補</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>比較しやすい組はJP01・02（肺の浸潤影）、JP03・04（心筋炎）、JP05・06（自己免疫性膵炎）、JP07・08（抗NMDA受容体脳炎）。JP10は免疫療法後の血球貪食症候群、JP12は症例報告と異なる集団データ・統計表の例になる。JP09とJP11は代替を選ぶか、正規に入手できる版の条件が確認できてから再検討する。</p>
+
+  <h2>利用条件と実験できる範囲</h2>
+  <p>記事ページに表示される「フリー」「オープンアクセス」は閲覧の状態。外部Embeddingへの送信判断には、記事ごとのライセンス、発行機関の条件、第三者素材の注記、処理を委託するサービスの保管・利用条件を照合する。CC BY 4.0はv2採用の必須条件にしない。<a href="https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/ja">J-STAGE閲覧者向け利用規約</a> · <a href="https://www.jstage.jst.go.jp/static/pages/FAQs/TAB3/-char/ja">J-STAGE閲覧者向けFAQ</a></p>
+  <ul>
+    <li>JP12はCC BY 4.0の表示があり、帰属表示と第三者素材の条件を確認したうえで外部送信を検討できる。<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a></li>
+    <li>JP06はBY-NC、JP08はBY-NC-ND。外部委託での用途と処理結果の取り扱いが条件に合うか未確認なので保留。ほかの7採用候補は個別の送信許諾を確認できていない。PDF内でコピーできることだけから送信可とは判定しない。</li>
+    <li>この調査では論文や質問を外部のEmbedding・LLM APIへ送っていない。PDF、抽出本文、図、ローカルの抽出結果はGitに含めない。保存する候補台帳には書誌、版、数値、所見、権利判断の状態を載せた。</li>
+  </ul>
+  <p>v2では「ローカルで利用できる集合」と「送信用途まで条件が確認できた集合」を明記する。両集合で資料が違う場合は、同じ固定集合で測った数値同士を比較する。現行v1のCLIはCC BY 4.0と <code>embedding_allowed: true</code> を入力条件にしている。v2の台帳は事前調査用で、そのCLIに渡す実行マニフェストとは別形式にした。</p>
+
+  <h2>50問の設計案</h2>
+  <p>英語v1の原本、質問、初回Baselineを保持し、<code>ja-v2</code> に日本語質問を固定する。本文検索50問を想定。主分類を一つにして合計を数え、副タグで段組み、複数論文、略語、表、否定、単位を横断集計する。図そのものの取得は必要なら別のFigure課題として集計する。</p>
+  <div class="scroll" role="region" aria-label="質問50問の配分" tabindex="0">
+  <table>
+    <thead><tr><th>主分類</th><th>問数</th><th>出題と採点の例</th></tr></thead>
+    <tbody>
+      <tr><td>単一根拠</td><td>12</td><td>JP04 p.3で報告された検査所見を一つ問う。症例に限定し、一般的な診断・治療は問わない。</td></tr>
+      <tr><td>複数根拠</td><td>10</td><td>JP07で初発症状から神経症状までの経過と、p.3の再入院時所見を組み合わせる。必要な事実が揃って成功とする。</td></tr>
+      <tr><td>数値・表</td><td>8</td><td>JP10 p.2のTable 1でCRPの値を二時点で問う。JP12 p.6では表2の変数、係数、負号、信頼区間を同時に照合する。</td></tr>
+      <tr><td>類似論文の識別</td><td>8</td><td>JP01とJP02の肺病変、JP05とJP06の膵病変などを区別する。片方の症例を問うときは、質問に識別手掛かりを入れる。</td></tr>
+      <tr><td>同義語・表記揺れ</td><td>6</td><td>「抗NMDA受容体脳炎」と「抗NMDAR脳炎」や「自己免疫性膵炎」と「AIP」を使い、資料内の表記との違いを作る。</td></tr>
+      <tr><td>正解なし</td><td>6</td><td>関連はあるが条件が資料にない例を4問、無関係な例を2問。近い症例や別時点に数値があっても正解にしない。採用範囲の全資料を確認した理由を記録する。</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>表は「表番号・行見出し・列見出し・値・単位・該当ページ」を一組で記録する。ページのHitと表の根拠取得を別に採点する。明確な出題ができない場合は、抽出の難しさを示す診断用の例として扱う。</p>
+
+  <h2>質問と原文根拠を固定する手順</h2>
+  <ol>
+    <li>資料のPDFハッシュ、抽出器と版、設定、PDF内ページを記録する。査読済みの論文だけでも抽出品質は揃わない。JP01 p.2とJP05 p.4のような文字化けのページ、JP07 p.4の段組み、JP12 p.5–6の表で、候補抽出器の文字と順番を先に検証する。</li>
+    <li>質問ID、主分類・副タグ、質問文、答えの要約、別表記、正解PDFページ、採点理由を記録する。表問は値だけでなく列・時点・単位を答えに含める。査読時は原本を見て、同じ問いに答える別ページや別論文があれば正解集合に入れる。</li>
+    <li>根拠はChunk番号で固定せず、原本PDFページと原本上の位置（段落や表の行・列）を親にする。再現できるテキスト座標には抽出器の版と正規化ルール、ページハッシュ、0始まりで終端を含まない文字範囲を添える。抽出器を比較するときは、先に同じ原本箇所を各出力にマッピングする。根拠が消えた場合は抽出漏れとして記録する。</li>
+    <li>複数の根拠候補のうち一つで足りる <code>any</code> と、すべて必要な <code>all</code> を質問単位で決める。例えば「両時点のCRP」は <code>all</code>。一つの事実に同じ内容の別記述がある場合、その事実の根拠は複数登録できる。対照は <code>expected: []</code> と不在理由を残す。</li>
+    <li>検索実験の前に質問・正解・根拠・対象資料一覧をまとめて版固定し、変更時は別版と理由を記録する。v1で比較した600/100・Top 5、300/100・Top 10、900/50・Top 10をv2で確認するなら、先に比較条件も固定する。抽出器の違いと検索設定の効果を分けるため、同じ比較の中で両方を一度に変えない。</li>
+  </ol>
+  <p>次工程の完了条件は、50問の根拠が原本で照合できること、目視で数字・単位・列を再確認したこと、外部送信の可否が資料単位で確定していること。今回の成果は候補台帳と設計案。50問の作問・採点データ確定と実検索はその後に行う。</p>
+
+  <h2>理解確認</h2>
+  <ul>
+    <li>JP01で置換文字が0件でも、和文検索用の索引を作る前に抽出失敗と判断できるのはなぜか。</li>
+    <li>JP10で正しい表のページが検索で返っても、Day −27とDay 0の区別ができないと採点にどう影響するか。</li>
+    <li>JP06とJP12の「ローカル候補」と「外部API送信候補」を別の項目にした理由を説明できるか。</li>
+  </ul>
+</main>
+</body>
+</html>
