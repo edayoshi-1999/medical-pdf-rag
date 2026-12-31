@@ -42,6 +42,13 @@ uv run python -m medical_rag.evaluation.text_experiment \
   --output /tmp/text-experiment-new.json --real-api
 ```
 
-出力先は未使用のパスにします。[根拠範囲](text-experiment/evidence.json)は抽出したページの空白を正規化した文字列の版と、その中の0始まり・終端を含まない文字位置で記録しています。`evidence_ranks` の各行は検索順位（1始まり）、資料ID、PDFページ（1始まり）、ページ内Chunk番号（0始まり）の順です。
+出力先は未使用のパスにします。条件を一つ完了するごとに結果を保存します。途中で失敗した実行は `comparable: false` となり、完了した条件を確認できます。
+
+[根拠範囲](text-experiment/evidence.json)は抽出したページの空白を正規化した文字列の版と、その中の0始まり・終端を含まない文字位置で記録しています。評価時は元のUTF-8バイト位置に戻し、分割時に確定した各Chunkの区間と照合します。`evidence_ranks` の各行は、根拠範囲を完全に含むChunkの検索順位（1始まり）、資料ID、PDFページ（1始まり）、ページ内Chunk番号（0始まり）の順です。
+
+- `evidence_single_chunk_complete` は、質問で指定した各根拠範囲がそれぞれ一つの取得Chunkに収まったときに真になります。範囲が複数あれば、それぞれ別のChunkにあっても構いません。
+- `evidence_union_complete` は、取得Chunkの区間を出典ごとに重ね合わせ、指定の全範囲を隙間なく覆えたときに真になります。両指標の集計は `evidence_questions`（v1では注目の5問）が分母です。根拠範囲を設定していない質問は `null` として扱います。
+
+両指標は事前指定の文字範囲を取得できたかを示します。回答の正確さや根拠を適切に使ったかは、生成結果を別途確認する必要があります。
 
 `sql_ms` は質問Embeddingを除いた検索関数の実時間です。全順位取得で暖まった接続を使い、各kで順番をずらして3回測ります。pgvectorの実行に加え、DBからの本文転送とPythonでの結果変換を含みます。取得token数はChunk内の重複分を含み、モデルへ渡すプロンプト全体のtoken数とは異なります。
