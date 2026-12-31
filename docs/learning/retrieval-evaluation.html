@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>検索品質をどう測るか | RAG評価基盤</title>
+  <style>
+    body { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.8 system-ui, sans-serif; color: #203041; }
+    h2 { border-top: 1px solid #bdcbd3; padding-top: 1rem; margin-top: 2rem; }
+    a, h2 { color: #075e63; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #bdcbd3; padding: .5rem; text-align: left; vertical-align: top; }
+    th, pre, aside { background: #eef6f6; }
+    pre, aside { padding: 1rem; }
+    pre { overflow: auto; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>検索品質をどう測るか</h1>
+  <p><a href="../../TASKS.md#phase-5-text-retrieval評価">Phase 5</a> ／ 設計レビュー用 ／ 初回の測定は実装PRで行う。</p>
+  <p>同じ資料と質問で検索を繰り返し、どの質問で必要なページや図が上位に届いたかを比較できるようにする。最初に現行アプリの成績を記録し、後の改善実験の基準にする。</p>
+  <aside>前回は気管支鏡を尋ねると、別の論文にも該当図があった。質問が論文を指定していない場合、片方だけを正解にすると、役に立つ候補まで失敗と数えてしまう。今回は質問ごとに、対象資料全体で妥当な出典を先に列挙する。<a href="figure-retrieval.html">PR #3の実アプリ評価</a></aside>
+
+  <h2>どこを測るか</h2>
+  <ol>
+    <li><strong>登録</strong>　対象PDFを固定し、専用の空DBにSQL 001〜003を適用する。<code>application/indexing.py</code> の <code>index_pdf(include_figures=True)</code> で本文と図を登録する。</li>
+    <li><strong>検索</strong>　Pythonの評価用CLIから、Streamlitと同じ <code>application/retrieval.py</code> の <code>retrieve_with_figures()</code> に質問だけを渡す。質問を1回Embeddingし、同じベクトルで本文と図を検索する。</li>
+    <li><strong>採点</strong>　本文は上位5 Chunk、図は上位3候補を受け取る。質問で指定した側の順位と正解を照合し、質問別・全体の結果をJSONに保存する。</li>
+  </ol>
+  <p>通常のアプリでは本文だけが回答生成に渡り、図は参考候補として表示される。評価は検索結果の取得で止める。回答生成、会話保存、画面描画にかかる時間は計測範囲外とする。</p>
+  <p>正解ページを取得しても、同じページの別の段落だけが返る場合がある。回答に誤りがあれば、まず取得Chunkに根拠が含まれるか、次にプロンプトへ届いたかを確認する。根拠が届いて回答が誤っていればGenerationの調査へ進む。回答の正確性は将来別途評価する。</p>
+
+  <h2>評価データを作る</h2>
+  <p>初版は前回の3論文を含む公開医学PDF 5本、本文20問、図6問、正解のない対照4問とする。本文は専門用語の言い換えを含め、少なくとも5問に複数の正解を用意する。図は6問すべてが正常に検索できても、1問でHit Rateが約16.7ポイント動く。探索的な評価として、割合に加えて各問の順位とヒット件数を示す。</p>
+  <p>対照は本文と図に各2問ずつ設ける。それぞれに資料と無関係な質問と、資料に近い用語を含むが該当する根拠がない質問を1問ずつ入れる。検査の説明が本文にあっても、手順を示す図がなければ、その図を求める質問は図の対照にできる。</p>
+  <p>原本を目視で確認し、期待する出典ごとに根拠の要約を自分の言葉で書く。資料を特定したい場合は質問にも論文名などを含める。正解なしは対象5本の中に根拠がないという意味で、全資料を確認する。検索前に版を固定し、正解の訂正時は理由と版を更新して比較対象を再計測する。</p>
+  <h3>質問JSONの例（架空の資料）</h3>
+  <pre><code>[
+  {
+    "id": "t01", "target": "text", "match_policy": "all",
+    "question": "論文Aで検査の手順と結果を説明している箇所は？",
+    "expected": [
+      {"doc": "A", "page": 2, "reason": "検査手順の説明"},
+      {"doc": "A", "page": 4, "reason": "検査結果の記載"}
+    ]
+  },
+  {
+    "id": "f01", "target": "figure", "match_policy": "any",
+    "question": "気管支鏡の写真を見せて",
+    "expected": [
+      {"doc": "A", "page": 3, "label": "Fig. 3", "reason": "気管支鏡写真"},
+      {"doc": "B", "page": 2, "label": "Figure 2", "reason": "別論文の気管支鏡写真"}
+    ]
+  },
+  {
+    "id": "n01", "target": "text", "control_type": "unrelated",
+    "question": "炊飯時の水加減は？", "expected": [],
+    "absence_reason": "全資料を確認し、炊飯の記載なし"
+  },
+  {
+    "id": "n02", "target": "figure", "control_type": "related",
+    "question": "論文Aの検査手順を示す模式図は？", "expected": [],
+    "absence_reason": "手順の説明は本文だけで、論文Aに該当図はない"
+  }
+]</code></pre>
+  <ul>
+    <li>別の資料一覧JSONで <code>doc</code> を入手元URL・PDFのSHA-256・ページ数に対応付ける。本文の正解キーは資料とPDF先頭から1始まりのページ。図はさらに原本の図ラベルを加える。DBを作り直しても、Chunkの切り方が変わっても照合できる。</li>
+    <li>検索結果の <code>RetrievedChunk.document_id</code> と <code>FigureSource.figure_id</code> を評価DBの文書ハッシュへ対応付ける。同名PDFも区別する。同一ページ内で同じラベルの図が複数ある場合は初版の対象外とし、登録時のラベル誤りは原本との差として残す。</li>
+    <li>正解ありでは <code>match_policy</code> を必須とする。<code>any</code> はいずれか1件で足りる質問、<code>all</code> は全出典が必要な質問を表す。単一正解は <code>any</code> とする。正解なしでは <code>control_type</code>（無関係なら <code>unrelated</code>、関連ありなら <code>related</code>）と不在理由を必須にし、<code>match_policy</code> は省く。</li>
+    <li>質問IDの重複、空の質問、未知の資料、範囲外ページ、重複正解、対象とラベルの矛盾、根拠の欠落、上記の必須項目・許容値・組み合わせの違反を実行前に検出する。</li>
+  </ul>
+
+  <h2>順位を採点する</h2>
+  <p>本文はChunkの並びのまま上位5件を切り出す。同一ページの2件目も順位を消費し、取得済みの正解を再度加点しない。図も同様に上位3件で判定する。距離が同じ場合もアプリの返却順を使う。候補が少なければ全件を使う。</p>
+  <table>
+    <thead><tr><th>指標</th><th>質問ごとの計算</th><th>読み方</th></tr></thead>
+    <tbody>
+      <tr><td>Hit Rate@k</td><td>正解が1件以上あれば1、なければ0。これがHit@k。</td><td>少なくとも1件に届いた質問の割合</td></tr>
+      <tr><td>MRR@k</td><td>最初の正解順位の逆数。圏外は0。</td><td>先頭に近いほど高い</td></tr>
+      <tr><td>Recall@k</td><td>取得できた異なる正解数 ÷ 登録した正解数</td><td>複数の根拠をどこまで拾えたか</td></tr>
+    </tbody>
+  </table>
+  <p>各指標は正常に検索できた正解ありの質問ごとに計算し、本文@5と図@3で別々に単純平均する。母数と失敗件数を併記し、母数0なら値は <code>null</code>。補助的に同じ順位列から本文@3と図@1のHit Rateも出す。</p>
+  <h3>集計JSONのキー</h3>
+  <p>本文はページ単位、図は図単位と読み取れる名前を使う。割合は0〜1の数値で保存する。質問別の結果に <code>match_policy</code> を残し、どちらの方針にも同じ採点式を使う。</p>
+  <ul>
+    <li>本文の主指標は <code>page_hit_rate_at_5</code>、<code>page_mrr_at_5</code>、<code>page_recall_at_5</code>。補助指標は <code>page_hit_rate_at_3</code>。</li>
+    <li>図の主指標は <code>figure_hit_rate_at_3</code>、<code>figure_mrr_at_3</code>、<code>figure_recall_at_3</code>。補助指標は <code>figure_hit_rate_at_1</code>。</li>
+  </ul>
+  <h3>手計算できるテスト例</h3>
+  <p>英字は資料、数字はPDFページを表す。t01ではA2が2回出ても、A4を取得できていない。</p>
+  <table>
+    <thead><tr><th>質問</th><th>正解</th><th>本文の1〜5位</th><th>Hit</th><th>逆順位</th><th>Recall</th></tr></thead>
+    <tbody>
+      <tr><td>t01</td><td>A2, A4</td><td>B2, A2, A2, C1, A3</td><td>1</td><td>1/2</td><td>1/2</td></tr>
+      <tr><td>t02</td><td>B1</td><td>A1, A2, C1, C2, B2</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><th colspan="3">2問の平均</th><td>50%</td><td>0.25</td><td>25%</td></tr>
+    </tbody>
+  </table>
+  <p>t01（<code>all</code>）はHitが1でも検査結果を記したA4が不足する。f01（<code>any</code>）でBのFigure 2だけが1位に入ればHitは1、逆順位は1で、写真を1枚見るために必要な出典は揃う。両問ともRecallは0.5となる。Recallは正解集合の網羅度を示し、利用者が目的を達成できたかは別途確認する。正解数がkを超えるとRecallの上限が下がるため、該当する質問数も報告する。</p>
+
+  <h3>取得したChunkに根拠があるか</h3>
+  <p>初回は本文の単一正解・複数正解の代表例と、ページに到達しても根拠が疑わしい例を目視確認する。原本と <code>expected</code> の要約を、実際に上位5件で返ったChunk本文と照合する。例えばA2の2件が両方とも検査の背景だけなら、ページHitは1のまま「手順の根拠不足」と記録する。</p>
+  <p>質問別JSONに取得した正解ページごとの <code>evidence_review</code> として確認状態（十分・不足・未確認）、確認したChunk番号と理由を残す。未取得の出典は未取得一覧で扱う。目視結果は順位指標から独立させ、Chunkの自動採点は将来の検討とする。</p>
+
+  <h2>失敗をどう読むか</h2>
+  <table>
+    <thead><tr><th>観測したこと</th><th>記録と調査</th></tr></thead>
+    <tbody>
+      <tr><td>資料の不足・余分な資料・ハッシュ不一致</td><td>検索前に中断する。対象コーパスが変わると順位も変わる。</td></tr>
+      <tr><td>原本に正解があり、対応するページのChunkや図が索引にない</td><td>抽出・登録漏れとして記録し、原本基準の採点に含める。対象外の複合図など、仕様上除外する例は事前に別の対象外リストで管理する。</td></tr>
+      <tr><td>索引に正解があり、上位に入らない</td><td>検索漏れ。複数正解の一部だけなら部分取得。距離、候補本文、図ラベル、登録時の対応を見て仮説を記録する。</td></tr>
+      <tr><td>正解なし</td><td>順位指標の分母から除き、本文・図別に候補が1件以上出た質問数／正常な対照数、候補数、先頭距離を記録し、対照の種類を併記する。現行検索は距離順で返すので、将来の閾値実験に使う。</td></tr>
+      <tr><td>API・SQLエラー</td><td>処理エラーとして採点から除外する。<code>figure_search_failed</code> は図だけに適用し、本文の成功を保持する。途中結果を保存し、エラーを含む実行は比較対象から外す。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>実装PRの作業順と検証</h2>
+  <ol>
+    <li><code>evaluation/</code> に資料一覧・質問JSONを用意し、人が原本と照合する。Gitには共有できる出典情報・自作質問・短い要約を置く。PDF、画像、本文抜粋、個別の実行結果はローカルで扱う。</li>
+    <li><code>src/medical_rag/evaluation/</code> に入力検証と採点用の純粋関数を置く。外部APIなしで手計算例、1位・k位・圏外、重複、別資料の同じページ、同じページの別図、空候補、正解なし、分母0をpytestで検証する。</li>
+    <li>評価CLIを追加する。専用接続先を明示し、登録前に下記の中断条件を検査する。登録時に設定を記録する。現行DBはモデル名を保存しないため、既存DBの設定を推定して使い回すと、異なるモデルが混ざり得る。初回は毎回空の評価DBから登録する。</li>
+    <li>一時pgvectorと疑似Embeddingで登録からレポート保存までを通す。Figure検索障害、資料不一致、同名PDFも確認する。<code>pytest -m "not real_api"</code> を基本とし、DB統合テストは専用DBで <code>RUN_DB_INTEGRATION=1</code> を指定する。</li>
+    <li>実APIの利用は明示実行に限定する。利用可能な論文の抽出本文・図の検索用文章・質問をアプリと同じEmbeddingモデルへ送る。実アプリとCLIで代表的な本文・図の質問を同じ索引に対して検索し、距離と順位を照合する。結果と失敗例、自己レビューをこのHTMLへ追記する。</li>
+  </ol>
+  <h3>実行例（実装予定）</h3>
+  <pre><code>python -m medical_rag.evaluation --dataset evaluation/v1 \
+  --output /tmp/rag-baseline.json --real-api</code></pre>
+  <h3>登録前の確認と中断条件</h3>
+  <ol>
+    <li><code>--real-api</code> を省いた場合は外部送信前に終了する。公開資料も入手元の利用条件と外部APIへの送信許諾を資料ごとに確認し、確認日・条件の参照先を資料一覧に残す。送信できると確認できない資料があれば登録前に中断し、資料を選び直して評価版を更新する。</li>
+    <li><code>EVALUATION_DATABASE_URL</code> を必須とし、通常の <code>DATABASE_URL</code> への代替接続と既存データの自動削除を禁止する。実行ごとに通常環境から隔離した一時pgvectorを用意し、評価専用ロールに対象テーブルと採番に必要な最小限の権限を与える。スキーマの準備は登録処理の前に済ませる。</li>
+    <li>通常DBと評価DBに読み取り専用で接続し、実際の接続先を照合する。各接続から読み取ったクラスタ識別子とDB名を使い、ユーザー名、URLの符号化、ホスト別名や接続オプションの順序が違っても同じDBなら拒否する。専用DBの準備時に別途控えた識別子・DB名との一致も確認する。通常DBの設定欠落や接続先の識別不能時も中断する。</li>
+    <li>登録用の接続で、対象スキーマの <code>documents</code>、<code>chunks</code>、<code>figures</code>、<code>conversations</code>、<code>messages</code>、<code>message_sources</code> の存在と全件0行を確認する。1行でもある場合や検査失敗時は、書き込みと外部送信の前に終了する。登録中は専用DBを1実行で占有し、画面との照合は登録後に行う。</li>
+  </ol>
+  <p>レポート・ログ・例外出力は必要な項目に限定し、接続URL、認証情報、APIキー、未加工の例外文を含めない。</p>
+  <h3>実装時の回帰テスト</h3>
+  <ul>
+    <li>同一の正解集合と返却順で <code>any</code> と <code>all</code> の3指標が一致し、不足した出典と目視結果を追跡できることを確認する。対照の両種、必須項目の欠落、集計キーと分母も検証する。</li>
+    <li>一時DBで通常DBへの別名接続、接続先の識別失敗、各テーブルの残存データを試す。中断時に登録・外部送信が0回で、既存行が保持されることを確認する。実API指定の省略、送信許諾の未確認、ログとJSONへの疑似秘密値の混入もテストする。</li>
+  </ul>
+  <h3>レポートに残す情報</h3>
+  <ul>
+    <li>実行単位で、日時・Git SHA・データセット版とハッシュ・資料ハッシュ一覧・モデル・次元・Chunk設定・各k・登録件数・対象数・成功数・エラー数・指標を保存する。初回は <code>text-embedding-3-small</code>、1,536次元、600 token、overlap 100を想定する。</li>
+    <li>質問単位で、ID・期待出典・返却順の出典とcosine distance・初正解順位・各スコア・未取得の正解・失敗分類・分析メモを残す。本文の確認にはページとChunk番号を使い、必要な抜粋はローカルの詳細出力に限る。</li>
+    <li><code>retrieve_with_figures()</code> 呼び出しの前後を単調時計で測る。質問Embeddingと両方の検索、画像取得を含むミリ秒を記録し、正常終了分の中央値を出す。登録時間は別に記録する。</li>
+  </ul>
+  <p><strong>完了条件</strong>　固定した全問の処理が成功し、本文と図の集計を質問別JSONから再計算できる。正解なしの集計と検索漏れの一覧を確認し、本文の代表例で根拠の有無を目視記録し、失敗例を原本までたどって原因の仮説を説明できる。</p>
+
+  <h2>PR #4のレビュー結果と次の実験</h2>
+  <p>同じページのChunkも順位を消費し、Recallでは1回だけ数える。本文20問・図6問・対照4問の配分もレビューで合意した。初回は現行の <code>index_pdf()</code> と <code>chunk_pages()</code> の既定値を使い、抽出漏れ・検索漏れ・根拠不足を調べてから比較実験に移る。</p>
+  <p>設計の自己レビューでは、正解出典を取得できたか、取得した本文に根拠があったかを別々に記録できることを確認した。DBの接続先判定と外部送信の停止条件は実装PRの統合テストで確かめる。</p>
+  <p>初回測定後は同一の質問ごとに改善・悪化を追う。まず同じ上位5件から本文@3と@5を比較し、次に、現状は固定のChunkサイズとoverlapを <code>index_pdf()</code> から指定できるようにし、一つずつ変更して再登録する。Embedding変更、Hybrid Search、Rerankingは失敗事例に応じて選ぶ。調整に使った30問での改善は探索結果として記録し、未知の質問への効果は別途固定した新しい質問で確かめる。</p>
+  <h2>理解確認</h2>
+  <ul>
+    <li>t01の1位がB2、2位がA2のとき、最初の正解が2位になる理由は何か。</li>
+    <li>正解ページが上位に入っても、回答の誤りをすぐGenerationの問題と判断できないのはなぜか。</li>
+  </ul>
+</main>
+</body>
+</html>

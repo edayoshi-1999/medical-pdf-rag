@@ -51,9 +51,9 @@ Query Embedding
 | Day 6B | ローカル向け実装済み | 明示的に有効化すると、会話とSourceをPostgreSQLに保存し、会話一覧から復元できる。 |
 | Railway + Supabase | ユーザー確認済み | 利用者による設定・画面操作で一通り問題がないことを確認済み。今回はクラウドへ再接続して検証していない。容量・バックアップ条件は別途確認が必要。 |
 | Figure検索MVP | ローカル向け実装済み | キャプションと周辺本文を使った検索、画像表示、会話履歴の復元を実装した。[検証結果](docs/learning/figure-retrieval.html) |
-| Text Retrieval評価 | 未着手 | 評価データ、Hit Rate@k、MRR、Recall@k、失敗分析がまだない。 |
+| Retrieval評価基盤 | 設計レビュー中 | [本文・Figureの採点方針と検証計画](docs/learning/retrieval-evaluation.html) |
 
-次のまとまった作業は、Figure検索MVP、Text Retrieval評価と既存ログ・統合確認の残作業の順を基本とする。
+次は現行の検索品質を測定し、失敗例を調べてから本文検索の比較実験へ進む。既存ログ・統合確認の残作業も追跡する。
 
 ## Phase 0: プロジェクト準備
 
@@ -266,6 +266,8 @@ Query Embedding
 画像抽出・caption対応の品質が資料形式に依存するため、まず少数の手元PDFで抽出結果を目視確認してから大量Indexingへ進む。
 
 ## Phase 5: Text Retrieval評価
+
+[評価基盤の設計](docs/learning/retrieval-evaluation.html) に沿って、Day 8〜10とDay 12の失敗分析を先に進める。本文と並行して、Phase 4の固定方式でFigureの順位も記録する。Day 11の比較実験は初回の測定後に行う。
 
 ### Day 8〜9: 評価データセット
 
