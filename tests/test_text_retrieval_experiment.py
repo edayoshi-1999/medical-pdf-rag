@@ -5,8 +5,9 @@ from hashlib import sha256
 import pytest
 
 from medical_rag.evaluation.scoring import score
-from medical_rag.evaluation.text_experiment import evidence_chunks, evidence_ranks, _summary
-from medical_rag.models import Chunk
+from medical_rag.evaluation.text_experiment import _covers_range, _summary, evidence_chunks, evidence_ranks
+from medical_rag.models import Chunk, PageText
+from medical_rag.processing.chunking import PositionedChunk, chunk_pages, chunk_pages_with_offsets
 
 
 def test_requested_k_keeps_original_ranks_and_page_recall():
@@ -23,32 +24,72 @@ def test_requested_k_keeps_original_ranks_and_page_recall():
 
 
 def test_anchor_follows_the_content_across_chunk_boundaries():
-    """ページが同じでも根拠を含まないChunkや、根拠の途中までのChunkは数えない。"""
-    page = "前段は背景。 根拠の結果はここ。 末尾は補足。"
-    anchor = {"id": "result", "doc": "A", "page": 2, "start": 8, "end": 17,
-              "page_sha256": sha256(page.encode()).hexdigest()}
+    """同じページの二つのChunkが揃ったときだけ、境界をまたぐ根拠が被覆される。"""
+    page = "前段は背景。\n 根拠の結果はここ。\t末尾は補足。"
+    normalized = " ".join(page.split())
+    phrase = "根拠の結果はここ。"
+    start = normalized.index(phrase)
+    anchor = {"id": "result", "doc": "A", "page": 2, "start": start,
+              "end": start + len(phrase), "page_sha256": sha256(normalized.encode()).hexdigest()}
     evidence = {"t01": [anchor]}
-    normalized = {("A", 2): page}
-    split = {"A": [Chunk(2, 0, page[:13], 5), Chunk(2, 1, page[13:], 5)]}
-    assert evidence_chunks(evidence, normalized, split)["t01"]["result"] == set()
-    together = {"A": [Chunk(2, 0, page[:7], 4), Chunk(2, 1, page[8:], 7)]}
-    facts = evidence_chunks(evidence, normalized, together)["t01"]
+    pages = {("A", 2): page}
+    cut = page.index("結果")
+
+    def positioned(i, left, right):
+        return PositionedChunk(
+            Chunk(2, i, page[left:right], 5),
+            len(page[:left].encode()), len(page[:right].encode()),
+        )
+
+    split = {"A": [positioned(0, 0, cut), positioned(1, cut, len(page))]}
+    facts = evidence_chunks(evidence, pages, split)["t01"]
     candidates = [{"doc": "A", "page": 2, "chunk": i} for i in (0, 1)]
+    assert evidence_ranks(candidates, facts) == {"result": []}
+    assert not _covers_range(facts["result"], {("A", 2, 0)})
+    assert not _covers_range(facts["result"], {("A", 2, 1)})
+    assert _covers_range(facts["result"], {("A", 2, 0), ("A", 2, 1)})
+
+    gap = {"A": [positioned(0, 0, cut), positioned(1, cut + 1, len(page))]}
+    facts = evidence_chunks(evidence, pages, gap)["t01"]
+    assert not _covers_range(facts["result"], {("A", 2, 0), ("A", 2, 1)})
+
+    together = {"A": [positioned(0, 0, page.index("根拠")),
+                      positioned(1, page.index("根拠"), len(page))]}
+    facts = evidence_chunks(evidence, pages, together)["t01"]
     assert evidence_ranks(candidates, facts) == {"result": [[2, "A", 2, 1]]}
     with pytest.raises(ValueError, match="ページ版"):
         evidence_chunks(evidence, {("A", 2): page + "改訂"}, together)
 
 
+def test_repeated_overlapping_chunks_keep_original_offsets():
+    """重複する同一文を再検索せず、空白が変わるページでも実際の出現箇所に対応する。"""
+    page = " ".join(["abc"] * 18) + "\n\t" + " ".join(["abc"] * 18)
+    normalized = " ".join(page.split())
+    anchor = {"id": "fact", "doc": "A", "page": 1, "start": 80, "end": 83,
+              "page_sha256": sha256(normalized.encode()).hexdigest()}
+    pages = [PageText(1, page)]
+    located = list(chunk_pages_with_offsets(pages, 4, 1))
+    assert [item.chunk for item in located] == chunk_pages(pages, 4, 1)
+    raw = page.encode()
+    assert all(raw[item.start_byte:item.end_byte].decode() == item.chunk.text for item in located)
+    facts = evidence_chunks({"t01": [anchor]}, {("A", 1): page}, {"A": located})["t01"]
+    candidates = [{"doc": "A", "page": 1, "chunk": item.chunk.chunk_index} for item in located]
+    assert evidence_ranks(candidates, facts) == {"fact": [[8, "A", 1, 7]]}
+
+
 def test_control_excluded_from_page_metrics_but_included_in_cost():
     """対照の候補は根拠の成功に入れず、転送したtokenと検索時間の集計には含める。"""
     positive = dict(hit=1, rr=0.5, recall=0.5, tokens=400, sql_ms=[1, 2, 3],
-                    evidence_complete=False)
+                    evidence_single_chunk_complete=False, evidence_union_complete=True)
     control = dict(candidate_count=3, first_distance=0.9, tokens=600, sql_ms=[4, 5, 6],
-                   evidence_complete=None)
+                   evidence_single_chunk_complete=None, evidence_union_complete=None)
     def row(item):
         return {"by_k": {str(k): item for k in (3, 5, 10, 20)}}
 
     result = _summary({"t01": row(positive), "n01": row(control)})["3"]
     assert result["positives"] == result["hits"] == result["controls_with_candidates"] == 1
     assert result["mrr"] == 0.5 and result["mean_retrieved_tokens"] == 500
-    assert result["median_sql_ms"] == 3.5 and result["evidence_complete"] == 0
+    assert result["median_sql_ms"] == 3.5
+    assert result["evidence_questions"] == 1
+    assert result["evidence_single_chunk_complete"] == 0
+    assert result["evidence_union_complete"] == 1
