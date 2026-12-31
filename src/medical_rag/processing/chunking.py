@@ -5,7 +5,8 @@ Chunk metadataを付けて返すことまでである。Embedding、DB保存、�
 LLMによる回答生成は後続のモジュールが担当する。
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Iterator, Sequence
+from dataclasses import dataclass
 
 import tiktoken
 
@@ -15,6 +16,15 @@ from ..models import Chunk, PageText
 DEFAULT_ENCODING_NAME = "cl100k_base"
 DEFAULT_CHUNK_SIZE = 600
 DEFAULT_CHUNK_OVERLAP = 100
+
+
+@dataclass(frozen=True)
+class PositionedChunk:
+    """Chunkと、抽出ページのUTF-8上の半開区間を保持する。"""
+
+    chunk: Chunk
+    start_byte: int
+    end_byte: int
 
 
 def chunk_pages(
@@ -40,9 +50,22 @@ def chunk_pages(
         ValueError: 指定したencoding_nameをtiktokenが取得できない場合。
     """
 
+    return [
+        item.chunk
+        for item in chunk_pages_with_offsets(pages, chunk_size, chunk_overlap, encoding_name)
+    ]
+
+
+def chunk_pages_with_offsets(
+    pages: Sequence[PageText],
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
+    encoding_name: str = DEFAULT_ENCODING_NAME,
+) -> Iterator[PositionedChunk]:
+    """通常と同じChunkに、分割時に決まる原文位置を付けて返す。"""
+
     _validate_chunk_parameters(chunk_size, chunk_overlap)
     encoding = tiktoken.get_encoding(encoding_name)
-    chunks: list[Chunk] = []
 
     # ページをまたぐとSourceのページ番号と本文の対応が分かりにくくなるため、
     # token列をPDF全体で連結せず、PageTextごとに独立して処理する。
@@ -52,7 +75,8 @@ def chunk_pages(
             continue
 
         token_ids = encoding.encode(page.text)
-        safe_boundaries = _find_utf8_safe_boundaries(encoding, token_ids)
+        byte_offsets = _utf8_safe_byte_offsets(encoding, token_ids)
+        safe_boundaries = byte_offsets.keys()
         page_chunk_index = 0
         start = 0
         previous_safe_start = -1
@@ -75,13 +99,15 @@ def chunk_pages(
             window = token_ids[safe_start:safe_end]
             # safe_start / safe_endはUTF-8文字の境界なので、strictでも復元できる。
             chunk_text = encoding.decode(window, errors="strict")
-            chunks.append(
+            yield PositionedChunk(
                 Chunk(
                     page_number=page.page_number,
                     chunk_index=page_chunk_index,
                     text=chunk_text,
                     token_count=len(window),
-                )
+                ),
+                byte_offsets[safe_start],
+                byte_offsets[safe_end],
             )
 
             page_chunk_index += 1
@@ -97,8 +123,6 @@ def chunk_pages(
             else:
                 start = safe_start + step
 
-    return chunks
-
 
 def _validate_chunk_parameters(chunk_size: int, chunk_overlap: int) -> None:
     """Chunkingのループが成立するパラメータかを事前に検証する。"""
@@ -111,10 +135,10 @@ def _validate_chunk_parameters(chunk_size: int, chunk_overlap: int) -> None:
         raise ValueError("chunk_overlap must be less than chunk_size")
 
 
-def _find_utf8_safe_boundaries(
+def _utf8_safe_byte_offsets(
     encoding: tiktoken.Encoding, token_ids: list[int]
-) -> set[int]:
-    """token列のうち、UTF-8文字の途中にならないtoken indexを求める。
+) -> dict[int, int]:
+    """UTF-8文字の途中にならないtoken indexを、原文のbyte位置に対応付ける。
 
     tiktokenのtokenは、必ずしもUnicode文字単位ではない。tokenのバイト列を
     連結したとき、次のbyteがUTF-8の継続byteでない位置を安全な境界とする。
@@ -122,19 +146,19 @@ def _find_utf8_safe_boundaries(
 
     token_bytes = [encoding.decode_single_token_bytes(token_id) for token_id in token_ids]
     all_bytes = b"".join(token_bytes)
-    boundaries = {0}
+    boundaries = {0: 0}
     byte_offset = 0
 
     for token_index, current_token_bytes in enumerate(token_bytes, start=1):
         byte_offset += len(current_token_bytes)
         if byte_offset == len(all_bytes) or all_bytes[byte_offset] & 0b11000000 != 0b10000000:
-            boundaries.add(token_index)
+            boundaries[token_index] = byte_offset
 
     return boundaries
 
 
 def _nearest_safe_start(
-    boundaries: set[int], *, requested_start: int, minimum_start: int
+    boundaries: Collection[int], *, requested_start: int, minimum_start: int
 ) -> int:
     """要求位置以前にある、最も近いUTF-8安全境界を返す。
 
@@ -156,7 +180,7 @@ def _nearest_safe_start(
 
 
 def _nearest_safe_end(
-    boundaries: set[int], *, safe_start: int, desired_end: int
+    boundaries: Collection[int], *, safe_start: int, desired_end: int
 ) -> int:
     """sizeを超えない範囲で、要求位置以前にある安全な終了位置を返す。
 

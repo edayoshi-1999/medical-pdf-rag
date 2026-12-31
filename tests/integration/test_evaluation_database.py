@@ -16,6 +16,7 @@ import pytest
 from medical_rag.application import indexing, retrieval
 from medical_rag.evaluation import database, runner
 from medical_rag.evaluation import __main__ as cli
+from medical_rag.evaluation import text_experiment
 from medical_rag.evaluation.dataset import Dataset
 from medical_rag.external.embeddings import EmbeddingResult
 
@@ -119,3 +120,49 @@ def test_registration_and_report(isolated, monkeypatch, tmp_path):
     result = json.loads(report.read_text())
     assert result["comparable"] and result["summary"]["questions"] == 1
     assert "dummy" not in report.read_text()
+
+
+@pytest.mark.parametrize("fail_second", [False, True])
+def test_text_experiment_reindexes_and_rolls_back_each_setting(isolated, monkeypatch, tmp_path, fail_second):
+    """異なる分割条件で同じ文書を新規登録でき、条件間と終了時に索引が混ざらない。"""
+    pdf = Path("samples/medical_rag_test_3pages.pdf").read_bytes()
+    dataset = Dataset("test", "local", {"A": sha256(pdf).hexdigest()}, {"A": pdf}, [{
+        "id": "t01", "target": "text", "question": "短い質問", "match_policy": "any",
+        "expected": [{"doc": "A", "page": 1, "reason": "人工PDFの1ページ目"}],
+    }])
+    monkeypatch.setattr(text_experiment, "SETTINGS", ((20, 0), (50, 10)))
+    calls = []
+
+    def embed(texts, **kwargs):
+        calls.append(len(texts))
+        if fail_second and len(calls) == 3:
+            raise RuntimeError("2条件目のEmbedding障害")
+        return EmbeddingResult([[1.0] + [0.0] * 1535 for _ in texts], "offline", 0)
+
+    monkeypatch.setattr(text_experiment, "embed_texts", embed)
+    settings = SimpleNamespace(openai_embedding_model="offline", embedding_dimensions=1536)
+    path = tmp_path / "checkpoint.json"
+    with database.evaluation_database(isolated) as connection:
+        def run():
+            return text_experiment.run(
+                dataset, {}, connection, object(), settings, save=lambda result: cli.save_report(path, result),
+            )
+
+        if fail_second:
+            with pytest.raises(RuntimeError, match="2条件目"):
+                run()
+        else:
+            run()
+        assert connection.execute("SELECT count(*) FROM documents").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM chunks").fetchone() == (0,)
+    report = json.loads(path.read_text())
+    assert report["comparable"] is not fail_second
+    assert report["planned_conditions"] == 2
+    if fail_second:
+        assert len(report["conditions"]) == 1
+        assert report["conditions"][0]["chunk_size"] == 20
+        return
+    small, large = report["conditions"]
+    assert small["chunk_count"] > large["chunk_count"]
+    assert calls == [1, small["chunk_count"], large["chunk_count"]]
+    assert all(c["summary"]["20"]["hit_rate"] == 1 for c in (small, large))
