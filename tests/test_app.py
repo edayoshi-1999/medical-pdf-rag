@@ -202,3 +202,20 @@ def test_history_read_failure_keeps_matching_cache_and_blocks_questions(monkeypa
     app.text_input(key="question_input").input("復旧後の質問")
     app.button(key="ask_button").click().run()
     ask.assert_called_once_with("復旧後の質問")
+
+
+def test_figure_candidates_explain_their_role_and_relevance(monkeypatch):
+    """回答と一緒に表示する関連候補の用途と、無関係な図が出る可能性を明記する。"""
+
+    from medical_rag.models import FigureSource
+
+    monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "0")
+    app = _open_authenticated_app(monkeypatch)
+    figure = FigureSource(None, "sample.pdf", 1, "図1", "図1 説明", 0.8)
+    app.session_state["messages"] = [ChatTurn("質問", "回答", [], [figure])]
+
+    app.run()
+
+    assert not app.exception
+    assert any("回答の根拠は本文のみ" in item.value and "無関係" in item.value for item in app.caption)
+    assert any(item.value == figure.caption for item in app.text)

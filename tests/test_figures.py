@@ -2,11 +2,37 @@
 
 from io import BytesIO
 
+import pytest
 from PIL import Image
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+from pypdf.generic import (
+    ArrayObject, DecodedStreamObject, DictionaryObject, NameObject, NumberObject, TextStringObject,
+)
 
 from medical_rag.processing import figures
+from medical_rag.processing.pdf_loader import PDFLoadError
+
+
+def _japanese_font() -> DictionaryObject:
+    """和文の文字位置と折り返しを再現するため、PDFの日本語用文字コードを指定する。"""
+
+    descendant = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/CIDFontType0"),
+        NameObject("/BaseFont"): NameObject("/HeiseiMin-W3"),
+        NameObject("/CIDSystemInfo"): DictionaryObject({
+            NameObject("/Registry"): TextStringObject("Adobe"),
+            NameObject("/Ordering"): TextStringObject("Japan1"),
+            NameObject("/Supplement"): NumberObject(4),
+        }),
+    })
+    return DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type0"),
+        NameObject("/BaseFont"): NameObject("/HeiseiMin-W3"),
+        NameObject("/Encoding"): NameObject("/UniJIS-UCS2-H"),
+        NameObject("/DescendantFonts"): ArrayObject([descendant]),
+    })
 
 
 def make_pdf(pages) -> bytes:
@@ -40,7 +66,12 @@ def make_pdf(pages) -> bytes:
             })}),
         })
         for x, y, text in labels:
-            operations.append(f"BT /F1 12 Tf 1 0 0 1 {x} {y} Tm ({text}) Tj ET")
+            if text.isascii():
+                operations.append(f"BT /F1 12 Tf 1 0 0 1 {x} {y} Tm ({text}) Tj ET")
+            else:
+                page["/Resources"]["/Font"][NameObject("/JP")] = _japanese_font()
+                encoded = text.encode("utf-16-be").hex()
+                operations.append(f"BT /JP 12 Tf 1 0 0 1 {x} {y} Tm <{encoded}> Tj ET")
         contents = DecodedStreamObject()
         contents.set_data("\n".join(operations).encode())
         page[NameObject("/Contents")] = writer._add_object(contents)
@@ -111,3 +142,72 @@ def test_extract_figures_bounds_total_stored_image_bytes(tmp_path, monkeypatch):
     result = figures.extract_figures(pdf)
     assert [figure.label for figure in result.figures] == ["Fig. 1"]
     assert result.exclusions == [figures.FigureExclusion(2, "document_size")]
+
+
+def test_three_figures_keep_multilingual_captions_in_their_columns(tmp_path):
+    """同じ高さの三列でも、日英の折り返し行と図番号を隣の図へ混ぜない。"""
+
+    pdf = tmp_path / "three-columns.pdf"
+    pdf.write_bytes(make_pdf([(
+        [(40, 500, 140, 100, (200, 0, 0)), (230, 500, 140, 100, (0, 200, 0)),
+         (420, 500, 140, 100, (0, 0, 200))],
+        [(40, 480, "Fig. 1 Left"), (40, 466, "左側の説明"),
+         (230, 480, "図２　中央の図"), (230, 466, "Middle caption"),
+         (420, 480, "Figure 3 Right"), (420, 466, "Second line")],
+    )]))
+
+    result = figures.extract_figures(pdf)
+
+    assert [item.caption.split() for item in result.figures] == [
+        ["Fig.", "1", "Left", "左側の説明"], ["図２", "中央の図", "Middle", "caption"],
+        ["Figure", "3", "Right", "Second", "line"],
+    ]
+
+
+@pytest.mark.parametrize("body_y, caption_y", [(487, 466), (608, 620)])
+def test_body_between_caption_and_image_prevents_assignment(tmp_path, body_y, caption_y):
+    """図の上下どちらでも画像との間に本文があれば別の説明を結び付けない。"""
+
+    pdf = tmp_path / "intervening.pdf"
+    pdf.write_bytes(make_pdf([(
+        [(60, 500, 180, 100, (80, 90, 110))],
+        [(60, body_y, "This is unrelated body text."), (60, caption_y, "Fig. 1 Other caption")],
+    )]))
+
+    result = figures.extract_figures(pdf)
+
+    assert not result.figures
+    assert result.exclusions == [figures.FigureExclusion(1, "intervening_text")]
+
+
+@pytest.mark.parametrize("failure", [figures.pdfium.PdfiumError, OSError, ValueError])
+def test_render_error_allows_retry_instead_of_permanent_exclusion(tmp_path, monkeypatch, failure):
+    """PDFiumの描画失敗は除外として完了せず、再試行できる読み取りエラーになる。"""
+
+    pdf = tmp_path / "retry.pdf"
+    pdf.write_bytes(make_pdf([(
+        [(60, 500, 180, 100, (80, 90, 110))], [(60, 480, "Fig. 1 Caption")],
+    )]))
+
+    def fail_render(*_args, **_kwargs):
+        raise failure("描画失敗")
+
+    monkeypatch.setattr(figures.pdfium.PdfImage, "get_bitmap", fail_render)
+    with pytest.raises(PDFLoadError):
+        figures.extract_figures(pdf)
+
+
+def test_oversized_image_is_excluded_and_other_images_are_indexed(tmp_path, monkeypatch):
+    """容量上限で除外した場合は理由を残し、残りの図の処理を続ける。"""
+
+    pdf = tmp_path / "pixel-limit.pdf"
+    pdf.write_bytes(make_pdf([(
+        [(50, 500, 100, 100, (200, 0, 0)), (250, 500, 300, 60, (0, 50, 200))],
+        [(50, 480, "Fig. 1 First"), (250, 480, "Fig. 2 Second")],
+    )]))
+    monkeypatch.setattr(figures, "MAX_IMAGE_PIXELS", 1000)
+
+    result = figures.extract_figures(pdf)
+
+    assert [item.label for item in result.figures] == ["Fig. 1"]
+    assert result.exclusions == [figures.FigureExclusion(1, "image_size")]

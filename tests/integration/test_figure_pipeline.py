@@ -228,3 +228,135 @@ def test_concurrent_new_upload_reports_only_the_committed_chunks(figure_database
         assert connection.execute("SELECT count(*) FROM documents").fetchone()[0] == 1
         assert connection.execute("SELECT count(*) FROM chunks").fetchone()[0] == new.chunk_count
         assert connection.execute("SELECT count(*) FROM figures").fetchone()[0] == 1
+
+
+def test_unavailable_images_keep_saved_sources_and_allow_next_turn(figure_database, monkeypatch):
+    """Figure表の停止中にも本文・図の出典を復元でき、同じ接続で次の本文回答を保存できる。"""
+
+    history_id, turn_id, next_id = uuid4(), uuid4(), uuid4()
+    monkeypatch.setattr(indexing, "extract_figures", lambda _path: FigureExtraction([FIGURE], []))
+    monkeypatch.setattr(indexing, "embed_texts", lambda texts, **_: EmbeddingResult(
+        [VECTOR_1] * len(texts), "test", 0,
+    ))
+    with figure_database() as connection:
+        apply_figure_migration(connection)
+        index(connection, include_figures=True)
+        found = search_similar_figures(connection, query_embedding=VECTOR_1)
+        saved = ChatTurn("質問", "保存済みの回答", [TEXT_SOURCE], found)
+        save_turn(connection, history_id, turn_id, saved)
+        connection.execute("ALTER TABLE figures RENAME TO unavailable_figures")
+
+        restored = load_conversation(connection, history_id, include_figures=True)
+        followup = ChatTurn("追加質問", "本文で回答", [TEXT_SOURCE])
+        save_turn(connection, history_id, next_id, followup)
+
+        assert restored[turn_id] == replace(saved, figures=[replace(found[0], image_bytes=None)])
+        assert load_conversation(connection, history_id)[next_id] == followup
+        connection.execute("ALTER TABLE unavailable_figures RENAME TO figures")
+        assert load_conversation(connection, history_id, include_figures=True)[turn_id] == saved
+
+
+@pytest.mark.parametrize("history_enabled", [False, True], ids=["session", "database"])
+def test_ask_stays_available_during_figure_outage(figure_database, monkeypatch, history_enabled):
+    """画像テーブルが停止しても履歴の有無にかかわらず質問・本文回答・出典を利用できる。"""
+
+    from types import SimpleNamespace
+    from streamlit.testing.v1 import AppTest
+
+    from medical_rag.models import AnswerResult, DocumentSummary
+    from medical_rag.ui import chat, history, sidebar
+    from medical_rag.ui.authentication import PASSWORD_INPUT_STATE_KEY
+
+    monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "1" if history_enabled else "0")
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "1")
+    monkeypatch.setenv("APP_ACCESS_PASSWORD", "local-ui-verification")
+    monkeypatch.setattr(chat, "load_settings", lambda: SimpleNamespace(
+        database_url="test", openai_embedding_model="test", openai_chat_model="test",
+        embedding_dimensions=1536,
+    ))
+    monkeypatch.setattr(chat, "OpenAI", object)
+    monkeypatch.setattr(chat, "connect_database", lambda _url: figure_database())
+    monkeypatch.setattr(sidebar, "load_documents_on_first_render", lambda: None)
+    monkeypatch.setattr(indexing, "extract_figures", lambda _path: FigureExtraction([FIGURE], []))
+    monkeypatch.setattr(indexing, "embed_texts", lambda texts, **_: EmbeddingResult(
+        [VECTOR_1] * len(texts), "test", 0,
+    ))
+    monkeypatch.setattr(retrieval, "embed_texts", lambda *_a, **_k: EmbeddingResult(
+        [VECTOR_1], "test", 0,
+    ))
+    monkeypatch.setattr(chat, "generate_answer", lambda _q, chunks, **_: AnswerResult(
+        "本文検索による追加の回答", chunks, None, None,
+    ))
+    conversation_id, turn_id = uuid4(), uuid4()
+    with figure_database() as connection:
+        apply_figure_migration(connection)
+        index(connection, include_figures=True)
+        sources = search_similar_figures(connection, query_embedding=VECTOR_1)
+        save_turn(connection, conversation_id, turn_id, ChatTurn("過去の質問", "保存済みの回答", [], sources))
+        connection.execute("ALTER TABLE figures RENAME TO unavailable_figures")
+
+    monkeypatch.setattr(history, "load_database_url", lambda: "test")
+    monkeypatch.setattr(history, "psycopg", SimpleNamespace(
+        connect=lambda _url: figure_database(), Error=psycopg.Error,
+    ))
+    app = AppTest.from_file(ROOT / "app.py", default_timeout=10).run()
+    app.text_input(key=PASSWORD_INPUT_STATE_KEY).set_value("local-ui-verification")
+    app.button[0].click().run()
+    app.session_state["indexed_documents"] = [DocumentSummary(1, "synthetic.pdf", "", 1)]
+    if history_enabled:
+        app.selectbox(key=history.SELECTION_KEY).select(conversation_id).run()
+        assert any(item.value == "保存済みの回答" for item in app.markdown)
+        assert any(item.value == FIGURE.caption for item in app.text)
+        assert not app.button(key="ask_button").disabled
+
+    app.text_input(key="question_input").input("続きの質問")
+    app.button(key="ask_button").click().run()
+
+    assert not app.exception and not app.error
+    assert any("関連Figureを取得できませんでした" in item.value for item in app.warning)
+    assert any(item.value == "本文検索による追加の回答" for item in app.markdown)
+    assert any("synthetic.pdf" in item.label for item in app.expander)
+    with figure_database() as connection:
+        turns = load_conversation(connection, conversation_id)
+        assert len(turns) == (2 if history_enabled else 1)
+
+
+def test_pre_figure_history_remains_readable_with_feature_enabled(figure_database):
+    """003の適用前に機能を有効にしても既存のテキスト出典を復元できる。"""
+
+    history_id, turn_id = uuid4(), uuid4()
+    first = ChatTurn("旧質問", "旧回答", [TEXT_SOURCE])
+    with figure_database() as connection:
+        save_turn(connection, history_id, turn_id, first)
+
+        turns = load_conversation(connection, history_id, include_figures=True)
+
+        assert turns == {turn_id: first}
+
+
+def test_failed_backfill_leaves_document_retryable(figure_database, monkeypatch):
+    """一時的な画像処理障害の後、同一PDFで本文を維持してFigureだけを登録し直せる。"""
+
+    from medical_rag.processing.pdf_loader import PDFLoadError
+
+    monkeypatch.setattr(indexing, "embed_texts", lambda texts, **_: EmbeddingResult(
+        [VECTOR_1] * len(texts), "test", 0,
+    ))
+
+    def fail_extraction(_path):
+        raise PDFLoadError("描画失敗")
+
+    with figure_database() as connection:
+        apply_figure_migration(connection)
+        original = index(connection, include_figures=False)
+        monkeypatch.setattr(indexing, "extract_figures", fail_extraction)
+
+        with pytest.raises(PDFLoadError):
+            index(connection, include_figures=True)
+
+        assert not figures_indexed(connection, original.document_id)
+        assert not search_similar_figures(connection, query_embedding=VECTOR_1)
+        monkeypatch.setattr(indexing, "extract_figures", lambda _: FigureExtraction([FIGURE], []))
+        retried = index(connection, include_figures=True)
+        assert retried.document_id == original.document_id and retried.chunk_count == 0
+        assert retried.figure_count == 1 and figures_indexed(connection, original.document_id)

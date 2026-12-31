@@ -31,7 +31,8 @@ FIGURE_EXCLUSION_LABELS = {
     "adjacent_panels": "個別画像に分かれた複数パネル候補",
     "missing_caption": "対応するキャプションなし",
     "ambiguous_caption": "キャプションの対応が曖昧",
-    "image_format_or_size": "未対応の画像形式または画像サイズ上限",
+    "intervening_text": "図とキャプションの間に別の文章あり",
+    "image_size": "画像サイズ上限",
     "document_size": "PDFごとの画像容量上限",
 }
 
@@ -133,7 +134,7 @@ def handle_indexing(uploaded_file: object | None) -> None:
     except ConfigurationError:
         show_safe_error("設定が不足しているため、Indexingできません。")
     except (IndexingError, PDFLoadError):
-        show_safe_error("PDFのテキスト抽出またはIndexingに失敗しました。")
+        show_safe_error("PDFの読み取りまたは登録に失敗しました。同じPDFで再試行できます。")
     except EmbeddingError:
         show_safe_error("Embedding処理に失敗しました。")
     except VectorStoreError:

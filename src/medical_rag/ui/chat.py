@@ -165,6 +165,7 @@ def render_figures(figures: Sequence[FigureSource]) -> None:
     if not figures:
         return
     st.markdown("**関連Figure候補**")
+    st.caption("回答の根拠は本文のみです。候補には質問と無関係な図が含まれることがあります。")
     for figure in figures:
         st.text(f"{figure.filename} / p.{figure.page_number} / {figure.label}")
         if figure.image_bytes is None:

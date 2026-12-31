@@ -126,18 +126,50 @@ def load_conversation(
             if source_fields[0] is not None:
                 turns[turn_id].sources.append(RetrievedChunk(*source_fields))
         if include_figures and turns:
+            _restore_figures(connection, conversation_id, turns)
+    return turns
+
+
+def _restore_figures(
+    connection: psycopg.Connection, conversation_id: UUID, turns: dict[UUID, ChatTurn],
+) -> None:
+    """履歴に保存した候補の出典を先に確定し、参照できる画像を一括で取得する。"""
+
+    try:
+        with connection.transaction(), connection.cursor() as cursor:
             figure_rows = cursor.execute(
                 """
                 SELECT a.turn_id, s.figure_id, s.filename, s.page_number, s.figure_label,
-                       s.figure_caption, s.distance, f.image_bytes
+                       s.figure_caption, s.distance
                 FROM messages AS a
                 JOIN message_sources AS s ON s.message_id = a.id AND s.source_kind = 'figure'
-                LEFT JOIN figures AS f ON f.id = s.figure_id
                 WHERE a.conversation_id = %s AND a.role = 'assistant' AND a.turn_id = ANY(%s)
                 ORDER BY a.id, s.position
                 """,
                 (conversation_id, list(turns)),
             ).fetchall()
-            for turn_id, *figure_fields in figure_rows:
-                turns[turn_id].figures.append(FigureSource(*figure_fields))
-    return turns
+    except psycopg.errors.UndefinedColumn:
+        # 002のみを適用した環境では、従来の本文出典だけで会話を復元する。
+        return
+    # 同じ図が複数ターンに登場しても画像バイト列は1回だけ取得する。
+    ids = {row[1] for row in figure_rows if row[1] is not None}
+    images = _load_images(connection, list(ids)) if ids else {}
+    for turn_id, figure_id, *fields in figure_rows:
+        turns[turn_id].figures.append(FigureSource(figure_id, *fields, images.get(figure_id)))
+
+
+def _load_images(connection: psycopg.Connection, ids: list[int]) -> dict[int, bytes]:
+    """画像取得の失敗だけを巻き戻し、本文と保存済みキャプションの表示を続ける。"""
+
+    try:
+        # 外側の履歴読込トランザクションにセーブポイントを作る。
+        with connection.transaction():
+            rows = connection.execute(
+                "SELECT id, image_bytes FROM figures WHERE id = ANY(%s)", (ids,),
+            ).fetchall()
+            return dict(rows)
+    except psycopg.Error:
+        # 画像の欠落時は出典表示に切り替える。接続自体の障害は履歴UIで扱う。
+        if connection.closed:
+            raise
+        return {}

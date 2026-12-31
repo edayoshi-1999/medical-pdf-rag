@@ -12,9 +12,9 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はText RAGのCoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。Railway + Supabaseへの設定と画面操作は開発者が確認済みです。ローカルでは設定を有効にすると会話と出典をDBに保存できます。次の機能課題はPDF内Figureの検索・表示です。
+現在はText RAGのCoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。Railway + Supabaseへの設定と画面操作は開発者が確認済みです。ローカルでは会話履歴の保存とFigure検索を個別に有効にできます。
 
-Figure対応では、画像そのものをAIに解釈させず、PDF上のcaptionや周辺本文を既存のテキスト検索で検索し、その説明に結び付く元画像を表示する予定です。Vision LLM、画像Embedding、Figure検索方式の比較実験はMVPでは行いません。
+Figure対応では、画像そのものをAIに解釈させず、PDF上のcaptionや周辺本文を既存のテキスト検索で検索し、その説明に結び付く元画像を表示します。Vision LLM、画像Embedding、Figure検索方式の比較実験はMVPでは行いません。
 
 ## Motivation
 
@@ -92,6 +92,10 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d 
 
 ローカルの `.env` で `APP_FIGURE_SEARCH_ENABLED=1` にし、Composeでは `docker compose up -d --build app`、uv/venvでは `uv sync --locked` の後にStreamlitを再起動します。登録済みPDFは同じファイルを再アップロードすると、既存Chunkを利用してFigureを追加します。質問時は回答の下に最大3件の関連Figure候補を表示します。画像付きの履歴を復元する場合は `APP_CHAT_HISTORY_ENABLED=1` も設定します。
 
+回答の根拠は本文Chunkです。図は質問とキャプション・周辺本文の距離順に選ぶため、質問と無関係な図も候補に入ります。履歴で画像を取得できない場合も、保存済みの図番号とキャプションを確認できます。会話の本文や保存先を読み込めない場合は、復旧まで質問の送信を停止します。
+
+指定論文3本・図8点を使った日本語5問の順位評価では、ローカルの `multilingual-e5-small` で Hit@1 が4/5、Hit@3 が5/5、MRR が0.90でした。OpenAI APIでは自作の人工PDFを使って登録から履歴復元までの動作を確認しました。医学論文に対するOpenAIモデルの検索精度は未測定です。
+
 対応するPDFの範囲と検証結果は[Figure検索の学習記録](docs/learning/figure-retrieval.html)を参照してください。
 
 Docker Compose上のPythonコードを保存時に反映する仕組みは[Docker開発ループの学習記録](docs/learning/docker-development-loop.html)にまとめています。
@@ -119,7 +123,7 @@ PY
 
 ## Scope and Limitations
 
-MVPではテキストを抽出できるPDFを対象とします。スキャン画像PDF、OCR、handwritten documents、画像の見た目に基づく検索、Vision LLMによる画像理解、病理画像やCT/MRI/X線画像の医学的解釈、図表の高度な構造解析は対象外です。埋め込みFigureはcaption・周辺本文を使って検索し、元画像を結果表示する計画です。
+MVPではテキストを抽出できるPDFを対象とします。スキャン画像PDF、OCR、handwritten documents、画像の見た目に基づく検索、Vision LLMによる画像理解、病理画像やCT/MRI/X線画像の医学的解釈、図表の高度な構造解析は対象外です。埋め込みFigureはcaption・周辺本文を使って検索し、元画像を結果表示します。
 
 LangChainやLlamaIndexは原則として使わず、PDF読み込み、Chunking、Embedding、Vector Search、Prompt構築、Retrieval、Generationを可能な限り自分たちで実装します。
 

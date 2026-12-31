@@ -93,8 +93,9 @@ def extract_figures(pdf_path: Path) -> FigureExtraction:
                 exclusions.extend(rejected)
                 total_image_bytes += sum(len(figure.image_bytes) for figure in candidates)
                 figures.extend(candidates)
-    except pdfium.PdfiumError as error:
-        raise PDFLoadError("Figure抽出中にPDFの読み取りに失敗しました。") from error
+    except (pdfium.PdfiumError, OSError, ValueError) as error:
+        # 描画・変換の失敗は未処理のまま残し、同じPDFを再送できるようにする。
+        raise PDFLoadError("Figureの読み取りまたは画像変換に失敗しました。") from error
     return FigureExtraction(figures, exclusions)
 
 
@@ -139,18 +140,21 @@ def _extract_page(
         if reason is not None:
             exclusions.append(FigureExclusion(page_number, reason))
             continue
+        caption_index = matches[i][0]
+        if _has_intervening_text(boxes[i], lines, caption_lines[caption_index]):
+            exclusions.append(FigureExclusion(page_number, "intervening_text"))
+            continue
         if remaining_image_bytes <= 0:
             exclusions.append(FigureExclusion(page_number, "document_size"))
             continue
         image_bytes = _image_bytes(images[i], boxes[i])
         if not image_bytes:
-            exclusions.append(FigureExclusion(page_number, "image_format_or_size"))
+            exclusions.append(FigureExclusion(page_number, "image_size"))
             continue
         if len(image_bytes) > remaining_image_bytes:
             exclusions.append(FigureExclusion(page_number, "document_size"))
             continue
         remaining_image_bytes -= len(image_bytes)
-        caption_index = matches[i][0]
         caption = " ".join(lines[j].text for j in caption_lines[caption_index])[:1500]
         nearby = _nearby_text(lines, lines[caption_index].box, boxes[i], all_caption_lines)
         figures.append(Figure(
@@ -196,6 +200,22 @@ def _beside_caption(image: Box, line: Box) -> bool:
     return -2 <= image.bottom - line.top <= 29 or -2 <= line.bottom - image.top <= 22
 
 
+def _has_intervening_text(image: Box, lines: list[TextLine], caption: list[int]) -> bool:
+    """同じ列の画像と説明の間に本文がある場合は対応付けを保留する。"""
+
+    first = lines[caption[0]].box
+    if first.bottom >= image.top - 2:
+        # 上側の説明では、折り返した最終行が画像に最も近い。
+        low, high = image.top, lines[caption[-1]].box.bottom
+    else:
+        low, high = first.top, image.bottom
+    return any(
+        i not in caption and low < (line.box.bottom + line.box.top) / 2 < high
+        and image.horizontal_overlap(line.box) > 0
+        for i, line in enumerate(lines)
+    )
+
+
 def _read_lines(text_page: pdfium.PdfTextPage) -> list[TextLine]:
     """PDFiumの文字の矩形を、改行と大きな座標差で行にまとめる。"""
 
@@ -234,6 +254,9 @@ def _read_lines(text_page: pdfium.PdfTextPage) -> list[TextLine]:
         if not character.isprintable():
             continue
         glyph = Box(*text_page.get_charbox(index))
+        # 一部の和文フォントでは字形の高さがほぼ0になるため、文字枠で補う。
+        if glyph.height < 1:
+            glyph = Box(*text_page.get_charbox(index, loose=True))
         if last_glyph is not None and (
             abs(glyph.bottom - last_glyph.bottom) > max(glyph.height, last_glyph.height) * 0.8
             or glyph.left < last_glyph.left - 4
@@ -287,16 +310,13 @@ def _image_bytes(image: pdfium.PdfImage, box: Box) -> bytes | None:
     scale = max(width / box.width, height / box.height)
     if max(width * height, box.width * box.height * scale**2) > MAX_IMAGE_PIXELS:
         return None
-    try:
-        bitmap = image.get_bitmap(render=True)
-        # PDFiumのバッファと共有しない画像にしてからビットマップを解放する。
-        picture = bitmap.to_pil().convert("RGBA")
-        del bitmap
-        background = Image.new("RGB", picture.size, "white")
-        background.paste(picture, mask=picture.getchannel("A"))
-        output = BytesIO()
-        background.save(output, format="JPEG", quality=90)
-    except (pdfium.PdfiumError, OSError, ValueError):
-        return None
+    bitmap = image.get_bitmap(render=True)
+    # PDFiumのバッファと共有しない画像にしてからビットマップを解放する。
+    picture = bitmap.to_pil().convert("RGBA")
+    del bitmap
+    background = Image.new("RGB", picture.size, "white")
+    background.paste(picture, mask=picture.getchannel("A"))
+    output = BytesIO()
+    background.save(output, format="JPEG", quality=90)
     data = output.getvalue()
     return data if len(data) <= MAX_IMAGE_BYTES else None
