@@ -1,0 +1,121 @@
+"""隔離した評価用pgvectorで、接続先確認とアプリの登録・検索経路を検証する。"""
+
+from contextlib import nullcontext
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+import pytest
+
+from medical_rag.application import indexing, retrieval
+from medical_rag.evaluation import database, runner
+from medical_rag.evaluation import __main__ as cli
+from medical_rag.evaluation.dataset import Dataset
+from medical_rag.external.embeddings import EmbeddingResult
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def isolated():
+    """評価用の使い捨てクラスタでだけ実行し、DB変更は各検査の最後に戻す。"""
+    if os.getenv("RUN_EVALUATION_INTEGRATION") != "1":
+        pytest.skip("専用の評価DBを明示したときだけ実行する")
+    normal = os.environ["DATABASE_URL"]
+    with database.evaluation_database(normal):
+        pass
+    return normal
+
+
+def test_reject_alias_and_unknown_identity(isolated, monkeypatch):
+    """接続オプションの違いで同一DB判定をすり抜けず、準備時のID不一致でも停止する。"""
+    url = os.environ["EVALUATION_DATABASE_URL"]
+    with pytest.raises(ValueError), database.evaluation_database(make_conninfo(url, application_name="alias")):
+        pytest.fail("通常DBを使用")
+    monkeypatch.setenv("EVALUATION_DATABASE_ID", "unknown/db")
+    with pytest.raises(ValueError), database.evaluation_database(isolated):
+        pytest.fail("異なる接続先を使用")
+
+
+def test_cli_lock_rejects_second_connection_until_first_closes(
+    isolated, monkeypatch, tmp_path, capsys,
+):
+    """読取トランザクション終了後も別接続を拒否し、切断後には再取得できる。"""
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", [
+        "evaluation", "--dataset", ".", "--pdf-dir", ".", "--real-api", "--output", str(output),
+    ])
+    monkeypatch.setattr(cli, "load_dataset", lambda *_: object())
+    monkeypatch.setattr(cli, "load_settings", lambda: SimpleNamespace(database_url=isolated))
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "1")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setattr(cli, "OpenAI", lambda: pytest.fail("ロック中にAPI利用へ進みました"))
+    monkeypatch.setattr(cli, "run", lambda *a: pytest.fail("ロック中に登録へ進みました"))
+
+    with database.evaluation_database(isolated) as first:
+        first.execute("SELECT 1")
+        first.commit()
+        with pytest.raises(ValueError, match="評価DBが使用中"):
+            with database.evaluation_database(isolated):
+                pytest.fail("ロック中に接続が許可されました")
+        assert cli.main() == 1
+        assert "専用DBの識別と空状態の確認で中断" in capsys.readouterr().err
+        assert not output.exists()
+
+    with database.evaluation_database(isolated) as next_connection:
+        assert next_connection.execute("SELECT 1").fetchone() == (1,)
+
+
+@pytest.mark.parametrize("table", database.TABLES)
+def test_reject_residual_rows(isolated, table):
+    """各テーブルに1行でもあれば止まり、元のデータを自動削除しない。"""
+    with psycopg.connect(os.environ["EVALUATION_DATABASE_URL"]) as conn:
+        with conn.transaction(force_rollback=True):
+            conn.execute("SET LOCAL search_path TO pg_temp")
+            for name in database.TABLES:
+                conn.execute(sql.SQL("CREATE TEMP TABLE {} (i int)").format(sql.Identifier(name)))
+            relation = sql.Identifier(table)
+            conn.execute(sql.SQL("INSERT INTO {} VALUES (1)").format(relation))
+            with pytest.raises(ValueError, match="空"):
+                database._check_tables(conn)
+            assert conn.execute(sql.SQL("SELECT i FROM {}").format(relation)).fetchone() == (1,)
+
+
+def test_registration_and_report(isolated, monkeypatch, tmp_path):
+    """疑似Embeddingで実際の登録・順位照合・保存を通し、同名PDFの資料を区別する。"""
+    data = Path("samples/medical_rag_test_3pages.pdf").read_bytes()
+    files = {"A": data, "B": data + b"\n"}
+    hashes = {k: sha256(v).hexdigest() for k, v in files.items()}
+    questions = json.loads(Path("evaluation/v1/questions.json").read_text())[:1]
+    dataset = Dataset("test", "local", hashes, files, questions)
+    monkeypatch.setattr(cli, "load_dataset", lambda *_: dataset)
+    monkeypatch.setattr(cli, "OpenAI", lambda: nullcontext(object()))
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
+    monkeypatch.setenv("OPENAI_CHAT_MODEL", "offline")
+    monkeypatch.setenv("OPENAI_EMBEDDING_MODEL", "offline")
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "1")
+
+    def embed(texts, **kwargs):
+        return EmbeddingResult([[1.0] + [0.0] * 1535] * len(texts), "offline", 0)
+
+    monkeypatch.setattr(indexing, "embed_texts", embed)
+    monkeypatch.setattr(retrieval, "embed_texts", embed)
+    report = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", ["evaluation", "--dataset", ".", "--pdf-dir", ".",
+                                     "--real-api", "--output", str(report)])
+    with database.evaluation_database(isolated) as conn:
+        with conn.transaction(force_rollback=True):
+            monkeypatch.setattr(cli, "evaluation_database", lambda _: nullcontext(conn))
+            assert cli.main() == 0
+            conn.execute("UPDATE documents SET filename='same.pdf'")
+            docs, _, _, count = runner._inventory(conn, dataset)
+            assert set(docs.values()) == {"A", "B"} and count > 0
+    result = json.loads(report.read_text())
+    assert result["comparable"] and result["summary"]["questions"] == 1
+    assert "dummy" not in report.read_text()

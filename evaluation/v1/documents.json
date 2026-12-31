@@ -1,0 +1,62 @@
+[
+  {
+    "doc": "A",
+    "authors": "Aga M, Okubo S, Ikeda T, Higashi Y, Hamakawa Y, Matsuzaka S, Miyazaki K, Taniguchi Y, Misumi Y, Agemi Y, Nakamura Y, Shimokawa T, Aisa Y, Okamoto H.",
+    "title": "Multiple lung abscesses and cold agglutinin syndrome following coronavirus disease 2019: a case report.",
+    "doi": "10.1186/s13256-024-04648-3",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11245837.1/PMC11245837.1.pdf",
+    "pages": 5,
+    "sha256": "692dc33eaa00ddc222657259be4b549cca6a08ca880eb6c776596ad36885a8d4",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "checked": "2026-12-31",
+    "embedding_allowed": true
+  },
+  {
+    "doc": "B",
+    "authors": "Mehta C, Raza F.",
+    "title": "In situ ascending aortic thrombus in a patient with metastatic lung adenocarcinoma and no aortic atherosclerosis or cisplatin exposure: a case report.",
+    "doi": "10.1186/s13256-024-04515-1",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11088044.1/PMC11088044.1.pdf",
+    "pages": 6,
+    "sha256": "78b6d87ba8aab50289e61f9349d11676c114033a9f8237d5e41a323281a12472",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "checked": "2026-12-31",
+    "embedding_allowed": true
+  },
+  {
+    "doc": "C",
+    "authors": "Tokunaga T, Aoki M, Maruyama K, Nonaka Y, Kariatsumari K, Sakasegawa K, Ueda K.",
+    "title": "Fulminant myocarditis during postoperative adjuvant chemotherapy for lung cancer with atezolizumab: a case report.",
+    "doi": "10.1186/s13256-024-04447-w",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10943901.1/PMC10943901.1.pdf",
+    "pages": 6,
+    "sha256": "84043347cc65f5db3178f3b0697413d93e257cdfbc5a9b6c8b6e00336efef35f",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "checked": "2026-12-31",
+    "embedding_allowed": true
+  },
+  {
+    "doc": "D",
+    "authors": "Abbas M, Fatimi AS, Hassan SI, Aamir FB, Arshad S, Fatimi SH.",
+    "title": "Intrapulmonary schwannoma presenting as an asymptomatic lung mass: a case report.",
+    "doi": "10.1186/s13256-023-04234-z",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10714630.1/PMC10714630.1.pdf",
+    "pages": 4,
+    "sha256": "41bc87c4831247d907d7a3b48e3e87a70b29f19a31fbd710f69e78782d343768",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "checked": "2026-12-31",
+    "embedding_allowed": true
+  },
+  {
+    "doc": "E",
+    "authors": "Ramalhão JP, Vieira BC, Rodrigues D, Afonso MG, Gouveia J, Baptista PM, Araújo M.",
+    "title": "Metastasis of small cell lung cancer to bilateral extraocular muscles: a case report.",
+    "doi": "10.1186/s13256-024-04525-z",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11064335.1/PMC11064335.1.pdf",
+    "pages": 4,
+    "sha256": "0347f23f5362de04e57f631ba2cdfb39e1299c00bbc5de12290d20e6c27d2308",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "checked": "2026-12-31",
+    "embedding_allowed": true
+  }
+]

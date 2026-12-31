@@ -1,0 +1,1826 @@
+{
+  "started": "2026-12-31T03:15:55.316874+00:00",
+  "git_sha": "8c7177654458ddd44e542b9f83f3d6528e506fb3",
+  "dataset": "v1",
+  "digest": "0bed1e391f69233d7eb6a03f6d60c7ef839f9da32dfd8ee390efe4d39aac816f",
+  "hashes": {
+    "A": "692dc33eaa00ddc222657259be4b549cca6a08ca880eb6c776596ad36885a8d4",
+    "B": "78b6d87ba8aab50289e61f9349d11676c114033a9f8237d5e41a323281a12472",
+    "C": "84043347cc65f5db3178f3b0697413d93e257cdfbc5a9b6c8b6e00336efef35f",
+    "D": "41bc87c4831247d907d7a3b48e3e87a70b29f19a31fbd710f69e78782d343768",
+    "E": "0347f23f5362de04e57f631ba2cdfb39e1299c00bbc5de12290d20e6c27d2308"
+  },
+  "model": "text-embedding-3-small",
+  "dimensions": 1536,
+  "chunk_size": 600,
+  "overlap": 100,
+  "text_k": 5,
+  "figure_k": 3,
+  "planned": 30,
+  "comparable": true,
+  "questions": [
+    {
+      "id": "t01",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 2,
+          "reason": "Hbの時系列を記載した表"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 213.778,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5355133820787578
+        },
+        {
+          "doc": "A",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.537553372213855
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5738239592140586
+        },
+        {
+          "doc": "A",
+          "page": 2,
+          "chunk": 2,
+          "distance": 0.5909292271271231
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5916779155723892
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "A",
+          "page": 2,
+          "status": "十分",
+          "chunks": [
+            1,
+            2
+          ],
+          "note": "Chunk 1と2に入院時と8週時のHbが揃う"
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "輸血単位数の記述"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 234.662,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5251163941309256
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5555460034853863
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5634139513062699
+        },
+        {
+          "doc": "A",
+          "page": 2,
+          "chunk": 2,
+          "distance": 0.570901742315894
+        },
+        {
+          "doc": "A",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.5880741100953075
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "A",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t03",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "胸水の量と処置の可否"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 229.235,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5602897529787483
+        },
+        {
+          "doc": "A",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.587013660770555
+        },
+        {
+          "doc": "A",
+          "page": 4,
+          "chunk": 1,
+          "distance": 0.6042626698986521
+        },
+        {
+          "doc": "A",
+          "page": 5,
+          "chunk": 1,
+          "distance": 0.62196715449063
+        },
+        {
+          "doc": "B",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.6312716457579592
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "A",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t04",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "開始した抗菌薬の名称"
+        },
+        {
+          "doc": "A",
+          "page": 4,
+          "reason": "8週時の胸部所見"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 232.35,
+      "match_policy": "all",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5034523356713276
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5627182390722438
+        },
+        {
+          "doc": "A",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.5785105853191799
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 1,
+          "distance": 0.5786521781449938
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.580696609616355
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "A",
+          "page": 3,
+          "status": "十分",
+          "chunks": [
+            0
+          ],
+          "note": "Chunk 0に開始時の抗菌薬"
+        },
+        {
+          "doc": "A",
+          "page": 4,
+          "status": "十分",
+          "chunks": [
+            0
+          ],
+          "note": "Chunk 0に8週後の画像所見"
+        }
+      ]
+    },
+    {
+      "id": "t05",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "B",
+          "page": 2,
+          "reason": "造影心エコーの結果"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 249.218,
+      "match_policy": "any",
+      "first_rank": null,
+      "hit": 0,
+      "rr": 0,
+      "recall": 0.0,
+      "missing": [
+        {
+          "doc": "B",
+          "page": 2,
+          "reason": "造影心エコーの結果",
+          "cause": "retrieval_miss"
+        }
+      ],
+      "sources_satisfied": false,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.5859721885859407
+        },
+        {
+          "doc": "B",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.6213050330509001
+        },
+        {
+          "doc": "B",
+          "page": 1,
+          "chunk": 1,
+          "distance": 0.6292264340450784
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6296182138611784
+        },
+        {
+          "doc": "B",
+          "page": 6,
+          "chunk": 0,
+          "distance": 0.6347113586092779
+        }
+      ],
+      "evidence_review": [],
+      "analysis_note": "B2 Chunk 1に造影心エコーの結果。上位5件にB2なし。"
+    },
+    {
+      "id": "t06",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "B",
+          "page": 5,
+          "reason": "既報症例の一覧"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 249.779,
+      "match_policy": "any",
+      "first_rank": 5,
+      "hit": 1,
+      "rr": 0.2,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5139718961705475
+        },
+        {
+          "doc": "B",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.523462647548527
+        },
+        {
+          "doc": "B",
+          "page": 6,
+          "chunk": 1,
+          "distance": 0.5389031822507272
+        },
+        {
+          "doc": "B",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5503981607988478
+        },
+        {
+          "doc": "B",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.5640357870869332
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "B",
+          "page": 5,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t07",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "B",
+          "page": 3,
+          "reason": "照射とその後の治療計画"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 279.225,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5816183548247535
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5918132488931191
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5932656697045364
+        },
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5952655036046299
+        },
+        {
+          "doc": "B",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.6024963565194721
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "B",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0,
+            1
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t08",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "B",
+          "page": 2,
+          "reason": "頭部MRIの図説明"
+        },
+        {
+          "doc": "B",
+          "page": 4,
+          "reason": "初回CTとの比較図の説明"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 237.04,
+      "match_policy": "all",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5603669209538957
+        },
+        {
+          "doc": "B",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5865520023214519
+        },
+        {
+          "doc": "B",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.5909420902841762
+        },
+        {
+          "doc": "B",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.6078131488382779
+        },
+        {
+          "doc": "B",
+          "page": 1,
+          "chunk": 1,
+          "distance": 0.611133840635222
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "B",
+          "page": 2,
+          "status": "不足",
+          "chunks": [
+            0
+          ],
+          "note": "返ったChunk 0にMRIの言及はあるが、浮腫の根拠は圏外のChunk 1"
+        },
+        {
+          "doc": "B",
+          "page": 4,
+          "status": "十分",
+          "chunks": [
+            0
+          ],
+          "note": "Chunk 0に初回と再検査の所見"
+        }
+      ]
+    },
+    {
+      "id": "t09",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "C",
+          "page": 2,
+          "reason": "2種類の有害事象と変更経緯"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 247.586,
+      "match_policy": "any",
+      "first_rank": null,
+      "hit": 0,
+      "rr": 0,
+      "recall": 0.0,
+      "missing": [
+        {
+          "doc": "C",
+          "page": 2,
+          "reason": "2種類の有害事象と変更経緯",
+          "cause": "retrieval_miss"
+        }
+      ],
+      "sources_satisfied": false,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 6,
+          "chunk": 0,
+          "distance": 0.6555595614773024
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6593013160739021
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.6658733886484467
+        },
+        {
+          "doc": "C",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.6665004313146459
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.666746658728238
+        }
+      ],
+      "evidence_review": [],
+      "analysis_note": "C2 Chunk 0に2回の薬剤中止理由。上位5件にC2なし。"
+    },
+    {
+      "id": "t10",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "C",
+          "page": 3,
+          "reason": "離脱・退院の病日"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 254.141,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6349562021098131
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6418983110725258
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 1,
+          "distance": 0.6532883909148617
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.6651188663462726
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.6682282967716443
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "C",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t11",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "C",
+          "page": 2,
+          "reason": "発熱日と受診日"
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "reason": "心カテーテル検査の測定値"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 258.043,
+      "match_policy": "all",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5791063397888045
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 1,
+          "distance": 0.6043585213557947
+        },
+        {
+          "doc": "C",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.6317978420972856
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6328817249426195
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.6553963707678938
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "C",
+          "page": 2,
+          "status": "不足",
+          "chunks": [
+            1
+          ],
+          "note": "返ったChunk 1は診察・検査値。発熱と受診の時系列は圏外のChunk 0"
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "status": "十分",
+          "chunks": [
+            0
+          ],
+          "note": "Chunk 0に心係数の測定結果"
+        }
+      ]
+    },
+    {
+      "id": "t12",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "C",
+          "page": 5,
+          "reason": "発症前のリンパ球と比率の推移"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 243.587,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.405516364933578
+        },
+        {
+          "doc": "C",
+          "page": 5,
+          "chunk": 0,
+          "distance": 0.4397235943237424
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.4984694519669537
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5158680192714209
+        },
+        {
+          "doc": "C",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.5315097816848171
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "C",
+          "page": 5,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t13",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "D",
+          "page": 2,
+          "reason": "染色体と遺伝子産物の説明"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 364.065,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.499039998710307
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5524006897337215
+        },
+        {
+          "doc": "D",
+          "page": 4,
+          "chunk": 1,
+          "distance": 0.5604120815976112
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5742494266567765
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 2,
+          "distance": 0.57747794510269
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "D",
+          "page": 2,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t14",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "D",
+          "page": 3,
+          "reason": "術後経過と再診時の記載"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 213.878,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6611001228561759
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.6632865493971158
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 2,
+          "distance": 0.6778747874264378
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.6904209537079821
+        },
+        {
+          "doc": "D",
+          "page": 4,
+          "chunk": 1,
+          "distance": 0.6984522329899439
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "D",
+          "page": 3,
+          "status": "十分",
+          "chunks": [
+            0,
+            1,
+            2
+          ],
+          "note": "Chunk 0に退院日数と2回の追跡結果"
+        }
+      ]
+    },
+    {
+      "id": "t15",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "D",
+          "page": 2,
+          "reason": "PETでの大きさ"
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "reason": "切除標本の組織像の説明"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 283.149,
+      "match_policy": "all",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 2,
+          "distance": 0.5009291641345031
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5460405043568577
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5472403661864704
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.551148101663427
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5572239758510416
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "D",
+          "page": 2,
+          "status": "未確認",
+          "chunks": [
+            2,
+            1
+          ],
+          "note": ""
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0,
+            1
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t16",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "D",
+          "page": 2,
+          "reason": "頻度を記した導入部"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 250.173,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6105596263503479
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.6166527504927042
+        },
+        {
+          "doc": "D",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.6355084358671772
+        },
+        {
+          "doc": "D",
+          "page": 4,
+          "chunk": 1,
+          "distance": 0.6357891971902221
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.6430205091685273
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "D",
+          "page": 2,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t17",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "E",
+          "page": 2,
+          "reason": "マーカーと増殖指数"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 260.848,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5558388434840589
+        },
+        {
+          "doc": "E",
+          "page": 1,
+          "chunk": 1,
+          "distance": 0.5612420903594437
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5632098450170397
+        },
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5696452628942212
+        },
+        {
+          "doc": "E",
+          "page": 4,
+          "chunk": 2,
+          "distance": 0.5697197600295023
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "E",
+          "page": 2,
+          "status": "未確認",
+          "chunks": [
+            0,
+            1
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "t18",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "E",
+          "page": 3,
+          "reason": "既報症例を整理した表"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 233.806,
+      "match_policy": "any",
+      "first_rank": null,
+      "hit": 0,
+      "rr": 0,
+      "recall": 0.0,
+      "missing": [
+        {
+          "doc": "E",
+          "page": 3,
+          "reason": "既報症例を整理した表",
+          "cause": "retrieval_miss"
+        }
+      ],
+      "sources_satisfied": false,
+      "candidates": [
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5001128699477593
+        },
+        {
+          "doc": "E",
+          "page": 4,
+          "chunk": 2,
+          "distance": 0.5038904074817834
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5039698676025504
+        },
+        {
+          "doc": "E",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.5261058262021714
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5277629833813113
+        }
+      ],
+      "evidence_review": [],
+      "analysis_note": "E3 Chunk 1・2に外眼筋転移の比較表。上位5件にE3なし。"
+    },
+    {
+      "id": "t19",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "E",
+          "page": 2,
+          "reason": "左眼に対する処置"
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "reason": "患者負担と方針に関する記述"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 244.674,
+      "match_policy": "all",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5132863841389669
+        },
+        {
+          "doc": "E",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.5640579497876652
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "chunk": 2,
+          "distance": 0.5885311679448042
+        },
+        {
+          "doc": "E",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.5981758202008115
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.59952302864331
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "E",
+          "page": 2,
+          "status": "十分",
+          "chunks": [
+            1
+          ],
+          "note": "Chunk 1に減圧処置"
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "status": "十分",
+          "chunks": [
+            2,
+            0
+          ],
+          "note": "Chunk 0に生検を省いた理由"
+        }
+      ]
+    },
+    {
+      "id": "t20",
+      "target": "text",
+      "expected": [
+        {
+          "doc": "E",
+          "page": 1,
+          "reason": "抄録の転帰"
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "reason": "症例経過の結末"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 248.63,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5237855592328543
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5487626968184964
+        },
+        {
+          "doc": "E",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5807467673588249
+        },
+        {
+          "doc": "E",
+          "page": 4,
+          "chunk": 0,
+          "distance": 0.5827581625215661
+        },
+        {
+          "doc": "E",
+          "page": 1,
+          "chunk": 0,
+          "distance": 0.5887841910256627
+        }
+      ],
+      "evidence_review": [
+        {
+          "doc": "E",
+          "page": 1,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        },
+        {
+          "doc": "E",
+          "page": 3,
+          "status": "未確認",
+          "chunks": [
+            0
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "f01",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "初診時胸部X線",
+          "label": "Fig. 1"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 281.035,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.45814449033774785
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.5621376035454104
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.5706367479878718
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "肺膿瘍のCT",
+          "label": "Fig. 2"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 343.838,
+      "match_policy": "any",
+      "first_rank": null,
+      "hit": 0,
+      "rr": 0,
+      "recall": 0.0,
+      "missing": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "肺膿瘍のCT",
+          "label": "Fig. 2",
+          "cause": "not_indexed"
+        }
+      ],
+      "sources_satisfied": false,
+      "candidates": [
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.5179334083319028
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.5493391698180226
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.5752318993517443
+        }
+      ],
+      "analysis_note": "A3のCTは原本に存在する。索引にFig. 2がなく、同ページでmissing_captionが1件。"
+    },
+    {
+      "id": "f03",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "B",
+          "page": 3,
+          "reason": "針吸引検体の染色パネル",
+          "label": "Fig. 3"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 234.701,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 3,
+          "label": "Fig. 3",
+          "distance": 0.5147520497206286
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.5475093646839089
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.5681187744509499
+        }
+      ]
+    },
+    {
+      "id": "f04",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "C",
+          "page": 4,
+          "reason": "心筋の免疫染色",
+          "label": "Fig. 2"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 230.456,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "C",
+          "page": 4,
+          "label": "Fig. 2",
+          "distance": 0.6076618996590812
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "label": "Fig. 2",
+          "distance": 0.629463000454
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "label": "Fig. 3",
+          "distance": 0.671027226562989
+        }
+      ]
+    },
+    {
+      "id": "f05",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "D",
+          "page": 2,
+          "reason": "右肺の病変を囲った図",
+          "label": "Fig. 1"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 271.287,
+      "match_policy": "any",
+      "first_rank": 1,
+      "hit": 1,
+      "rr": 1.0,
+      "recall": 1.0,
+      "missing": [],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.35930808645659773
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.5486048766626667
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "label": "Fig. 3",
+          "distance": 0.5837230917102156
+        }
+      ]
+    },
+    {
+      "id": "f06",
+      "target": "figure",
+      "expected": [
+        {
+          "doc": "A",
+          "page": 3,
+          "reason": "肺膿瘍例の胸部単純写真",
+          "label": "Fig. 1"
+        },
+        {
+          "doc": "C",
+          "page": 3,
+          "reason": "心筋炎例の経時比較",
+          "label": "Fig. 1"
+        }
+      ],
+      "scored": true,
+      "elapsed_ms": 254.128,
+      "match_policy": "any",
+      "first_rank": 2,
+      "hit": 1,
+      "rr": 0.5,
+      "recall": 0.5,
+      "missing": [
+        {
+          "doc": "C",
+          "page": 3,
+          "reason": "心筋炎例の経時比較",
+          "label": "Fig. 1",
+          "cause": "retrieval_miss"
+        }
+      ],
+      "sources_satisfied": true,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.594558641458022
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.624380689720972
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "label": "Fig. 3",
+          "distance": 0.6853732077658985
+        }
+      ],
+      "analysis_note": "A3 Fig. 1は2位でanyの条件を満たす。登録済みのC3 Fig. 1は上位3件の外。"
+    },
+    {
+      "id": "n01",
+      "target": "text",
+      "expected": [],
+      "scored": true,
+      "elapsed_ms": 222.174,
+      "control_type": "unrelated",
+      "candidate_count": 5,
+      "first_distance": 0.8549754815944445,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 4,
+          "chunk": 1,
+          "distance": 0.8549754815944445
+        },
+        {
+          "doc": "A",
+          "page": 2,
+          "chunk": 2,
+          "distance": 0.8639539728485193
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.8879750037907148
+        },
+        {
+          "doc": "B",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.8977322067317107
+        },
+        {
+          "doc": "C",
+          "page": 2,
+          "chunk": 2,
+          "distance": 0.9009446853176037
+        }
+      ],
+      "evidence_review": []
+    },
+    {
+      "id": "n02",
+      "target": "text",
+      "expected": [],
+      "scored": true,
+      "elapsed_ms": 240.939,
+      "control_type": "related",
+      "candidate_count": 5,
+      "first_distance": 0.5228996548742275,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 0,
+          "distance": 0.5228996548742275
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 1,
+          "distance": 0.5318409938980859
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 1,
+          "distance": 0.5365560333847714
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "chunk": 0,
+          "distance": 0.5368982036785406
+        },
+        {
+          "doc": "D",
+          "page": 3,
+          "chunk": 2,
+          "distance": 0.5583557076191475
+        }
+      ],
+      "evidence_review": []
+    },
+    {
+      "id": "n03",
+      "target": "figure",
+      "expected": [],
+      "scored": true,
+      "elapsed_ms": 240.195,
+      "control_type": "unrelated",
+      "candidate_count": 3,
+      "first_distance": 0.8260317346903507,
+      "candidates": [
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.8260317346903507
+        },
+        {
+          "doc": "E",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.8293868175623109
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.8561734897057446
+        }
+      ]
+    },
+    {
+      "id": "n04",
+      "target": "figure",
+      "expected": [],
+      "scored": true,
+      "elapsed_ms": 285.084,
+      "control_type": "related",
+      "candidate_count": 3,
+      "first_distance": 0.6119102896534031,
+      "candidates": [
+        {
+          "doc": "B",
+          "page": 3,
+          "label": "Fig. 3",
+          "distance": 0.6119102896534031
+        },
+        {
+          "doc": "A",
+          "page": 3,
+          "label": "Fig. 1",
+          "distance": 0.6653264397838641
+        },
+        {
+          "doc": "D",
+          "page": 2,
+          "label": "Fig. 1",
+          "distance": 0.7162093745242963
+        }
+      ]
+    }
+  ],
+  "index_ms": 6039.44,
+  "documents": 5,
+  "chunks": 56,
+  "figures": 7,
+  "excluded": {
+    "small_image": 14,
+    "missing_caption": 7
+  },
+  "summary": {
+    "questions": 30,
+    "errors": 0,
+    "median_ms": 248.108,
+    "text": {
+      "total": 22,
+      "errors": 0,
+      "positives": 20,
+      "hits": 17,
+      "more_than_k": 0,
+      "controls": 2,
+      "controls_with_candidates": 2,
+      "control_candidate_rate": 1
+    },
+    "page_hit_rate_at_5": 0.85,
+    "page_mrr_at_5": 0.635,
+    "page_recall_at_5": 0.85,
+    "page_hit_rate_at_3": 0.8,
+    "figure": {
+      "total": 8,
+      "errors": 0,
+      "positives": 6,
+      "hits": 5,
+      "more_than_k": 0,
+      "controls": 2,
+      "controls_with_candidates": 2,
+      "control_candidate_rate": 1
+    },
+    "figure_hit_rate_at_3": 0.8333333333333334,
+    "figure_mrr_at_3": 0.75,
+    "figure_recall_at_3": 0.75,
+    "figure_hit_rate_at_1": 0.6666666666666666
+  }
+}
