@@ -72,6 +72,8 @@ def test_history_retries_without_generation_and_restores_in_new_session(monkeypa
     """生成済み回答を保存だけ再試行し、新しい画面セッションで出典まで復元する。"""
 
     monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "1")
+    # 本文検索だけをスタブ化するため、開発環境のFigure設定から分離する。
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "0")
     monkeypatch.setenv("DATABASE_URL", "postgresql://test")
     monkeypatch.setattr(
         history, "psycopg",
@@ -150,6 +152,8 @@ def test_history_read_failure_keeps_matching_cache_and_blocks_questions(monkeypa
     """DB障害中は同じ会話だけをキャッシュで表示し、送信を止めて復旧後に再開する。"""
 
     monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "1")
+    # 本文検索だけをスタブ化するため、開発環境のFigure設定から分離する。
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "0")
     monkeypatch.setenv("DATABASE_URL", "postgresql://test")
     monkeypatch.setattr(
         history, "psycopg",

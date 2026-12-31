@@ -148,7 +148,7 @@ def _extract_page(
             exclusions.append(FigureExclusion(page_number, "document_size"))
             continue
         image_bytes = _image_bytes(images[i], boxes[i])
-        if not image_bytes:
+        if image_bytes is None:
             exclusions.append(FigureExclusion(page_number, "image_size"))
             continue
         if len(image_bytes) > remaining_image_bytes:
@@ -304,7 +304,10 @@ def _nearby_text(lines: list[TextLine], caption: Box, image: Box, used: set[int]
 
 
 def _image_bytes(image: pdfium.PdfImage, box: Box) -> bytes | None:
-    """表示しやすいJPEGへ変換し、大きすぎる画像は保存対象から外す。"""
+    """表示用JPEGを返す。画素数・保存バイト数が上限を超えた場合だけNoneを返す。
+
+    描画や変換の例外は抽出元へ伝え、失敗したPDFが処理済みになるのを防ぐ。
+    """
 
     width, height = image.get_px_size()
     scale = max(width / box.width, height / box.height)

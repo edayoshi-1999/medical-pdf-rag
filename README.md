@@ -94,7 +94,7 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d 
 
 回答の根拠は本文Chunkです。図は質問とキャプション・周辺本文の距離順に選ぶため、質問と無関係な図も候補に入ります。履歴で画像を取得できない場合も、保存済みの図番号とキャプションを確認できます。会話の本文や保存先を読み込めない場合は、復旧まで質問の送信を停止します。
 
-指定論文3本・図8点を使った日本語5問の順位評価では、ローカルの `multilingual-e5-small` で Hit@1 が4/5、Hit@3 が5/5、MRR が0.90でした。OpenAI APIでは自作の人工PDFを使って登録から履歴復元までの動作を確認しました。医学論文に対するOpenAIモデルの検索精度は未測定です。
+指定論文3本・登録図8点に対し、ChromeからStreamlitのAskで日本語5問を評価しました。実アプリの `text-embedding-3-small` では期待図が1位に入ったのは2問、3位以内は5問、MRRは0.667でした。対象外の図についての質問と無関係な質問にも、各3件の候補が表示されました。先に測定したローカルの `multilingual-e5-small` の結果は学習記録に併記しています。
 
 対応するPDFの範囲と検証結果は[Figure検索の学習記録](docs/learning/figure-retrieval.html)を参照してください。
 

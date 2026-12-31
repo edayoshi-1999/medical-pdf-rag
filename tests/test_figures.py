@@ -180,9 +180,15 @@ def test_body_between_caption_and_image_prevents_assignment(tmp_path, body_y, ca
     assert result.exclusions == [figures.FigureExclusion(1, "intervening_text")]
 
 
-@pytest.mark.parametrize("failure", [figures.pdfium.PdfiumError, OSError, ValueError])
-def test_render_error_allows_retry_instead_of_permanent_exclusion(tmp_path, monkeypatch, failure):
-    """PDFiumの描画失敗は除外として完了せず、再試行できる読み取りエラーになる。"""
+@pytest.mark.parametrize(("target", "method", "failure"), [
+    (figures.pdfium.PdfImage, "get_bitmap", figures.pdfium.PdfiumError),
+    (figures.pdfium.PdfBitmap, "to_pil", ValueError),
+    (Image.Image, "save", OSError),
+])
+def test_render_error_allows_retry_instead_of_permanent_exclusion(
+    tmp_path, monkeypatch, target, method, failure,
+):
+    """描画、画像変換、JPEG書き出しの障害は再試行できる読込エラーになる。"""
 
     pdf = tmp_path / "retry.pdf"
     pdf.write_bytes(make_pdf([(
@@ -192,7 +198,7 @@ def test_render_error_allows_retry_instead_of_permanent_exclusion(tmp_path, monk
     def fail_render(*_args, **_kwargs):
         raise failure("描画失敗")
 
-    monkeypatch.setattr(figures.pdfium.PdfImage, "get_bitmap", fail_render)
+    monkeypatch.setattr(target, method, fail_render)
     with pytest.raises(PDFLoadError):
         figures.extract_figures(pdf)
 
