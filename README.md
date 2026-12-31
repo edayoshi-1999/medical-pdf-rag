@@ -12,7 +12,7 @@ PDF → PageText → Chunk → Embedding → pgvector
 質問 → Query Embedding → Retrieval → Context → Generation → 回答 + Source
 ```
 
-現在はText RAGのCoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。Railway + Supabaseへの設定と画面操作は開発者が確認済みです。ローカルでは会話履歴の保存とFigure検索を個別に有効にできます。
+現在はText RAGのCoreとStreamlit UI（PDF Indexing、全Document検索、回答・Source表示）が実装済みです。面接用の短期公開向けに、共通パスワードによる簡易アクセスゲートも追加しています。Railway + Supabaseへの設定と画面操作は開発者が確認済みです。Figure検索は既定で有効です。会話履歴の保存はローカルで個別に設定できます。
 
 Figure対応では、画像そのものをAIに解釈させず、PDF上のcaptionや周辺本文を既存のテキスト検索で検索し、その説明に結び付く元画像を表示します。Vision LLM、画像Embedding、Figure検索方式の比較実験はMVPでは行いません。
 
@@ -90,7 +90,9 @@ Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュ�
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/003_figures.sql
 ```
 
-ローカルの `.env` で `APP_FIGURE_SEARCH_ENABLED=1` にし、Composeでは `docker compose up -d --build app`、uv/venvでは `uv sync --locked` の後にStreamlitを再起動します。登録済みPDFは同じファイルを再アップロードすると、既存Chunkを利用してFigureを追加します。質問時は回答の下に最大3件の関連Figure候補を表示します。画像付きの履歴を復元する場合は `APP_CHAT_HISTORY_ENABLED=1` も設定します。
+Figureの登録と検索は既定で有効です。Composeでは `docker compose up -d --build app`、uv/venvでは `uv sync --locked` の後にStreamlitを再起動します。以前の `.env` に `APP_FIGURE_SEARCH_ENABLED=0` が残っている場合は、その行を削除するか `1` に変更してください。`0` を指定すると本文検索だけを利用できます。
+
+登録済みPDFは同じファイルを再アップロードすると、既存Chunkを利用してFigureを追加します。質問時は回答の下に最大3件の関連Figure候補を表示します。画像付きの履歴を復元する場合は `APP_CHAT_HISTORY_ENABLED=1` も設定します。
 
 回答の根拠は本文Chunkです。図は質問とキャプション・周辺本文の距離順に選ぶため、質問と無関係な図も候補に入ります。履歴で画像を取得できない場合も、保存済みの図番号とキャプションを確認できます。会話の本文や保存先を読み込めない場合は、復旧まで質問の送信を停止します。
 

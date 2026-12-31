@@ -99,6 +99,6 @@ def load_database_url() -> str:
 
 
 def figure_search_enabled() -> bool:
-    """マイグレーション済みの環境で明示的にFigure機能を有効化する。"""
+    """Figure検索はComposeと同様に未設定・空欄でも有効とし、0で無効化する。"""
 
-    return os.getenv("APP_FIGURE_SEARCH_ENABLED") == "1"
+    return os.getenv("APP_FIGURE_SEARCH_ENABLED", "") in ("", "1")

@@ -1,6 +1,6 @@
 import pytest
 
-from medical_rag.config import ConfigurationError, load_settings
+from medical_rag.config import ConfigurationError, figure_search_enabled, load_settings
 
 
 def test_load_settings_returns_typed_day3_configuration(
@@ -57,3 +57,15 @@ def test_load_settings_rejects_non_positive_dimensions(
     # 実行・検証: 保存処理へ進む前に設定エラーとなることを確認する。
     with pytest.raises(ConfigurationError, match="greater than 0"):
         load_settings(dotenv_path="/path/that/does/not/exist/.env")
+
+
+@pytest.mark.parametrize(("value", "enabled"), [(None, True), ("", True), ("1", True), ("0", False)])
+def test_figure_search_defaults_to_enabled(monkeypatch, value, enabled):
+    """設定なし・空欄でもFigure検索を使え、0を指定した環境は本文検索に限定できる。"""
+
+    if value is None:
+        monkeypatch.delenv("APP_FIGURE_SEARCH_ENABLED", raising=False)
+    else:
+        monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", value)
+
+    assert figure_search_enabled() is enabled
