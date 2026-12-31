@@ -30,7 +30,7 @@
     th { background:#eef3fa; }
     tr:last-child td { border-bottom:0; }
     pre { padding:18px; overflow-x:auto; line-height:1.5; }
-    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap:anywhere; }
     .flow { padding:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
     .node { padding:10px 14px; background:#edf3ff; border:1px solid #b9cef5; border-radius:10px; text-align:center; }
     .arrow { color:var(--blue); font-size:1.4rem; font-weight:700; }
@@ -217,6 +217,65 @@ pre-commit run --files ...
   </section>
 
   <footer class="small" style="margin-top:40px;">作成日: 2026-09-08 ／ 状態: 実装・検証・自己レビュー済み ／ 参照: <a href="https://pypdf.readthedocs.io/en/stable/modules/PdfReader.html">pypdf PdfReader公式ドキュメント</a> ／ このHTMLは説明・自己レビュー用であり、コードレビューや自動検査の代替ではない。</footer>
+  <section id="japanese-text">
+    <h2>日本語医学PDFの文字欠落を検知する</h2>
+    <p>候補10本の本文を比較した結果、JP01・02・03・05・10では、一部の和文CIDフォントにUnicode対応表がなく、pypdfの通常抽出とレイアウト抽出の両方で欠落した。同じページをPDFiumとPopplerでは読めた。JP08・12のAES用依存関係不足は、文字対応とは別の原因だった。</p>
+    <p>pypdfでページ順・コピー権限・既存の本文を確認し、PDFiumで同じページを比較する。和文が大きく欠け、代替抽出にかながあるか、文字化けの兆候が大きく減るページに限って切り替える。Popplerは原本の視覚配置との照合に使う。採点に使う表の行列を復元する処理は別工程で検討する。</p>
+    <h3>原因を区別する</h3>
+    <ul>
+      <li>JP01などの和文フォントは、PDF上で文字の見た目を描けても、文字番号からUnicodeへの対応を示す <code>/ToUnicode</code> がなかった。問題の5本には <code>/Identity-H</code> を使うCIDフォント参照があり、pypdfの <code>layout</code> モードでも和文の欠落は残った。同じページをPDFiumとPopplerでは読めた。フォント参照の数はページごとに数えるため、同じフォントが複数ページにあれば重複する。</li>
+      <li>pypdfが一部のPDFで出したCFFフォント警告について、fontTools 4.69.1を一時環境に追加して確認した。JP01・02・05・12のpypdf和文数はそれぞれ0・0・4・6字のままで、今回の和文欠落は解消しなかった。</li>
+      <li>JP08・JP12は、従来環境のpypdfがAES対応の依存関係不足で読み込み時に停止した。公式の <code>pypdf[crypto]</code> を有効にするとJP08の本文はpypdfで取得できた。JP12では読み込みが通った後も和文が6字しか取れず、このPDFには文字対応の問題も重なっていた。<a href="https://pypdf.readthedocs.io/en/6.7.5/user/encryption-decryption.html">pypdfの暗号化PDF対応</a></li>
+      <li>段組みや表の読み順は文字の復元とは別の問題。Popplerの <code>-layout</code> は表の列を空白で比較しやすい一方、JP07 p.4のように左の表と右の本文が同じ行に並ぶ出力になる。PDFiumにも見出し・本文・キャプションの順序の違いが残る。ページを取れたことから、表の行列・時点・値の対応が正しいとは判断しない。</li>
+    </ul>
+    <h3>実装した処理</h3>
+    <ol>
+      <li>pypdfで通常の方法でPDFを開き、暗号化PDFの権限が確認できることとコピー可能であることを確かめる。同じコピー制限は、既存本文に後から図を登録する経路にも適用する。</li>
+      <li>PDFiumのテキスト層を読み、ページ数を照合する。同じプロセスの本文とFigureがPDFiumを同時に使わないようロックを共用する。<a href="https://pypdfium2.readthedocs.io/en/stable/readme.html#thread-safety">PDFiumのスレッド安全性</a></li>
+      <li>可読なpypdf出力を維持する。和文が大幅に増える候補（和文の差が12字以上、pypdfの和文がPDFiumの1/3未満）で、かなが4字以上あるか、検出した文字化けが半分以下になる場合に切り替える。pypdfが空でPDFiumに可読なテキストがあるページも補う。両方で空のページは空のまま保持する。</li>
+      <li>部分的な和文欠落も検出する。PDFiumで和文が100字以上増え、元の和文の2倍以上、かなの増加が20字以上、非空白文字数が1.5倍以上のときに補う。例えば400字から1,000字になるときも、かなと全体の増加を確認する。</li>
+      <li>制御文字・置換文字などの異常が8字以上かつ非空白文字の5%以上ある場合、代替で異常文字数が半分以下に減り、可読文字が12字以上で元の文字量も保てる場合に、英語でもPDFiumを選択できる。明らかな文字化けが残る場合は失敗を返す。</li>
+    </ol>
+    <h3>検証結果</h3>
+    <p><a href="../../evaluation/v2-jp/loader-verification.json">論文別・ページ別の検証記録</a>。原本ハッシュを候補台帳と照合。pypdf 6.18.0、pypdfium2 5.16.1、Poppler 24.02.0、cryptography 51.0.1。下表の和文数は判定用に数えた漢字・ひらがな・カタカナで、PR #8の概算とは文字範囲が少し異なる。JP08・12のpypdf側の数値はAES対応を追加した後のもの。</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>資料</th><th>PDF頁</th><th>pypdfの和文数</th><th>選択後の和文数</th><th>PDFiumを使った頁</th></tr></thead>
+      <tbody>
+        <tr><td>JP01</td><td>4</td><td>0</td><td>3,057</td><td>4</td></tr>
+        <tr><td>JP02</td><td>5</td><td>0</td><td>2,952</td><td>5</td></tr>
+        <tr><td>JP03</td><td>6</td><td>31</td><td>3,787</td><td>6</td></tr>
+        <tr><td>JP04</td><td>6</td><td>4,323</td><td>4,323</td><td>0</td></tr>
+        <tr><td>JP05</td><td>8</td><td>4</td><td>4,010</td><td>8</td></tr>
+        <tr><td>JP06</td><td>9</td><td>4,719</td><td>4,719</td><td>0</td></tr>
+        <tr><td>JP07</td><td>6</td><td>3,840</td><td>3,840</td><td>0</td></tr>
+        <tr><td>JP08</td><td>9</td><td>6,445</td><td>6,445</td><td>0</td></tr>
+        <tr><td>JP10</td><td>6</td><td>0</td><td>4,415</td><td>6</td></tr>
+        <tr><td>JP12</td><td>8</td><td>6</td><td>7,470</td><td>8</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <ul>
+      <li>JP02の肺転移を区別する語、JP03の心臓と伝導の医学用語、JP08の略語と症状などを原本と照合。表では、JP07 p.4の症例列、JP10 p.2のCRPの単位・二時点・値の並び、JP12 p.6の負号・係数・区間の並びがテキストにあることを確認した。代表例の確認であり、全セルは採点していない。</li>
+      <li>現行で可読だった日本語3本と英語v1の5本は選択後の本文がpypdf単独と一致。英語v1のChunkは56件。日本語10本のFigureは従来版の31件とページ・ラベルが一致。</li>
+      <li>実アプリの登録関数を隔離pgvectorと疑似Embeddingで実行し、10文書・206 Chunk・31図を保存。同じ10ファイルの再アップロードは再送信なしで既存索引を再利用し、JP11はEmbedding前に拒否した。</li>
+      <li>レビュー反映後、隔離pgvectorを含む158テストが通過。既存の実API統合テスト1件は除外した。Dockerイメージをビルドし、ネットワークを無効にしたコンテナでもJP08・12の読み取りとJP11の拒否を確認した。候補論文の本文や図を外部APIへ送信していない。</li>
+    </ul>
+    <h3>PR #9のレビュー対応と再検証</h3>
+    <p>両方の処理系でコピー権限を確認できた後、片方だけがページの本文抽出で失敗した場合は、他方の空でない可読な本文を使う。本文を比較できなかったページ番号は登録結果からサイドバーへ伝え、原本との照合を促す。両方が空の通常ページは保持し、片方が失敗してもう片方が空の場合は中止する。抽出器が文書を開けない、権限が不明、コピー不可、ページ数不一致の場合は登録を止める。</p>
+    <p>新しいPDFでは、図の追加を指定したときは図側の読み取りも本文のEmbeddingより先に済ませる。既存文書に図だけを加える経路では、まずpypdfで権限を再確認し、次にPDFiumで図を検査する。コピー権限と外部サービスでの利用許諾は別々に確認する。</p>
+    <p><code>load_pdf_with_report()</code> は本文とページ別の抽出器、理由、比較状態を返す。検証JSONには共通の版情報を <code>loader_provenance</code> に集約した。比較した67ページのうち、pypdf採用30頁、和文の回復21頁、文字化けの改善16頁。修正前後で選択した抽出器とChunk数に変化はなかった。英語v1も全ページでpypdf出力と一致した。登録時の比較不能ページは今回の登録結果に含め、再利用時にDBから復元する機能は将来の再索引設計で扱う。</p>
+    <p>今回の対象で観測したしきい値を使っているため、かなの少ないページや、比較できないページで制御文字を伴わずに和文が欠落するケースは目視確認が必要になる。抽出の比較成功だけでは医学上の内容の完全性は保証できない。</p>
+    <h3>既存の索引と次の評価</h3>
+    <p>DBにある処理済みPDFは従来どおりハッシュで再利用する。旧Loader由来のChunkを使っている環境では、修正版に替えるだけで既存索引は更新されない。日本語評価は専用の空DBに原本から再登録する。既存データの再索引を提供する場合は、元のPDF、同じモデルの指定、履歴出典の参照、処理失敗時の切り戻しを考慮した明示的な操作にする。</p>
+    <p>次の質問設計では抽出器の版と原文位置を固定し、段組みや表から値・見出し・時点まで取り出せるかをページのHitと分けて測る。外部送信の判断は引き続き資料ごとに行う。</p>
+    <h3>理解確認</h3>
+    <ul>
+      <li>JP08とJP12で、AES依存関係を追加した後の結果が異なったのはなぜか。</li>
+      <li>英文抄録のページの和文が0字でも、すぐに文字欠落と判断しない理由は何か。</li>
+      <li>JP10の正解表からCRPを含む行が返ってきた場合、Day −27とDay 0を取り違えていないことをどう確かめるか。</li>
+    </ul>
+  </section>
 </main>
 </body>
 </html>

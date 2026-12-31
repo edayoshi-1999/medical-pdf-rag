@@ -16,7 +16,7 @@ from medical_rag.application.indexing import IndexingError, index_pdf
 from medical_rag.config import ConfigurationError, figure_search_enabled, load_settings
 from medical_rag.external.embeddings import EmbeddingError
 from medical_rag.models import DocumentSummary
-from medical_rag.processing.pdf_loader import PDFLoadError
+from medical_rag.processing.pdf_loader import PDFCopyRestrictedError, PDFLoadError
 from medical_rag.storage.vector_store import (
     VectorStoreError,
     connect_database,
@@ -125,6 +125,12 @@ def handle_indexing(uploaded_file: object | None) -> None:
             st.success(
                 f"Indexingが完了しました。{result.filename}を{result.chunk_count} Chunk登録しました。"
             )
+        if result.unverified_pages:
+            numbers = "、".join(map(str, result.unverified_pages))
+            st.warning(
+                f"PDFの{numbers}ページは片方の抽出器だけで登録しました。"
+                "本文の欠落がないか原本と照合してください。"
+            )
         if result.figure_count is not None:
             st.info(f"Figureを{result.figure_count}件登録しました。対象外の画像は{result.excluded_image_count}件です。")
             for reason, count in result.figure_exclusion_reasons.items():
@@ -133,6 +139,8 @@ def handle_indexing(uploaded_file: object | None) -> None:
                 st.caption("埋め込み画像は見つかりませんでした。")
     except ConfigurationError:
         show_safe_error("設定が不足しているため、Indexingできません。")
+    except PDFCopyRestrictedError:
+        show_safe_error("コピー権限がないか確認できないため、PDFの登録を中止しました。")
     except (IndexingError, PDFLoadError):
         show_safe_error("PDFの読み取りまたは登録に失敗しました。同じPDFで再試行できます。")
     except EmbeddingError:

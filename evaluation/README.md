@@ -56,3 +56,5 @@ uv run python -m medical_rag.evaluation.text_experiment \
 ## 日本語評価データセット v2（設計）
 
 [公開候補の適性調査と50問の設計](../docs/learning/japanese-evaluation-v2.html)と[候補台帳](v2-jp/candidates.json)を参照してください。候補台帳は、抽出器の適性と資料ごとの利用条件を確認するための記録です。
+
+[本文ローダーの改善・比較手順](../docs/learning/pdf-loader.html#japanese-text)と[論文別・ページ別の検証](v2-jp/loader-verification.json)も公開しています。日本語v2の索引を作る際は、使用する抽出器の版を固定し、検証用の空DBに同じ原本を登録します。

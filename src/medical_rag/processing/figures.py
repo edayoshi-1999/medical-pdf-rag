@@ -5,15 +5,16 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 import re
-from threading import Lock
 import unicodedata
 
 from PIL import Image
 import pypdfium2 as pdfium
 from pypdfium2 import raw
+from pypdf.constants import UserAccessPermissions
 
 from ..models import Figure
-from .pdf_loader import PDFLoadError
+from .pdf_loader import PDFCopyRestrictedError, PDFLoadError
+from .pdfium_runtime import PDFIUM_LOCK
 
 
 MAX_IMAGE_BYTES = 2 * 1024**2
@@ -21,8 +22,6 @@ MAX_DOCUMENT_IMAGE_BYTES = 20 * 1024**2
 MAX_IMAGE_PIXELS = 16_000_000
 CAPTION_START = re.compile(r"^(図\s*\d+|Fig(?:ure)?\.?\s*\d+)(?=\s|[.:：　\x07]|$)", re.I)
 BODY_REFERENCE = re.compile(r"^\s*(?:は|に示|のよう|を参照|では)")
-# PDFiumのハンドルは、別PDFを読む場合も同一プロセスのスレッド間で直列化する。
-_PDFIUM_LOCK = Lock()
 
 
 @dataclass(frozen=True)
@@ -84,7 +83,10 @@ def extract_figures(pdf_path: Path) -> FigureExtraction:
     exclusions: list[FigureExclusion] = []
     total_image_bytes = 0
     try:
-        with _PDFIUM_LOCK, pdfium.PdfDocument(pdf_path) as document:
+        with PDFIUM_LOCK, pdfium.PdfDocument(pdf_path) as document:
+            # 本文がすでに登録され、Figureだけ追加する経路でもコピー制限を尊重する。
+            if not raw.FPDF_GetDocPermissions(document) & UserAccessPermissions.EXTRACT:
+                raise PDFCopyRestrictedError("PDFはコピーを許可していません。")
             for page_number, page in enumerate(document, start=1):
                 with closing(page):
                     candidates, rejected = _extract_page(
