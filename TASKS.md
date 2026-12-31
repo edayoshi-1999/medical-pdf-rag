@@ -50,7 +50,7 @@ Query Embedding
 | Day 6A | 実装済み | StreamlitからIndexing、質問、回答、Source表示を操作できる。会話状態は現在`session_state`で保持する。 |
 | Day 6B | ローカル向け実装済み | 明示的に有効化すると、会話とSourceをPostgreSQLに保存し、会話一覧から復元できる。 |
 | Railway + Supabase | ユーザー確認済み | 利用者による設定・画面操作で一通り問題がないことを確認済み。今回はクラウドへ再接続して検証していない。容量・バックアップ条件は別途確認が必要。 |
-| Figure検索MVP | 未着手・仕様を今回整理 | Figureのcaption・周辺本文を既存Text Embeddingで検索し、対応画像を別枠表示する。Vision LLM・Image Embedding・方式間比較は行わない。 |
+| Figure検索MVP | 設計レビュー待ち | [Figure検索・画像出典表示の設計](docs/learning/figure-retrieval.html)に、抽出・検索・表示と検証の順序をまとめた。 |
 | Text Retrieval評価 | 未着手 | 評価データ、Hit Rate@k、MRR、Recall@k、失敗分析がまだない。 |
 
 次のまとまった作業は、Figure検索MVP、Text Retrieval評価と既存ログ・統合確認の残作業の順を基本とする。
