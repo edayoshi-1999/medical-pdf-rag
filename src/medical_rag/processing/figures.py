@@ -193,9 +193,19 @@ def _exclusion_reason(
 def _beside_caption(image: Box, line: Box) -> bool:
     """画像と同じ列にあり、すぐ下かすぐ上にあるキャプション行を判定する。"""
 
-    if not image.left - 8 <= line.left <= image.right - 4:
-        return False
-    if image.horizontal_overlap(line) < min(line.width, image.width) * 0.5:
+    overlap = image.horizontal_overlap(line)
+    aligned = (
+        image.left - 8 <= line.left <= image.right - 4
+        and overlap >= min(line.width, image.width) * 0.5
+    )
+    # 列幅に合わせた説明の下に幅の狭い図が置かれると、説明が図の左にはみ出す。
+    # 図をほぼ覆い、両端が図に近い行に限ってこの配置を許す。
+    wider_caption = (
+        image.left - 24 <= line.left < image.left - 8
+        and line.right <= image.right + 24
+        and overlap >= image.width * 0.8
+    )
+    if not (aligned or wider_caption):
         return False
     return -2 <= image.bottom - line.top <= 29 or -2 <= line.bottom - image.top <= 22
 
