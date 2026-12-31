@@ -13,7 +13,7 @@ import streamlit as st
 from openai import OpenAI
 
 from medical_rag.application.indexing import IndexingError, index_pdf
-from medical_rag.config import ConfigurationError, load_settings
+from medical_rag.config import ConfigurationError, figure_search_enabled, load_settings
 from medical_rag.external.embeddings import EmbeddingError
 from medical_rag.models import DocumentSummary
 from medical_rag.processing.pdf_loader import PDFLoadError
@@ -23,6 +23,18 @@ from medical_rag.storage.vector_store import (
     list_documents,
 )
 from medical_rag.ui.feedback import show_safe_error
+
+
+FIGURE_EXCLUSION_LABELS = {
+    "small_image": "小さい画像",
+    "nested_image": "入れ子構造の画像",
+    "adjacent_panels": "個別画像に分かれた複数パネル候補",
+    "missing_caption": "対応するキャプションなし",
+    "ambiguous_caption": "キャプションの対応が曖昧",
+    "intervening_text": "図とキャプションの間に別の文章あり",
+    "image_size": "画像サイズ上限",
+    "document_size": "PDFごとの画像容量上限",
+}
 
 
 def render_indexing_sidebar() -> None:
@@ -90,6 +102,7 @@ def handle_indexing(uploaded_file: object | None) -> None:
         pdf_bytes = uploaded_file.getvalue()
         settings = load_settings()
         client = OpenAI()
+        include_figures = figure_search_enabled()
         with st.spinner("PDFを読み込み、EmbeddingしてDBへ保存しています..."):
             with connect_database(settings.database_url) as connection:
                 result = index_pdf(
@@ -99,6 +112,7 @@ def handle_indexing(uploaded_file: object | None) -> None:
                     client=client,
                     embedding_model=settings.openai_embedding_model,
                     expected_dimensions=settings.embedding_dimensions,
+                    include_figures=include_figures,
                 )
                 # 成功直後に同じDB接続で一覧を取得し、画面表示を最新状態にする。
                 documents = list_documents(connection)
@@ -111,10 +125,16 @@ def handle_indexing(uploaded_file: object | None) -> None:
             st.success(
                 f"Indexingが完了しました。{result.filename}を{result.chunk_count} Chunk登録しました。"
             )
+        if result.figure_count is not None:
+            st.info(f"Figureを{result.figure_count}件登録しました。対象外の画像は{result.excluded_image_count}件です。")
+            for reason, count in result.figure_exclusion_reasons.items():
+                st.caption(f"{FIGURE_EXCLUSION_LABELS[reason]}: {count}件")
+            if result.figure_count == 0 and not result.excluded_image_count:
+                st.caption("埋め込み画像は見つかりませんでした。")
     except ConfigurationError:
         show_safe_error("設定が不足しているため、Indexingできません。")
     except (IndexingError, PDFLoadError):
-        show_safe_error("PDFのテキスト抽出またはIndexingに失敗しました。")
+        show_safe_error("PDFの読み取りまたは登録に失敗しました。同じPDFで再試行できます。")
     except EmbeddingError:
         show_safe_error("Embedding処理に失敗しました。")
     except VectorStoreError:

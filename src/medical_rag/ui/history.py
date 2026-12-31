@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import psycopg
 import streamlit as st
 
-from medical_rag.config import ConfigurationError, load_database_url
+from medical_rag.config import ConfigurationError, figure_search_enabled, load_database_url
 from medical_rag.models import ChatTurn
 from medical_rag.storage.conversation_store import (
     list_conversations,
@@ -80,7 +80,10 @@ def render_history_sidebar() -> tuple[list[ChatTurn] | None, bool]:
                     disabled=pending is not None,
                 )
                 if selected is not None:
-                    turns = load_conversation(connection, selected)
+                    if figure_search_enabled():
+                        turns = load_conversation(connection, selected, include_figures=True)
+                    else:
+                        turns = load_conversation(connection, selected)
         except (ConfigurationError, psycopg.Error):
             st.error("会話履歴を読み込めませんでした。再読み込みするまで新しい質問は送信できません。")
             st.button("会話履歴を再読み込み", key="history_reload")

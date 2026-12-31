@@ -6,7 +6,7 @@ Day 1ではPDFページの抽出結果であるPageTextを定義し、Day 2で�
 表すデータ構造を追加する。
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -116,8 +116,8 @@ class DocumentSummary:
 class IndexingResult:
     """PDF Indexingの結果をUIへ返す値。
 
-    ``reused``がTrueの場合、同じfile_hashのDocumentを再利用したため、
-    今回の処理ではEmbedding APIとChunk保存を行っていない。
+    ``reused`` がTrueのときは既存の文書とChunkを再利用した。Figureの追加処理は
+    独立しており、``figure_count`` は今回登録した図の件数（図の処理を省いた場合はNone）を表す。
     """
 
     document_id: int
@@ -125,6 +125,40 @@ class IndexingResult:
     file_hash: str
     chunk_count: int
     reused: bool
+    figure_count: int | None = None
+    excluded_image_count: int = 0
+    figure_exclusion_reasons: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Figure:
+    """抽出した画像と、同じページで結び付けた検索用の文章。"""
+
+    page_number: int
+    figure_index: int
+    label: str
+    image_bytes: bytes = field(repr=False)
+    caption: str
+    nearby_text: str
+
+    @property
+    def search_text(self) -> str:
+        """キャプションと周辺本文を一つのテキストEmbeddingにする。"""
+
+        return "\n".join(filter(None, (self.caption, self.nearby_text)))
+
+
+@dataclass(frozen=True)
+class FigureSource:
+    """質問時の画像候補。削除後も履歴のラベルとキャプションは保持する。"""
+
+    figure_id: int | None
+    filename: str
+    page_number: int
+    label: str
+    caption: str
+    distance: float
+    image_bytes: bytes | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -134,3 +168,4 @@ class ChatTurn:
     question: str
     answer: str
     sources: list[RetrievedChunk]
+    figures: list[FigureSource] = field(default_factory=list)

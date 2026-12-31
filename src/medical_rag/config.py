@@ -96,3 +96,9 @@ def load_database_url() -> str:
 
     load_dotenv()
     return _require_environment_value("DATABASE_URL")
+
+
+def figure_search_enabled() -> bool:
+    """Figure検索はComposeと同様に未設定・空欄でも有効とし、0で無効化する。"""
+
+    return os.getenv("APP_FIGURE_SEARCH_ENABLED", "") in ("", "1")

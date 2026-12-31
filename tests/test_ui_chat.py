@@ -59,6 +59,8 @@ def test_handle_question_reruns_after_adding_successful_turn(monkeypatch) -> Non
     """
 
     # Arrange: 外部API・DBとStreamlitの表示処理をfakeへ置き換える。
+    # 本文検索だけをスタブ化するため、開発環境のFigure設定から分離する。
+    monkeypatch.setenv("APP_FIGURE_SEARCH_ENABLED", "0")
     monkeypatch.setenv("APP_CHAT_HISTORY_ENABLED", "0")
     fake_state = SimpleNamespace(indexed_documents=[object()], messages=[])
     rerun_called = False
@@ -94,3 +96,19 @@ def test_handle_question_reruns_after_adding_successful_turn(monkeypatch) -> Non
     assert len(fake_state.messages) == 1
     assert fake_state.messages[0].answer == expected.answer
     assert rerun_called is True
+
+
+def test_operation_error_log_omits_database_exception_details(monkeypatch, caplog):
+    """画像保存のDBエラーに行データや接続情報が含まれてもログへ漏れない。"""
+
+    from medical_rag.ui import feedback
+
+    notices = []
+    monkeypatch.setattr(feedback.st, "error", notices.append)
+    try:
+        raise RuntimeError("画像の行データを表すテスト文字列")
+    except RuntimeError:
+        feedback.show_safe_error("保存に失敗しました。")
+    assert notices == ["保存に失敗しました。"]
+    assert "RuntimeError" in caplog.text
+    assert "画像の行データを表すテスト文字列" not in caplog.text

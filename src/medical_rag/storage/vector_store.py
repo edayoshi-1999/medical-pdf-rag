@@ -116,6 +116,24 @@ def save_document_and_chunks(
     embedding_result: EmbeddingResult,
     expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
 ) -> int:
+    """DocumentとChunkを保存して、既存呼び出し元へ文書IDを返す。"""
+
+    document_id, _ = register_document_and_chunks(
+        connection, filename=filename, file_hash=file_hash, chunks=chunks,
+        embedding_result=embedding_result, expected_dimensions=expected_dimensions,
+    )
+    return document_id
+
+
+def register_document_and_chunks(
+    connection: psycopg.Connection,
+    *,
+    filename: str,
+    file_hash: str,
+    chunks: Sequence[Chunk],
+    embedding_result: EmbeddingResult,
+    expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
+) -> tuple[int, bool]:
     """DocumentとEmbedding済みChunkを1つのtransactionで保存する。
 
     Args:
@@ -127,7 +145,7 @@ def save_document_and_chunks(
         expected_dimensions: DBへ保存するベクトル次元。schemaのvector(n)と揃える。
 
     Returns:
-        新規登録または既存Documentのdocument_id。
+        文書IDと、この呼び出しで新規登録したかどうか。
 
     Raises:
         ValueError: 入力件数、本文、hash、またはベクトル次元が不正な場合。
@@ -178,7 +196,7 @@ def save_document_and_chunks(
                     ).fetchone()
                     if existing_row is None:
                         raise VectorStoreError("Document disappeared after conflict")
-                    return int(existing_row[0])
+                    return int(existing_row[0]), False
 
                 document_id = int(document_row[0])
                 cursor.executemany(
@@ -201,7 +219,7 @@ def save_document_and_chunks(
                         for chunk, vector in zip(chunks, embedding_result.vectors)
                     ],
                 )
-                return document_id
+                return document_id, True
     except VectorStoreError:
         raise
     except Exception as error:
@@ -247,7 +265,7 @@ def search_similar_chunks(
 
     if top_k <= 0:
         raise ValueError("top_k must be greater than 0")
-    vector = _validate_query_embedding(query_embedding, expected_dimensions)
+    vector = validate_query_embedding(query_embedding, expected_dimensions)
 
     try:
         with connection.transaction():
@@ -290,7 +308,7 @@ def search_similar_chunks(
         raise VectorStoreError("Similar Chunk search failed") from error
 
 
-def _validate_query_embedding(
+def validate_query_embedding(
     query_embedding: Sequence[float], expected_dimensions: int
 ) -> list[float]:
     """検索前にQuery Vectorの次元と数値を検証する。"""

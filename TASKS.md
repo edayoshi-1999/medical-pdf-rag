@@ -50,7 +50,7 @@ Query Embedding
 | Day 6A | 実装済み | StreamlitからIndexing、質問、回答、Source表示を操作できる。会話状態は現在`session_state`で保持する。 |
 | Day 6B | ローカル向け実装済み | 明示的に有効化すると、会話とSourceをPostgreSQLに保存し、会話一覧から復元できる。 |
 | Railway + Supabase | ユーザー確認済み | 利用者による設定・画面操作で一通り問題がないことを確認済み。今回はクラウドへ再接続して検証していない。容量・バックアップ条件は別途確認が必要。 |
-| Figure検索MVP | 設計レビュー待ち | [Figure検索・画像出典表示の設計](docs/learning/figure-retrieval.html)に、抽出・検索・表示と検証の順序をまとめた。 |
+| Figure検索MVP | ローカル向け実装済み | キャプションと周辺本文を使った検索、画像表示、会話履歴の復元を実装した。[検証結果](docs/learning/figure-retrieval.html) |
 | Text Retrieval評価 | 未着手 | 評価データ、Hit Rate@k、MRR、Recall@k、失敗分析がまだない。 |
 
 次のまとまった作業は、Figure検索MVP、Text Retrieval評価と既存ログ・統合確認の残作業の順を基本とする。
@@ -249,18 +249,19 @@ Query Embedding
 
 ### Figure MVPの作業順
 
-- [ ] 実装対象PDFと、埋め込み画像のみを対象にする範囲を決める
-- [ ] 抽出画像の永続保存先を決める（Railwayの一時ファイルに依存しない。Supabase Storage等を候補として検討）
-- [ ] PDFからFigure画像を抽出し、page numberとfigure indexを保持する
-- [ ] PDFに記載されたcaption・周辺本文をFigureへ結び付ける
-- [ ] caption・周辺本文から`search_text`を作り、既存のText Embeddingを使う
-- [ ] DB schemaへFigure metadata、embedding、画像参照を保存する方法を追加する
-- [ ] 同じQuery Embeddingで本文Chunk検索とFigure検索を別々に実行する
-- [ ] 関連Figureを回答とは別のUI領域に、画像・filename・page・caption付きで表示する
-- [ ] 抽出漏れ・caption対応ミス・検索漏れを実PDFで確認する
-- [ ] 固定方式でFigure Hit@k等の基本評価と失敗例の確認を行う（方式間比較はしない）
-- [ ] Unit Test、DB Integration Test、Application通し確認を行う
-- [ ] 設計・実装結果を学習記録HTMLへ記録し、レビュー・理解確認を行う
+- [x] 実装対象PDFと、埋め込み画像のみを対象にする範囲を決める
+- [x] 抽出画像をPostgreSQLの `bytea` に保存する
+- [x] PDFからFigure画像を抽出し、page numberとfigure indexを保持する
+- [x] PDFに記載されたcaption・周辺本文をFigureへ結び付ける
+- [x] caption・周辺本文から`search_text`を作り、既存のText Embeddingを使う
+- [x] DB schemaへFigure metadata、embedding、画像本体を保存し、履歴から図IDで参照する
+- [x] 同じQuery Embeddingで本文Chunk検索とFigure検索を別々に実行する
+- [x] 関連Figureを回答とは別のUI領域に、画像・filename・page・caption付きで表示する
+- [x] 抽出漏れ・caption対応ミス・検索漏れを実PDFで確認する
+- [x] 固定方式でFigure Hit@k等の基本評価と失敗例の確認を行う
+- [x] Unit Test、DB Integration Test、Application通し確認を行う
+- [x] 設計・実装結果と自己レビューを学習記録HTMLに記録する
+- [ ] 理解確認クイズを確認する
 
 画像抽出・caption対応の品質が資料形式に依存するため、まず少数の手元PDFで抽出結果を目視確認してから大量Indexingへ進む。
 
