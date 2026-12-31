@@ -1,0 +1,721 @@
+{
+  "dataset_candidate": "ja-v2",
+  "checked_on": "2026-12-31",
+  "source_commit": "33b7ffe",
+  "tools": {
+    "pypdf": "6.18.0",
+    "pypdfium2": "5.16.1",
+    "poppler": "24.02.0"
+  },
+  "terms_url": "https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/ja",
+  "candidates": [
+    {
+      "id": "JP01",
+      "title": "肺炎型肺腺癌に対して左肺全摘を行い症状改善を得た1例",
+      "doi": "10.2482/haigan.55.20",
+      "article_url": "https://www.jstage.jst.go.jp/article/haigan/55/1/55_20/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/haigan/55/1/55_20/_pdf",
+      "publisher_notice": "2015 日本肺癌学会",
+      "article_access": "オープンアクセス",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "df1c66ee952c5941026c3b2fba79f65bf78201e2dd8836eb467c93780ee9d488",
+      "pdf_bytes": 362220,
+      "pdf_pages": 4,
+      "design_role": "parser",
+      "domain": "呼吸器・肺炎型の原発肺癌",
+      "loader_status": "ok",
+      "text_findings": "pypdfは全頁で日本語0字。p.2–3の二段組と検査表はPDFiumとPopplerで可読。PDFiumのテキスト列では表題が本文見出しより先に出る。",
+      "app_japanese_chars_by_page": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 530,
+      "app_chunks": 11,
+      "pdfium_japanese_chars_by_page": [
+        428,
+        685,
+        1478,
+        479
+      ],
+      "poppler_japanese_chars_by_page": [
+        428,
+        685,
+        1478,
+        479
+      ],
+      "table_findings": "p.2 Table 1。呼吸機能・腫瘍マーカーの項目、値、単位を同じ欄で照合。",
+      "numbered_source_figures": 2,
+      "app_figures": [
+        {
+          "page": 2,
+          "label": "Figure 1"
+        },
+        {
+          "page": 3,
+          "label": "Figure 2"
+        }
+      ],
+      "app_figure_exclusions": {}
+    },
+    {
+      "id": "JP02",
+      "title": "肺炎様の多発浸潤影を呈した前立腺癌肺転移の1例",
+      "doi": "10.18907/jjsre.44.4_290",
+      "article_url": "https://www.jstage.jst.go.jp/article/jjsre/44/4/44_290/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/jjsre/44/4/44_290/_pdf",
+      "publisher_notice": "2022 特定非営利活動法人　日本呼吸器内視鏡学会",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "f56df95bfda4956a33c4827f5bd860533f7c67a72a89abcb697b53d8aea2ae1b",
+      "pdf_bytes": 2525306,
+      "pdf_pages": 5,
+      "design_role": "parser",
+      "domain": "呼吸器・前立腺癌の肺転移",
+      "loader_status": "ok",
+      "text_findings": "pypdfは全頁で日本語0字。PDFiumとPopplerで可読。p.2の全幅画像・英文説明の後に二段組本文が続く。",
+      "app_japanese_chars_by_page": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 820,
+      "app_chunks": 14,
+      "pdfium_japanese_chars_by_page": [
+        901,
+        280,
+        726,
+        948,
+        114
+      ],
+      "poppler_japanese_chars_by_page": [
+        901,
+        280,
+        726,
+        948,
+        114
+      ],
+      "table_findings": "番号付き表は確認せず。p.2–3のCTと病理のラベル、肺の原発と転移の識別。",
+      "numbered_source_figures": 5,
+      "app_figures": [
+        {
+          "page": 1,
+          "label": "Figure 1"
+        },
+        {
+          "page": 2,
+          "label": "Figure 2"
+        },
+        {
+          "page": 2,
+          "label": "Figure 3"
+        },
+        {
+          "page": 3,
+          "label": "Figure 4"
+        },
+        {
+          "page": 4,
+          "label": "Figure 5"
+        }
+      ],
+      "app_figure_exclusions": {}
+    },
+    {
+      "id": "JP03",
+      "title": "伝導障害が左室収縮不全より先行した劇症型心筋炎の1例",
+      "doi": "10.11281/shinzo.50.1222",
+      "article_url": "https://www.jstage.jst.go.jp/article/shinzo/50/11/50_1222/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/shinzo/50/11/50_1222/_pdf",
+      "publisher_notice": "2018 公益財団法人 日本心臓財団",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "973f9bb36e8e475e06f824f72abf266ffe19b957973d5954613dae005b3ed968",
+      "pdf_bytes": 3904812,
+      "pdf_pages": 6,
+      "design_role": "parser",
+      "domain": "循環器・劇症型心筋炎",
+      "loader_status": "ok",
+      "text_findings": "pypdfの日本語は全体で31字。PDFiumとPopplerで可読。p.3–6は二段組本文と大きな複合図が混在。",
+      "app_japanese_chars_by_page": [
+        25,
+        0,
+        2,
+        0,
+        2,
+        2
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 7,
+      "app_chunks": 13,
+      "pdfium_japanese_chars_by_page": [
+        762,
+        980,
+        537,
+        257,
+        702,
+        570
+      ],
+      "poppler_japanese_chars_by_page": [
+        762,
+        980,
+        537,
+        257,
+        702,
+        570
+      ],
+      "table_findings": "番号付き表は確認せず。p.3–4の図ラベル・導出と、本文の時系列を分けて扱う。",
+      "numbered_source_figures": 4,
+      "app_figures": [],
+      "app_figure_exclusions": {
+        "missing_caption": 10
+      }
+    },
+    {
+      "id": "JP04",
+      "title": "ステロイドが著効した急性好酸球性心筋炎の1例",
+      "doi": "10.11281/shinzo.46.1601",
+      "article_url": "https://www.jstage.jst.go.jp/article/shinzo/46/12/46_1601/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/shinzo/46/12/46_1601/_pdf",
+      "publisher_notice": "2014 公益財団法人 日本心臓財団",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "2e3673482b94e19f21f64b9983bb6998a12754394f23fb367c6c614408a608bd",
+      "pdf_bytes": 7786746,
+      "pdf_pages": 6,
+      "design_role": "current",
+      "domain": "循環器・急性好酸球性心筋炎",
+      "loader_status": "ok",
+      "text_findings": "二段組の日本語はpypdfで可読。p.3でBNP、STなどの英字を確認。図と説明が横並びの配置を含む。",
+      "app_japanese_chars_by_page": [
+        734,
+        764,
+        779,
+        893,
+        637,
+        550
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 0,
+      "app_chunks": 19,
+      "pdfium_japanese_chars_by_page": [
+        734,
+        764,
+        779,
+        893,
+        637,
+        550
+      ],
+      "poppler_japanese_chars_by_page": [
+        732,
+        762,
+        777,
+        891,
+        635,
+        548
+      ],
+      "table_findings": "p.5 図4に経過グラフと数値の列。本文に転記されないグラフ内の数値は本文問題の正解から外す。",
+      "numbered_source_figures": 5,
+      "app_figures": [],
+      "app_figure_exclusions": {
+        "adjacent_panels": 14
+      }
+    },
+    {
+      "id": "JP05",
+      "title": "自己免疫性膵炎に併発したPanIN-3の1例",
+      "doi": "10.11405/nisshoshi.114.1023",
+      "article_url": "https://www.jstage.jst.go.jp/article/nisshoshi/114/6/114_1023/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/nisshoshi/114/6/114_1023/_pdf",
+      "publisher_notice": "2017 (一財) 日本消化器病学会",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "9a79ffcca44c48465b798232cc8ef9ed1eb786a320087d776281124e756cba76",
+      "pdf_bytes": 2141923,
+      "pdf_pages": 8,
+      "design_role": "parser",
+      "domain": "消化器・自己免疫性膵炎とPanIN-3",
+      "loader_status": "ok",
+      "text_findings": "pypdfの日本語は全体で4字。PDFiumとPopplerで可読。p.4は表と図主体で和文が少なく、p.5は小画像オブジェクトが多数混在する。",
+      "app_japanese_chars_by_page": [
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 729,
+      "app_chunks": 19,
+      "pdfium_japanese_chars_by_page": [
+        781,
+        560,
+        508,
+        88,
+        821,
+        783,
+        466,
+        14
+      ],
+      "poppler_japanese_chars_by_page": [
+        781,
+        560,
+        508,
+        88,
+        821,
+        783,
+        466,
+        14
+      ],
+      "table_findings": "p.4 Table 1。項目・値・単位が横に並ぶ。複数欄と指数、μを原本と照合する。",
+      "numbered_source_figures": 5,
+      "app_figures": [
+        {
+          "page": 2,
+          "label": "Figure 1"
+        },
+        {
+          "page": 3,
+          "label": "Figure 2"
+        },
+        {
+          "page": 4,
+          "label": "Figure 3"
+        },
+        {
+          "page": 5,
+          "label": "Figure 4"
+        },
+        {
+          "page": 6,
+          "label": "Figure 5"
+        }
+      ],
+      "app_figure_exclusions": {
+        "small_image": 272
+      }
+    },
+    {
+      "id": "JP06",
+      "title": "膵癌との鑑別が困難であった慢性膵炎経過中に発生した腫瘤形成性自己免疫性膵炎の1例",
+      "doi": "10.5833/jjgs.2016.0230",
+      "article_url": "https://www.jstage.jst.go.jp/article/jjgs/50/11/50_2016.0230/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/jjgs/50/11/50_2016.0230/_pdf",
+      "publisher_notice": "2017 一般社団法人　日本消化器外科学会",
+      "article_access": "フリー",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/deed.ja",
+      "external_api_status": "conditional_nc",
+      "external_api_note": "CC BY-NC 4.0。非営利の用途、帰属表示、委託先の取り扱いが条件を満たすか確認するまで送信保留。",
+      "pdf_sha256": "4026acd640bca338943552604cc2f9b19ca39e0eb8f8226bcfec0deb3d693c55",
+      "pdf_bytes": 2884971,
+      "pdf_pages": 9,
+      "design_role": "current",
+      "domain": "消化器・腫瘤形成性自己免疫性膵炎",
+      "loader_status": "ok",
+      "text_findings": "本文はpypdfで可読。p.7でIgG4とmg/dlを確認。本文中の表参照が表本体より先に出るため、表見出しと行の対応を検査する。",
+      "app_japanese_chars_by_page": [
+        842,
+        612,
+        357,
+        149,
+        265,
+        1042,
+        1084,
+        358,
+        30
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 0,
+      "app_chunks": 24,
+      "pdfium_japanese_chars_by_page": [
+        842,
+        612,
+        357,
+        149,
+        265,
+        1042,
+        1084,
+        358,
+        30
+      ],
+      "poppler_japanese_chars_by_page": [
+        842,
+        612,
+        357,
+        149,
+        265,
+        1042,
+        1084,
+        358,
+        30
+      ],
+      "table_findings": "p.7 Table 1。年齢、期間、IgG4/IgG、病理診断の列を確認。",
+      "numbered_source_figures": 9,
+      "app_figures": [
+        {
+          "page": 2,
+          "label": "Fig. 1"
+        },
+        {
+          "page": 3,
+          "label": "Fig. 2"
+        },
+        {
+          "page": 3,
+          "label": "Fig. 3"
+        },
+        {
+          "page": 4,
+          "label": "Fig. 4"
+        },
+        {
+          "page": 4,
+          "label": "Fig. 5"
+        },
+        {
+          "page": 5,
+          "label": "Fig. 6"
+        },
+        {
+          "page": 5,
+          "label": "Fig. 7"
+        },
+        {
+          "page": 5,
+          "label": "Fig. 8"
+        },
+        {
+          "page": 6,
+          "label": "Fig. 9"
+        }
+      ],
+      "app_figure_exclusions": {
+        "missing_caption": 1,
+        "small_image": 1
+      }
+    },
+    {
+      "id": "JP07",
+      "title": "非典型的な臨床経過をしめした抗N-methyl-d-aspartate（NMDA）受容体脳炎の1例",
+      "doi": "10.20844/jspr.36.2_131",
+      "article_url": "https://www.jstage.jst.go.jp/article/jspr/36/2/36_131/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/jspr/36/2/36_131/_pdf",
+      "publisher_notice": "2020 日本小児放射線学会",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "a3698f229ddfcd7333a01bf61756fe8a629950ac564996fe1257d7e6b9c297e9",
+      "pdf_bytes": 1497739,
+      "pdf_pages": 6,
+      "design_role": "current",
+      "domain": "神経・抗NMDA受容体脳炎",
+      "loader_status": "ok",
+      "text_findings": "二段組の日本語はpypdfで可読。p.3のALT、LDH、分母にμlを含む数値を確認。p.4の左上の表は右列本文と同じ高さにあり、行だけの読み取りでは混ぜやすい。",
+      "app_japanese_chars_by_page": [
+        1041,
+        537,
+        753,
+        1449,
+        68,
+        11
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 0,
+      "app_chunks": 17,
+      "pdfium_japanese_chars_by_page": [
+        1041,
+        537,
+        753,
+        1449,
+        68,
+        11
+      ],
+      "poppler_japanese_chars_by_page": [
+        1041,
+        537,
+        753,
+        1449,
+        68,
+        11
+      ],
+      "table_findings": "p.3 Table 1、p.4 Table 2。検査値と既報／自験例の列をそれぞれ評価できる。",
+      "numbered_source_figures": 2,
+      "app_figures": [
+        {
+          "page": 2,
+          "label": "Fig. 1"
+        },
+        {
+          "page": 3,
+          "label": "Fig. 2"
+        }
+      ],
+      "app_figure_exclusions": {
+        "small_image": 1
+      }
+    },
+    {
+      "id": "JP08",
+      "title": "時間感覚や視覚の変容，幻視など特徴的な症状を呈した抗N-methyl-D-aspartate（NMDA）受容体脳炎の1例",
+      "doi": "10.5692/clinicalneurol.cn-002181",
+      "article_url": "https://www.jstage.jst.go.jp/article/clinicalneurol/66/9/66_cn-002181/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/clinicalneurol/66/9/66_cn-002181/_pdf",
+      "publisher_notice": "2026 日本神経学会",
+      "article_access": "オープンアクセス",
+      "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ja",
+      "external_api_status": "conditional_nc_nd",
+      "external_api_note": "CC BY-NC-ND 4.0。この外部処理への送信・加工結果の扱いが条件を満たすか確認するまで送信保留。",
+      "pdf_sha256": "4e0a9ea6dfc7cfe0cab84b096de41147ac7fdb8d601280a5acbaff474010a460",
+      "pdf_bytes": 13185721,
+      "pdf_pages": 9,
+      "design_role": "dependency",
+      "domain": "神経・抗NMDA受容体脳炎と知覚症状",
+      "loader_status": "DependencyError",
+      "text_findings": "現行venvではpypdfがAES用依存関係の不足で停止。コピー可の公開PDFをPDFiumとPopplerで読むと日本語が可読。二段組と英語の長い図説明が混在。",
+      "app_japanese_chars_by_page": null,
+      "app_replacement_chars": null,
+      "app_control_chars": null,
+      "app_chunks": null,
+      "pdfium_japanese_chars_by_page": [
+        1453,
+        405,
+        662,
+        447,
+        1247,
+        511,
+        124,
+        1348,
+        281
+      ],
+      "poppler_japanese_chars_by_page": [
+        1453,
+        405,
+        662,
+        447,
+        1247,
+        511,
+        124,
+        1348,
+        281
+      ],
+      "table_findings": "番号付き表は確認せず。p.6–7の図にパネルやグラフ・表形式の所見があり、本文とは分ける。",
+      "numbered_source_figures": 6,
+      "app_figures": [
+        {
+          "page": 2,
+          "label": "Fig. 1"
+        },
+        {
+          "page": 3,
+          "label": "Fig. 2"
+        },
+        {
+          "page": 4,
+          "label": "Fig. 3"
+        },
+        {
+          "page": 5,
+          "label": "Fig. 4"
+        }
+      ],
+      "app_figure_exclusions": {
+        "small_image": 1,
+        "missing_caption": 2
+      }
+    },
+    {
+      "id": "JP09",
+      "title": "血球貪食症候群に対し早期ステロイド介入が著効した国内発症デング感染症",
+      "doi": "10.11406/rinketsu.57.864",
+      "article_url": "https://www.jstage.jst.go.jp/article/rinketsu/57/7/57_864/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/rinketsu/57/7/57_864/_pdf",
+      "publisher_notice": "2016 一般社団法人 日本血液学会",
+      "article_access": "認証あり",
+      "license_url": null,
+      "external_api_status": "access_required",
+      "external_api_note": "認証が必要。本文への正規アクセスと外部送信の許諾の両方を確認するまで除外。",
+      "pdf_sha256": null,
+      "pdf_bytes": null,
+      "pdf_pages": null,
+      "design_role": "excluded",
+      "domain": "血液・デング感染症と血球貪食症候群",
+      "loader_status": "access_required",
+      "text_findings": "書誌ページは認証あり。PDFのURLも認証案内HTMLを返した。",
+      "app_japanese_chars_by_page": null,
+      "app_replacement_chars": null,
+      "app_control_chars": null,
+      "app_chunks": null,
+      "pdfium_japanese_chars_by_page": null,
+      "poppler_japanese_chars_by_page": null,
+      "table_findings": "PDFのページ数・ハッシュ・抽出品質は未確認。",
+      "numbered_source_figures": null,
+      "app_figures": null,
+      "app_figure_exclusions": null
+    },
+    {
+      "id": "JP10",
+      "title": "免疫チェックポイント阻害薬での治療後に血球貪食症候群をきたした胸膜中皮腫の1例",
+      "doi": "10.11389/jjrs.25-011",
+      "article_url": "https://www.jstage.jst.go.jp/article/jjrs/14/5/14_25-011/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/jjrs/14/5/14_25-011/_pdf",
+      "publisher_notice": "2025 一般社団法人　日本呼吸器学会",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "permission_unconfirmed",
+      "external_api_note": "記事固有の再利用ライセンスを確認できず。発行機関の条件または個別許諾が確認できるまで送信保留。",
+      "pdf_sha256": "9a9e6600dd8ff7b49181e054a4628b53ade628870554de091415f053b968377c",
+      "pdf_bytes": 3845436,
+      "pdf_pages": 6,
+      "design_role": "parser",
+      "domain": "血液・免疫療法後の血球貪食症候群",
+      "loader_status": "ok",
+      "text_findings": "pypdfでは全頁の日本語が欠落する一方、p.2の英数字には可読部分が残る。二段組本文はPDFiumとPopplerで可読。",
+      "app_japanese_chars_by_page": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "app_replacement_chars": 0,
+      "app_control_chars": 0,
+      "app_chunks": 17,
+      "pdfium_japanese_chars_by_page": [
+        1035,
+        844,
+        484,
+        1795,
+        252,
+        19
+      ],
+      "poppler_japanese_chars_by_page": [
+        1035,
+        844,
+        484,
+        1795,
+        252,
+        19
+      ],
+      "table_findings": "p.2 Table 1。Day −27とDay 0が二つの欄で反復する。CRPなどの列と日付を目視で照合。p.5のフローチャートはFigure登録されなかった。",
+      "numbered_source_figures": 3,
+      "app_figures": [
+        {
+          "page": 3,
+          "label": "Fig. 1"
+        },
+        {
+          "page": 3,
+          "label": "Fig. 2"
+        }
+      ],
+      "app_figure_exclusions": {
+        "missing_caption": 1
+      }
+    },
+    {
+      "id": "JP11",
+      "title": "劇症型心筋炎4例の臨床的特徴と治療的転帰について",
+      "doi": "10.2185/jjrm.52.749",
+      "article_url": "https://www.jstage.jst.go.jp/article/jjrm/52/4/52_4_749/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/jjrm/52/4/52_4_749/_pdf",
+      "publisher_notice": "2003 一般社団法人 日本農村医学会",
+      "article_access": "フリー",
+      "license_url": null,
+      "external_api_status": "copy_restricted",
+      "external_api_note": "PDFにコピー制限あり。別の正規版または権利者からの確認が得られるまで除外。",
+      "pdf_sha256": "33d9de069711177333951cedbbb62e2c267b2e3c50b07cb2bb2b00af9b2a4cf2",
+      "pdf_bytes": 51447,
+      "pdf_pages": 6,
+      "design_role": "excluded",
+      "domain": "循環器・劇症型心筋炎4例",
+      "loader_status": "copy_restricted",
+      "text_findings": "公開PDFは取得できたが、埋め込み権限がcopy:no。抽出検証対象から外した。",
+      "app_japanese_chars_by_page": null,
+      "app_replacement_chars": null,
+      "app_control_chars": null,
+      "app_chunks": null,
+      "pdfium_japanese_chars_by_page": null,
+      "poppler_japanese_chars_by_page": null,
+      "table_findings": "Table/Figureの本文抽出は未確認。",
+      "numbered_source_figures": null,
+      "app_figures": null,
+      "app_figure_exclusions": null
+    },
+    {
+      "id": "JP12",
+      "title": "回復期リハビリテーション病棟に入退棟した低栄養リスクを有する脳卒中患者における栄養状態の推移の実態と日常生活動作改善度への影響",
+      "doi": "10.15063/rigaku.12466",
+      "article_url": "https://www.jstage.jst.go.jp/article/rigaku/51/3/51_12466/_article/-char/ja/",
+      "pdf_url": "https://www.jstage.jst.go.jp/article/rigaku/51/3/51_12466/_pdf",
+      "publisher_notice": "2024 日本理学療法学会連合",
+      "article_access": "フリー",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "external_api_status": "license_candidate_by",
+      "external_api_note": "CC BY 4.0の表示を確認。帰属表示、第三者素材、提供先の取り扱いを確認したうえで外部送信候補にできる。",
+      "pdf_sha256": "b3e6bd9523bb480064d41f0dd27ff24e6b6e3de918658353708978c9f80d55f0",
+      "pdf_bytes": 521329,
+      "pdf_pages": 8,
+      "design_role": "dependency",
+      "domain": "リハビリ・脳卒中後の栄養とADL",
+      "loader_status": "DependencyError",
+      "text_findings": "現行venvではpypdfがAES用依存関係の不足で停止。コピー可の公開PDFをPDFiumとPopplerで読むと日本語が可読。p.4・6の二段組と、全幅の表が混在。",
+      "app_japanese_chars_by_page": null,
+      "app_replacement_chars": null,
+      "app_control_chars": null,
+      "app_chunks": null,
+      "pdfium_japanese_chars_by_page": [
+        1153,
+        1830,
+        862,
+        1802,
+        168,
+        1130,
+        573,
+        25
+      ],
+      "poppler_japanese_chars_by_page": [
+        1153,
+        1830,
+        862,
+        1802,
+        168,
+        1130,
+        573,
+        25
+      ],
+      "table_findings": "p.5 表1、p.6 表2。群別列、負号、95%信頼区間の上下限、p値、FIM・VIFを確認。",
+      "numbered_source_figures": 2,
+      "app_figures": [
+        {
+          "page": 3,
+          "label": "図1"
+        },
+        {
+          "page": 3,
+          "label": "図2"
+        }
+      ],
+      "app_figure_exclusions": {}
+    }
+  ]
+}
