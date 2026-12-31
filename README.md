@@ -82,7 +82,17 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d 
 
 Streamlit UIの設計・実装・自己レビューは [Day 6実装後レビュー](docs/learning/streamlit-ui-after.html)、パスワードゲートの設計・実装・自己レビューは[アクセスゲートの学習記録](docs/learning/google-login-auth.html)を確認してください。RAG Coreの実装状況は [TASKS.md](TASKS.md) も参照してください。
 
-Figure検索MVPの範囲と設計メモは[`追加しよう.md`](追加しよう.md)を参照してください。
+### ローカルでFigure検索を有効にする
+
+新規のCompose DBではFigure用SQLも初期化時に実行されます。既存のDBには先に `sql/001_init.sql` と `sql/002_conversation_history.sql` が適用されていることを確認し、次を実行します。
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/003_figures.sql
+```
+
+ローカルの `.env` で `APP_FIGURE_SEARCH_ENABLED=1` にし、Composeでは `docker compose up -d --build app`、uv/venvでは `uv sync --locked` の後にStreamlitを再起動します。登録済みPDFは同じファイルを再アップロードすると、既存Chunkを利用してFigureを追加します。質問時は回答の下に最大3件の関連Figure候補を表示します。画像付きの履歴を復元する場合は `APP_CHAT_HISTORY_ENABLED=1` も設定します。
+
+対応するPDFの範囲と検証結果は[Figure検索の学習記録](docs/learning/figure-retrieval.html)を参照してください。
 
 Docker Compose上のPythonコードを保存時に反映する仕組みは[Docker開発ループの学習記録](docs/learning/docker-development-loop.html)にまとめています。
 

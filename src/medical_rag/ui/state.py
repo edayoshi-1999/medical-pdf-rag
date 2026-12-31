@@ -7,7 +7,7 @@ Document一覧を`st.session_state`へ保持する。OpenAI ClientやDB接続の
 
 import streamlit as st
 
-from medical_rag.models import AnswerResult, ChatTurn
+from medical_rag.models import AnswerResult, ChatTurn, FigureSource
 
 
 SELECTION_KEY = "history_conversation"
@@ -16,6 +16,7 @@ NEXT_SELECTION_KEY = "history_next_conversation"
 PENDING_KEY = "history_pending_turn"
 LOADED_KEY = "history_loaded_conversation"
 QUESTION_INPUT_KEY = "question_input"
+FIGURE_SEARCH_WARNING_KEY = "figure_search_warning"
 
 
 def initialize_session_state() -> None:
@@ -32,7 +33,9 @@ def initialize_session_state() -> None:
         st.session_state.documents_loaded = False
 
 
-def append_chat_turn(question: str, answer_result: AnswerResult) -> None:
+def append_chat_turn(
+    question: str, answer_result: AnswerResult, *, figures: list[FigureSource] | None = None,
+) -> None:
     """回答とRetrievedChunk由来のSourceを、現在のセッションへ追加する。"""
 
     st.session_state.messages.append(
@@ -40,6 +43,7 @@ def append_chat_turn(question: str, answer_result: AnswerResult) -> None:
             question=question,
             answer=answer_result.answer,
             sources=answer_result.sources,
+            figures=figures or [],
         )
     )
 
@@ -49,6 +53,6 @@ def clear_chat_session() -> None:
 
     for key in (
         "messages", QUESTION_INPUT_KEY, SELECTION_KEY, ACTIVE_KEY,
-        NEXT_SELECTION_KEY, PENDING_KEY, LOADED_KEY,
+        NEXT_SELECTION_KEY, PENDING_KEY, LOADED_KEY, FIGURE_SEARCH_WARNING_KEY,
     ):
         st.session_state.pop(key, None)

@@ -284,3 +284,40 @@ def test_search_similar_chunks_converts_database_failure_to_vector_store_error()
             top_k=5,
             expected_dimensions=3,
         )
+
+
+def test_figure_retrieval_reuses_vector_and_keeps_chunks_on_figure_failure(monkeypatch):
+    """質問ベクトルを一度だけ生成し、Figure障害でも既存の本文検索結果を返す。"""
+
+    from medical_rag.application import retrieval
+    from medical_rag.external.embeddings import EmbeddingResult
+    from medical_rag.storage.vector_store import VectorStoreError
+
+    vector = [1.0, 0.0]
+    embedded = []
+    chunks = [object()]
+    queries = []
+
+    def embed(texts, **_kwargs):
+        embedded.extend(texts)
+        return EmbeddingResult([vector], "fake", 1)
+
+    def chunk_search(_connection, *, query_embedding, **_kwargs):
+        queries.append(query_embedding)
+        return chunks
+
+    def figure_search(_connection, *, query_embedding, **_kwargs):
+        queries.append(query_embedding)
+        raise VectorStoreError("Figure test failure")
+
+    monkeypatch.setattr(retrieval, "embed_texts", embed)
+    monkeypatch.setattr(retrieval, "search_similar_chunks", chunk_search)
+    monkeypatch.setattr(retrieval, "search_similar_figures", figure_search)
+    result = retrieval.retrieve_with_figures(
+        "図はどれ？", connection=object(), client=object(), model="fake", expected_dimensions=2,
+    )
+    assert embedded == ["図はどれ？"]
+    assert len(queries) == 2 and all(item is vector for item in queries)
+    assert result.chunks == chunks
+    assert result.figures == []
+    assert result.figure_search_failed

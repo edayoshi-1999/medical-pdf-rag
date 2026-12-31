@@ -9,16 +9,28 @@ storage/vector_store.pyが
 検索結果そのものを確認できるようにする。
 """
 
+from dataclasses import dataclass
+
 from openai import OpenAI
 import psycopg
 
 from ..config import DEFAULT_EMBEDDING_DIMENSIONS
 from ..external.embeddings import embed_texts
-from ..models import RetrievedChunk
-from ..storage.vector_store import search_similar_chunks
+from ..models import FigureSource, RetrievedChunk
+from ..storage.figure_store import search_similar_figures
+from ..storage.vector_store import VectorStoreError, search_similar_chunks
 
 
 DEFAULT_RETRIEVAL_TOP_K = 5
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    """回答用Chunkと表示用Figureを保持し、Figure検索だけの失敗を区別する。"""
+
+    chunks: list[RetrievedChunk]
+    figures: list[FigureSource]
+    figure_search_failed: bool = False
 
 
 def retrieve(
@@ -54,28 +66,52 @@ def retrieve(
         → RetrievedChunk list
     """
 
-    if not question.strip():
-        raise ValueError("question must not be empty")
-    if top_k <= 0:
-        raise ValueError("top_k must be greater than 0")
-    if expected_dimensions <= 0:
-        raise ValueError("expected_dimensions must be greater than 0")
-
-    # Chunk作成時と同じEmbedding境界を使う。質問だけ別の変換を行うと、
-    # DB内のChunk Vectorと比較する空間が一致しなくなる可能性がある。
-    embedding_result = embed_texts(
-        [question],
-        client=client,
-        model=model,
-        expected_dimensions=expected_dimensions,
-    )
-    query_embedding = embedding_result.vectors[0]
-
-    # ここではLLMを呼ばず、検索結果だけを返す。Retrieval failureとGeneration
-    # failureを後で切り分けられるようにするためである。
+    query_embedding = _embed_query(question, client, model, top_k, expected_dimensions)
     return search_similar_chunks(
         connection,
         query_embedding=query_embedding,
         top_k=top_k,
         expected_dimensions=expected_dimensions,
     )
+
+
+def retrieve_with_figures(
+    question: str,
+    *,
+    connection: psycopg.Connection,
+    client: OpenAI,
+    model: str,
+    top_k: int = DEFAULT_RETRIEVAL_TOP_K,
+    expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
+) -> SearchResult:
+    """一度作った質問ベクトルで、別々のトランザクションで本文と図を検索する。"""
+
+    query_embedding = _embed_query(question, client, model, top_k, expected_dimensions)
+    chunks = search_similar_chunks(
+        connection, query_embedding=query_embedding, top_k=top_k,
+        expected_dimensions=expected_dimensions,
+    )
+    try:
+        figures = search_similar_figures(
+            connection, query_embedding=query_embedding,
+            expected_dimensions=expected_dimensions,
+        )
+    except VectorStoreError:
+        return SearchResult(chunks, [], figure_search_failed=True)
+    return SearchResult(chunks, figures)
+
+
+def _embed_query(
+    question: str, client: OpenAI, model: str, top_k: int, expected_dimensions: int,
+) -> list[float]:
+    """両方の索引と同じモデルで質問を一回だけベクトル化する。"""
+
+    if not question.strip():
+        raise ValueError("question must not be empty")
+    if top_k <= 0:
+        raise ValueError("top_k must be greater than 0")
+    if expected_dimensions <= 0:
+        raise ValueError("expected_dimensions must be greater than 0")
+    return embed_texts(
+        [question], client=client, model=model, expected_dimensions=expected_dimensions,
+    ).vectors[0]

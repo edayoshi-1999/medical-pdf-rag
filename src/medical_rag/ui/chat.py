@@ -14,15 +14,15 @@ import streamlit as st
 from openai import OpenAI
 
 from medical_rag.application.generation import generate_answer
-from medical_rag.application.retrieval import retrieve
-from medical_rag.config import ConfigurationError, load_settings
+from medical_rag.application.retrieval import SearchResult, retrieve, retrieve_with_figures
+from medical_rag.config import ConfigurationError, figure_search_enabled, load_settings
 from medical_rag.external.embeddings import EmbeddingError
 from medical_rag.external.openai_generation import GenerationError
-from medical_rag.models import ChatTurn, RetrievedChunk
+from medical_rag.models import ChatTurn, FigureSource, RetrievedChunk
 from medical_rag.storage.vector_store import VectorStoreError, connect_database
 from medical_rag.ui.feedback import show_safe_error
 from medical_rag.ui.history import history_enabled, queue_turn, render_save_retry
-from medical_rag.ui.state import QUESTION_INPUT_KEY, append_chat_turn
+from medical_rag.ui.state import FIGURE_SEARCH_WARNING_KEY, QUESTION_INPUT_KEY, append_chat_turn
 
 
 def render_indexing_status() -> None:
@@ -38,6 +38,8 @@ def render_indexing_status() -> None:
 def render_question_area(*, history_available: bool = True) -> None:
     """質問欄を表示し、履歴が利用可能な状態で押されたAskだけを処理する。"""
 
+    if st.session_state.pop(FIGURE_SEARCH_WARNING_KEY, False):
+        st.warning("関連Figureを取得できませんでした。本文による回答を表示しています。")
     if render_save_retry():
         return
     question = st.text_input("質問", key=QUESTION_INPUT_KEY, disabled=not history_available)
@@ -60,9 +62,10 @@ def handle_question(question: str) -> None:
     try:
         settings = load_settings()
         client = OpenAI()
-        with st.spinner("関連Chunkを検索し、回答を生成しています..."):
+        search = retrieve_with_figures if figure_search_enabled() else retrieve
+        with st.spinner("関連資料を検索し、回答を生成しています..."):
             with connect_database(settings.database_url) as connection:
-                retrieved_chunks = retrieve(
+                results = search(
                     question,
                     connection=connection,
                     client=client,
@@ -70,10 +73,11 @@ def handle_question(question: str) -> None:
                     top_k=5,
                     expected_dimensions=settings.embedding_dimensions,
                 )
-                # Retrieval結果はUI側で加工せず、そのままGenerationへ渡す。
+                # 本文ChunkだけをGenerationへ渡し、Figureは取得結果を表示する。
+                result = results if isinstance(results, SearchResult) else SearchResult(results, [])
                 answer_result = generate_answer(
                     question,
-                    retrieved_chunks,
+                    result.chunks,
                     client=client,
                     model=settings.openai_chat_model,
                 )
@@ -82,9 +86,11 @@ def handle_question(question: str) -> None:
                 replace(source, content=source_excerpt(source.content))
                 for source in answer_result.sources
             ]
-            queue_turn(ChatTurn(question, answer_result.answer, sources))
+            queue_turn(ChatTurn(question, answer_result.answer, sources, result.figures))
         else:
-            append_chat_turn(question, answer_result)
+            append_chat_turn(question, answer_result, figures=result.figures)
+        if result.figure_search_failed:
+            st.session_state[FIGURE_SEARCH_WARNING_KEY] = True
         # 会話履歴はこの関数より前に描画済みであるため、追加したターンを
         # 画面へ反映するためにスクリプト全体を再実行する。
         st.rerun()
@@ -121,6 +127,7 @@ def render_conversation(
         st.markdown("### 回答")
         st.write(turn.answer)
         render_sources(turn.sources)
+        render_figures(turn.figures)
         # 質問・回答・Sourceの1セットごとの境界を、次の会話と視覚的に分ける。
         st.divider()
 
@@ -150,3 +157,18 @@ def source_excerpt(content: str, max_characters: int = 500) -> str:
     if len(normalized) <= max_characters:
         return normalized
     return f"{normalized[:max_characters]}..."
+
+
+def render_figures(figures: Sequence[FigureSource]) -> None:
+    """回答とは別に、PDF由来の画像候補と保存時の出典を表示する。"""
+
+    if not figures:
+        return
+    st.markdown("**関連Figure候補**")
+    for figure in figures:
+        st.text(f"{figure.filename} / p.{figure.page_number} / {figure.label}")
+        if figure.image_bytes is None:
+            st.caption("元の図は現在参照できません。")
+        else:
+            st.image(figure.image_bytes)
+        st.text(figure.caption)

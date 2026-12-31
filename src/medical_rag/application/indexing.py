@@ -8,6 +8,8 @@ UploadedFileはメモリ上のbytesを持つ一方、Day 1のload_pdfはファ�
 この差を埋めるため、処理中だけ一時PDFを作り、finallyで削除する。
 """
 
+from collections import Counter
+from contextlib import nullcontext
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -19,10 +21,13 @@ from ..config import DEFAULT_EMBEDDING_DIMENSIONS
 from ..external.embeddings import embed_texts
 from ..models import IndexingResult
 from ..processing.chunking import chunk_pages
+from ..processing.figures import extract_figures
 from ..processing.pdf_loader import load_pdf
+from ..storage.figure_store import figures_indexed, save_pending_figures
 from ..storage.vector_store import (
     VectorStoreError,
     find_document_id_by_hash,
+    register_document_and_chunks,
     save_document_and_chunks,
 )
 
@@ -39,6 +44,7 @@ def index_pdf(
     client: OpenAI,
     embedding_model: str,
     expected_dimensions: int = DEFAULT_EMBEDDING_DIMENSIONS,
+    include_figures: bool = False,
 ) -> IndexingResult:
     """PDF bytesをIndexingし、新規登録または既存Documentの結果を返す。
 
@@ -49,6 +55,7 @@ def index_pdf(
         client: OpenAIクライアント。Unit Testではfakeへ差し替える。
         embedding_model: ChunkをEmbeddingするモデル名。
         expected_dimensions: EmbeddingとDBに期待するベクトル次元。
+        include_figures: 画像とキャプションを抽出し、Figure索引も登録するか。
 
     Returns:
         document_id、filename、file_hash、新規Chunk件数、重複再利用かを含む結果。
@@ -66,7 +73,9 @@ def index_pdf(
 
     # API料金と同じPDFの二重保存を避けるため、PDF解析やEmbeddingより先にhashを確認する。
     existing_document_id = find_document_id_by_hash(connection, file_hash)
-    if existing_document_id is not None:
+    if existing_document_id is not None and (
+        not include_figures or figures_indexed(connection, existing_document_id)
+    ):
         return IndexingResult(
             document_id=existing_document_id,
             filename=filename,
@@ -78,31 +87,65 @@ def index_pdf(
     temporary_path: Path | None = None
     try:
         temporary_path = _write_temporary_pdf(pdf_bytes)
-        pages = load_pdf(temporary_path)
-        chunks = chunk_pages(pages)
-        if not chunks:
-            raise IndexingError("PDF contains no extractable text")
+        chunks = []
+        chunk_embeddings = None
+        if existing_document_id is None:
+            chunks = chunk_pages(load_pdf(temporary_path))
+            if not chunks:
+                raise IndexingError("PDF contains no extractable text")
+            chunk_embeddings = embed_texts(
+                [chunk.text for chunk in chunks],
+                client=client,
+                model=embedding_model,
+                expected_dimensions=expected_dimensions,
+            )
+        extraction = extract_figures(temporary_path) if include_figures else None
+        figure_vectors: list[list[float]] = []
+        if extraction is not None:
+            search_texts = [figure.search_text for figure in extraction.figures]
+            for offset in range(0, len(search_texts), 64):
+                figure_vectors.extend(embed_texts(
+                    search_texts[offset:offset + 64],
+                    client=client,
+                    model=embedding_model,
+                    expected_dimensions=expected_dimensions,
+                ).vectors)
 
-        embedding_result = embed_texts(
-            [chunk.text for chunk in chunks],
-            client=client,
-            model=embedding_model,
-            expected_dimensions=expected_dimensions,
-        )
-        document_id = save_document_and_chunks(
-            connection,
-            filename=filename,
-            file_hash=file_hash,
-            chunks=chunks,
-            embedding_result=embedding_result,
-            expected_dimensions=expected_dimensions,
-        )
+        # 外部APIはロックの外で実行し、新規PDFのChunkとFigureは同時に確定する。
+        inserted = False
+        with connection.transaction() if include_figures else nullcontext():
+            document_id = existing_document_id
+            if chunk_embeddings is not None:
+                chunk_data = dict(
+                    filename=filename,
+                    file_hash=file_hash,
+                    chunks=chunks,
+                    embedding_result=chunk_embeddings,
+                    expected_dimensions=expected_dimensions,
+                )
+                if include_figures:
+                    document_id, inserted = register_document_and_chunks(connection, **chunk_data)
+                else:
+                    document_id = save_document_and_chunks(connection, **chunk_data)
+                    inserted = True
+            assert document_id is not None
+            figure_count = None
+            if extraction is not None:
+                figure_count = save_pending_figures(
+                    connection, document_id, extraction.figures, figure_vectors,
+                )
+        exclusions = []
+        if extraction is not None and figure_count is not None:
+            exclusions = extraction.exclusions
         return IndexingResult(
             document_id=document_id,
             filename=filename,
             file_hash=file_hash,
-            chunk_count=len(chunks),
-            reused=False,
+            chunk_count=len(chunks) if inserted else 0,
+            reused=not inserted,
+            figure_count=figure_count,
+            excluded_image_count=len(exclusions),
+            figure_exclusion_reasons=dict(Counter(exclusion.reason for exclusion in exclusions)),
         )
     except (IndexingError, ValueError, VectorStoreError):
         raise

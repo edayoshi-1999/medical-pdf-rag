@@ -4,7 +4,7 @@ from uuid import UUID
 
 import psycopg
 
-from medical_rag.models import ChatTurn, RetrievedChunk
+from medical_rag.models import ChatTurn, FigureSource, RetrievedChunk
 
 
 def save_turn(
@@ -13,7 +13,7 @@ def save_turn(
     turn_id: UUID,
     turn: ChatTurn,
 ) -> None:
-    """質問・回答・本文出典を一括保存する。
+    """質問・回答・本文出典・Figure候補を一括保存する。
 
     同じ会話IDとターンIDで再試行した場合、最初に確定した質問・回答・出典を正本とする。
     """
@@ -67,6 +67,22 @@ def save_turn(
                     for position, source in enumerate(turn.sources, start=1)
                 ],
             )
+        if turn.figures:
+            cursor.executemany(
+                """
+                INSERT INTO message_sources (
+                    message_id, position, source_kind, filename, page_number,
+                    figure_id, figure_label, figure_caption, distance
+                )
+                VALUES (%s, %s, 'figure', %s, %s,
+                        (SELECT id FROM figures WHERE id = %s FOR KEY SHARE), %s, %s, %s)
+                """,
+                [
+                    (answer_id, position, figure.filename, figure.page_number,
+                     figure.figure_id, figure.label, figure.caption, figure.distance)
+                    for position, figure in enumerate(turn.figures, start=len(turn.sources) + 1)
+                ],
+            )
         cursor.execute(
             "UPDATE conversations SET updated_at = clock_timestamp() WHERE id = %s",
             (conversation_id,),
@@ -83,11 +99,11 @@ def list_conversations(connection: psycopg.Connection) -> dict[UUID, str]:
 
 
 def load_conversation(
-    connection: psycopg.Connection, conversation_id: UUID
+    connection: psycopg.Connection, conversation_id: UUID, *, include_figures: bool = False,
 ) -> dict[UUID, ChatTurn]:
-    """指定会話のターンを質問順に返す。各回答の本文出典は保存時の順序で返す。"""
+    """質問と出典を保存時の順に読み、図が削除されても出典情報を返す。"""
 
-    with connection.cursor() as cursor:
+    with connection.transaction(), connection.cursor() as cursor:
         rows = cursor.execute(
             """
             SELECT q.turn_id, q.content, a.content, s.document_id, s.filename,
@@ -102,11 +118,26 @@ def load_conversation(
             (conversation_id,),
         ).fetchall()
 
-    turns: dict[UUID, ChatTurn] = {}
-    for turn_id, question, answer, *source_fields in rows:
-        if turn_id not in turns:
-            turns[turn_id] = ChatTurn(question, answer, [])
-        # LEFT JOINのため、出典ゼロの回答も一行として復元される。
-        if source_fields[0] is not None:
-            turns[turn_id].sources.append(RetrievedChunk(*source_fields))
+        turns: dict[UUID, ChatTurn] = {}
+        for turn_id, question, answer, *source_fields in rows:
+            if turn_id not in turns:
+                turns[turn_id] = ChatTurn(question, answer, [])
+            # LEFT JOINのため、出典ゼロの回答も一行として復元される。
+            if source_fields[0] is not None:
+                turns[turn_id].sources.append(RetrievedChunk(*source_fields))
+        if include_figures and turns:
+            figure_rows = cursor.execute(
+                """
+                SELECT a.turn_id, s.figure_id, s.filename, s.page_number, s.figure_label,
+                       s.figure_caption, s.distance, f.image_bytes
+                FROM messages AS a
+                JOIN message_sources AS s ON s.message_id = a.id AND s.source_kind = 'figure'
+                LEFT JOIN figures AS f ON f.id = s.figure_id
+                WHERE a.conversation_id = %s AND a.role = 'assistant' AND a.turn_id = ANY(%s)
+                ORDER BY a.id, s.position
+                """,
+                (conversation_id, list(turns)),
+            ).fetchall()
+            for turn_id, *figure_fields in figure_rows:
+                turns[turn_id].figures.append(FigureSource(*figure_fields))
     return turns

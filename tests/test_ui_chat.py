@@ -94,3 +94,19 @@ def test_handle_question_reruns_after_adding_successful_turn(monkeypatch) -> Non
     assert len(fake_state.messages) == 1
     assert fake_state.messages[0].answer == expected.answer
     assert rerun_called is True
+
+
+def test_operation_error_log_omits_database_exception_details(monkeypatch, caplog):
+    """画像保存のDBエラーに行データや接続情報が含まれてもログへ漏れない。"""
+
+    from medical_rag.ui import feedback
+
+    notices = []
+    monkeypatch.setattr(feedback.st, "error", notices.append)
+    try:
+        raise RuntimeError("画像の行データを表すテスト文字列")
+    except RuntimeError:
+        feedback.show_safe_error("保存に失敗しました。")
+    assert notices == ["保存に失敗しました。"]
+    assert "RuntimeError" in caplog.text
+    assert "画像の行データを表すテスト文字列" not in caplog.text

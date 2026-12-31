@@ -96,3 +96,9 @@ def load_database_url() -> str:
 
     load_dotenv()
     return _require_environment_value("DATABASE_URL")
+
+
+def figure_search_enabled() -> bool:
+    """マイグレーション済みの環境で明示的にFigure機能を有効化する。"""
+
+    return os.getenv("APP_FIGURE_SEARCH_ENABLED") == "1"

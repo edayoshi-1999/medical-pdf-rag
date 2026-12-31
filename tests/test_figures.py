@@ -1,0 +1,113 @@
+"""人工PDFでキャプションと埋め込み画像の対応付けを検証する。"""
+
+from io import BytesIO
+
+from PIL import Image
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+
+from medical_rag.processing import figures
+
+
+def make_pdf(pages) -> bytes:
+    """PDF描画座標とJPEG変換後も区別できる画像の色をテストから指定できる。"""
+
+    writer = PdfWriter()
+    for placements, labels in pages:
+        page = writer.add_blank_page(612, 792)
+        resources = DictionaryObject()
+        operations = []
+        for index, (x, y, width, height, color) in enumerate(placements):
+            image = DecodedStreamObject()
+            image.update({
+                NameObject("/Type"): NameObject("/XObject"),
+                NameObject("/Subtype"): NameObject("/Image"),
+                NameObject("/Width"): NumberObject(24),
+                NameObject("/Height"): NumberObject(24),
+                NameObject("/BitsPerComponent"): NumberObject(8),
+                NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+            })
+            image.set_data(bytes(color) * (24 * 24))
+            name = NameObject(f"/Im{index}")
+            resources[name] = writer._add_object(image)
+            operations.append(f"q {width} 0 0 {height} {x} {y} cm {name} Do Q")
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/XObject"): resources,
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            })}),
+        })
+        for x, y, text in labels:
+            operations.append(f"BT /F1 12 Tf 1 0 0 1 {x} {y} Tm ({text}) Tj ET")
+        contents = DecodedStreamObject()
+        contents.set_data("\n".join(operations).encode())
+        page[NameObject("/Contents")] = writer._add_object(contents)
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def test_extract_figures_supports_two_columns_above_and_below(tmp_path):
+    """二列の上下キャプションを混同せず、実際の色・ページ・周辺本文も保持する。"""
+
+    pdf = tmp_path / "two-columns.pdf"
+    pdf.write_bytes(make_pdf([
+        ([], [(60, 720, "An earlier page with no figures")]),
+        ([(60, 500, 180, 100, (230, 20, 20)), (330, 500, 180, 100, (20, 20, 230))],
+         [(330, 610, "Fig. 2 Right caption"), (60, 480, "Figure 1 Left caption"),
+          (60, 430, "The left image is red"), (330, 670, "The right image is blue")]),
+    ]))
+    result = figures.extract_figures(pdf)
+    assert not result.exclusions
+    assert [(f.page_number, f.figure_index, f.label) for f in result.figures] == [
+        (2, 1, "Figure 1"), (2, 2, "Fig. 2"),
+    ]
+    left, right = result.figures
+    assert left.caption == "Figure 1 Left caption"
+    assert right.caption == "Fig. 2 Right caption"
+    assert "left image is red" in left.search_text and "right image" not in left.search_text
+    assert "right image is blue" in right.search_text and "left image" not in right.search_text
+    with Image.open(BytesIO(left.image_bytes)) as image:
+        assert image.getpixel((20, 20))[0] > 200
+    with Image.open(BytesIO(right.image_bytes)) as image:
+        assert image.getpixel((20, 20))[2] > 200
+
+
+def test_extract_figures_skips_panels_missing_and_ambiguous_captions(tmp_path):
+    """別画像の共有キャプション、装飾画像、上下候補の競合が誤登録されない。"""
+
+    color = (80, 90, 110)
+    pdf = tmp_path / "excluded.pdf"
+    pdf.write_bytes(make_pdf([
+        ([(60, 500, 80, 100, color), (153, 500, 80, 100, color)],
+         [(90, 480, "Figure 1 Two panels")]),
+        ([(60, 500, 180, 100, color), (500, 690, 14, 14, color)],
+         [(60, 480, "Caption without a figure label")]),
+        ([(60, 500, 180, 100, color)],
+         [(60, 480, "Fig. 2 Below"), (60, 610, "Fig. 3 Above")]),
+    ]))
+    result = figures.extract_figures(pdf)
+    assert result.figures == []
+    assert [(row.page_number, row.reason) for row in result.exclusions] == [
+        (1, "adjacent_panels"), (1, "adjacent_panels"),
+        (2, "small_image"), (2, "missing_caption"),
+        (3, "ambiguous_caption"),
+    ]
+
+
+def test_extract_figures_bounds_total_stored_image_bytes(tmp_path, monkeypatch):
+    """同じPDFの画像バイト数が上限に達したら、後続図を除外する。"""
+
+    color = (80, 90, 110)
+    pdf = tmp_path / "limits.pdf"
+    pdf.write_bytes(make_pdf([
+        ([(60, 500, 180, 100, color)], [(60, 480, "Fig. 1 First")]),
+        ([(60, 500, 180, 100, color)], [(60, 480, "Fig. 2 Second")]),
+    ]))
+    monkeypatch.setattr(figures, "_image_bytes", lambda *_args: b"123")
+    monkeypatch.setattr(figures, "MAX_DOCUMENT_IMAGE_BYTES", 5)
+    result = figures.extract_figures(pdf)
+    assert [figure.label for figure in result.figures] == ["Fig. 1"]
+    assert result.exclusions == [figures.FigureExclusion(2, "document_size")]

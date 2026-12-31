@@ -16,7 +16,7 @@
 <body>
 <main>
   <h1>Figure検索・画像出典表示の設計</h1>
-  <p>設計レビュー用。対象は <a href="../../TASKS.md#phase-4-figure検索mvp">Phase 4</a>。</p>
+  <p><a href="../../TASKS.md#phase-4-figure検索mvp">Phase 4</a> の設計と実装後の検証記録。</p>
 
   <h2>目的と範囲</h2>
   <p>テキストPDFに埋め込まれた図を、PDFに実際に書かれたキャプションと同じページの周辺本文で検索する。質問に対して、関連図の候補を画像・PDF名・ページ番号・図番号・キャプション付きで表示する。例えば「吸気で横隔膜はどう動く？」と尋ねたとき、周辺本文に「吸気時に横隔膜が下がる」とある図が候補になり、画像と掲載箇所を確認できる。</p>
@@ -91,7 +91,57 @@
   <p>今回の事前確認では公開ページの閲覧とローカルでの確認を行い、PDF、図画像、本文をGitHubや外部APIへ送信していない。実装後も各発行元の利用条件を確認し、許可なくPDFや抽出画像を再配布しない。外部APIへの送信可否が確認できない資料は、本文と検索用テキストの取得、画像表示、保存・復元をローカルで確認し、検索経路の検証には固定Embeddingを用いる。実Embeddingを使う順位確認は、送信してよい資料で別途実施し、実測結果と残存課題をこのページに追記する。<a href="https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/ja">J-STAGEの閲覧者向け利用条件</a></p>
 
   <h2>実装結果・検証・理解確認</h2>
-  <p>設計レビュー後、変更ファイル、実際のデータフロー、設計からの差分、検証コマンドと結果、理解確認をこのページに追記する。</p>
+  <h3>抽出ライブラリの選定</h3>
+  <p><code>pypdfium2 5.16.1</code> で文字と画像の矩形を同じPDF座標で取得する。人工PDFの右列キャプションでは文字が描かれた位置を取得でき、指定3論文でも日本語文字と画像の描画位置を取得できた。本文の既存取り込みは <code>pypdf</code> を使い、Figure抽出を追加した場合だけ <code>pypdfium2</code> を呼ぶ。PDFiumの呼び出しはプロセス内で直列化する。<a href="https://pypdfium2.readthedocs.io/en/stable/readme.html">pypdfium2の利用条件とスレッドに関する説明</a></p>
+
+  <h3>実装のデータフロー</h3>
+  <ul>
+    <li><code>processing/figures.py</code> は文字の矩形を行にまとめ、画像と図番号を持つ行を対応付ける。確定後にキャプションの折り返しと同じ列の周辺本文を集める。表示用画像は元の埋め込み画像をJPEGへ変換する。キャプションを共有する複数の埋め込み画像、PDFのForm内にある画像、小さい装飾画像は除外理由に含める。</li>
+    <li><code>application/indexing.py</code> は <code>APP_FIGURE_SEARCH_ENABLED=1</code> のとき図を抽出し、キャプションと周辺本文だけをEmbeddingする。<code>storage/figure_store.py</code> が文書行をロックして再確認し、画像・検索用文字列・ベクトルを処理完了状態と同じトランザクションで確定する。文書が先に登録されていればChunkを作り直さず、Figureが登録済みなら解析とEmbeddingを省く。</li>
+    <li><code>application/retrieval.py</code> は質問を1回だけEmbeddingする。本文検索とFigure検索は同じベクトルを使う。Figure検索で失敗しても本文Chunkは返し、Streamlitは本文回答とFigure取得エラーの通知を表示する。</li>
+    <li><code>sql/003_figures.sql</code> と <code>storage/conversation_store.py</code> は本文出典を先に、Figure候補を続けて保存する。履歴を開くときは当時の出典情報と現在参照できる画像を読み出す。画像が削除されても、PDF名・ページ・図番号・キャプションが残る。</li>
+  </ul>
+
+  <h3>指定論文の抽出・検索結果</h3>
+  <p>PDFの図と、抽出したJPEGを並べて目視照合した。正解数は合意したMVPの対象内の図。除外図数は原本で数えた図番号単位で、画像部品数には小さい補助部品を含む。</p>
+  <table>
+    <thead><tr><th scope="col">論文</th><th scope="col">原本の図</th><th scope="col">対象内の正解</th><th scope="col">抽出</th><th scope="col">正対応</th><th scope="col">誤対応</th><th scope="col">除外理由</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">主論文</th><td>5</td><td>4</td><td>4</td><td>4</td><td>0</td><td>Fig. 2は2枚で同じキャプションを共有。</td></tr>
+      <tr><th scope="row">追加論文</th><td>3</td><td>2</td><td>2</td><td>2</td><td>0</td><td>Figure 1は複数画像の組み合わせ。4画像部品のうち1点は小さい補助部品。</td></tr>
+      <tr><th scope="row">複数パネル論文</th><td>4</td><td>2</td><td>2</td><td>2</td><td>0</td><td>Fig. 2・3はそれぞれ4枚で同じキャプションを共有。</td></tr>
+    </tbody>
+  </table>
+  <p>3論文の図8点を一時DBに登録し、ローカルCPU上の <code>multilingual-e5-small</code> で抽出した文章と質問をEmbeddingした。モデルの手順どおり <code>passage:</code> と <code>query:</code> を付け、マスク付き平均と正規化を行った。384次元の末尾をゼロで埋め、現行pgvectorの1536次元列でコサイン距離を計算した。原本の本文や抽出画像は評価環境の外へ送信していない。画像の合計は546,963バイト、Figureテーブルとインデックス等を含む容量は712,704バイトだった。<a href="https://huggingface.co/intfloat/multilingual-e5-small">multilingual-e5-smallのモデルカード</a></p>
+  <table>
+    <thead><tr><th scope="col">質問</th><th scope="col">期待図</th><th scope="col">Top 3（順序どおり）</th><th scope="col">期待図の順位</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">胸部X線</th><td>主 Fig. 1</td><td>主 Fig. 1、追加 Figure 2、追加 Figure 3</td><td>1</td></tr>
+      <tr><th scope="row">気管支鏡の図</th><td>主 Fig. 3</td><td>追加 Figure 2、主 Fig. 3、主 Fig. 1</td><td>2</td></tr>
+      <tr><th scope="row">肺腺癌のH&amp;E染色像</th><td>主 Fig. 4</td><td>主 Fig. 4、追加 Figure 3、追加 Figure 2</td><td>1</td></tr>
+      <tr><th scope="row">HPV免疫染色像</th><td>主 Fig. 5</td><td>主 Fig. 5、主 Fig. 4、追加 Figure 2</td><td>1</td></tr>
+      <tr><th scope="row">気管支鏡所見の図</th><td>追加 Figure 2</td><td>追加 Figure 2、主 Fig. 3、主 Fig. 1</td><td>1</td></tr>
+      <tr><th scope="row">右上葉と左下葉のCT所見</th><td>主 Fig. 2は対象外</td><td>主 Fig. 3、主 Fig. 4、追加 Figure 2</td><td>対象外の図は出現せず</td></tr>
+      <tr><th scope="row">炊飯器でご飯を炊く手順</th><td>対象なし</td><td>追加 Figure 3、追加 Figure 2、主 Fig. 1</td><td>無関係な候補を返す</td></tr>
+    </tbody>
+  </table>
+  <p>正解ありの5問ではHit@1は4/5、Hit@3は5/5、MRRは0.90。気管支鏡を尋ねると複数論文の図が上位に並び、資料を指定しない質問では期待図の順位が変わり得る。CTの除外例と無関係な質問でも順位付け自体は行われるため、「関連Figure候補」と明示して表示する。この件数とローカルモデルで得た数値は、運用時のOpenAIモデルや未知のPDFの性能を表すものではない。</p>
+
+  <h3>自己レビューと動作確認</h3>
+  <p>固定ID、重複防止、Figure検索の独立性、削除後の履歴を設計どおり実装した。抽出の照合条件は単純なレイアウト向けで、同じページの別々の図が非常に近い場合も、誤対応を避けるため除外されることがある。画像が0件の場合は埋め込み画像が見つからないか、画像ごとの除外理由を画面に表示する。</p>
+  <ul>
+    <li><code>RUN_DB_INTEGRATION=1 .venv/bin/python -m pytest -o addopts='' -q -m 'not real_api'</code> は81件成功。人工PDF、実PostgreSQL、並行登録、0件成功、失敗時のロールバック、履歴を確認した。</li>
+    <li>Chromeから人工PDFを登録し、同じPDFの再送ではEmbeddingが増えず、質問時はEmbeddingが1回であることを確認した。Streamlitを止めて再起動し、新しいブラウザセッションで履歴を選ぶと同じ画像バイト列・出典を取得できた。図を削除した後はキャプションと欠損表示が残った。このブラウザ検証での外部API呼び出しはローカルスタブを使った。</li>
+    <li>人工PDFの本文と検索用テキストでOpenAIの実Embeddingと実回答生成を実行し、正しい図が検索され、保存後の新しいDB接続から同じ出典が復元されることを確認した。</li>
+    <li>既存Dockerfileでイメージをビルドし、ネットワークを無効にしたコンテナ内で人工PDFから図1件を抽出し、JPEGへ変換できることを確認した。</li>
+  </ul>
+
+  <h3>理解確認</h3>
+  <ol>
+    <li>質問から作った一つのベクトルはどこで共有され、どちらの検索結果がLLMのContextに入るか。</li>
+    <li>元の図が削除されたとき、どの情報が履歴に残り、画像はどのように表示されるか。</li>
+    <li>正解図が検索されなかったとき、図の抽出漏れと検索順位の問題をどう切り分けるか。</li>
+  </ol>
 </main>
 </body>
 </html>
